@@ -1,0 +1,127 @@
+package repository
+
+import (
+	"context"
+	"database/sql"
+	"errors"
+	"fmt"
+	"time"
+)
+
+// IdentityRecord mirrors a row in identity_zone.identity_records.
+type IdentityRecord struct {
+	ID                    int64
+	EmailFingerprint      string
+	UserPseudoID          string
+	VerificationStatus    string
+	LastVerifiedAt        *time.Time
+	NextVerificationDueAt *time.Time
+	IsActive              bool
+	CreatedAt             time.Time
+	UpdatedAt             time.Time
+}
+
+// IdentityRepository handles all database operations for the identity_zone schema.
+type IdentityRepository struct {
+	db *sql.DB
+}
+
+// NewIdentityRepository creates a new IdentityRepository backed by db.
+func NewIdentityRepository(db *sql.DB) *IdentityRepository {
+	return &IdentityRepository{db: db}
+}
+
+// FindByEmailFingerprint retrieves an identity record by its hashed email fingerprint.
+// It returns (nil, nil) when no matching row exists.
+func (r *IdentityRepository) FindByEmailFingerprint(ctx context.Context, fingerprint string) (*IdentityRecord, error) {
+	const query = `
+		SELECT id, email_fingerprint, user_pseudo_id, verification_status,
+		       last_verified_at, next_verification_due_at, is_active,
+		       created_at, updated_at
+		FROM identity_zone.identity_records
+		WHERE email_fingerprint = ?
+		LIMIT 1`
+
+	row := r.db.QueryRowContext(ctx, query, fingerprint)
+
+	rec := &IdentityRecord{}
+	err := row.Scan(
+		&rec.ID,
+		&rec.EmailFingerprint,
+		&rec.UserPseudoID,
+		&rec.VerificationStatus,
+		&rec.LastVerifiedAt,
+		&rec.NextVerificationDueAt,
+		&rec.IsActive,
+		&rec.CreatedAt,
+		&rec.UpdatedAt,
+	)
+	if errors.Is(err, sql.ErrNoRows) {
+		return nil, nil
+	}
+	if err != nil {
+		return nil, fmt.Errorf("identity_repo: FindByEmailFingerprint: %w", err)
+	}
+	return rec, nil
+}
+
+// CreateIdentityRecord inserts a new row into identity_zone.identity_records.
+func (r *IdentityRepository) CreateIdentityRecord(ctx context.Context, rec *IdentityRecord) error {
+	const query = `
+		INSERT INTO identity_zone.identity_records
+		    (email_fingerprint, user_pseudo_id, verification_status, is_active, created_at, updated_at)
+		VALUES (?, ?, ?, ?, NOW(), NOW())`
+
+	_, err := r.db.ExecContext(ctx, query,
+		rec.EmailFingerprint,
+		rec.UserPseudoID,
+		rec.VerificationStatus,
+		rec.IsActive,
+	)
+	if err != nil {
+		return fmt.Errorf("identity_repo: CreateIdentityRecord: %w", err)
+	}
+	return nil
+}
+
+// UpdateVerificationStatus updates the verification_status column for the
+// identity record identified by id.
+func (r *IdentityRepository) UpdateVerificationStatus(ctx context.Context, id int64, status string) error {
+	const query = `
+		UPDATE identity_zone.identity_records
+		SET verification_status = ?, updated_at = NOW()
+		WHERE id = ?`
+
+	result, err := r.db.ExecContext(ctx, query, status, id)
+	if err != nil {
+		return fmt.Errorf("identity_repo: UpdateVerificationStatus: %w", err)
+	}
+	n, err := result.RowsAffected()
+	if err != nil {
+		return fmt.Errorf("identity_repo: UpdateVerificationStatus rows affected: %w", err)
+	}
+	if n == 0 {
+		return fmt.Errorf("identity_repo: UpdateVerificationStatus: record %d not found", id)
+	}
+	return nil
+}
+
+// GetUserPseudoID returns the user_pseudo_id associated with the given email fingerprint.
+// It returns ("", nil) when no matching row exists.
+func (r *IdentityRepository) GetUserPseudoID(ctx context.Context, fingerprint string) (string, error) {
+	const query = `
+		SELECT user_pseudo_id
+		FROM identity_zone.identity_records
+		WHERE email_fingerprint = ?
+		LIMIT 1`
+
+	var pseudoID string
+	err := r.db.QueryRowContext(ctx, query, fingerprint).Scan(&pseudoID)
+	if errors.Is(err, sql.ErrNoRows) {
+		return "", nil
+	}
+	if err != nil {
+		return "", fmt.Errorf("identity_repo: GetUserPseudoID: %w", err)
+	}
+	return pseudoID, nil
+}

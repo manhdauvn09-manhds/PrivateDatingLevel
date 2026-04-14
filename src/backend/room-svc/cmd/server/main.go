@@ -1,0 +1,138 @@
+package main
+
+import (
+	"context"
+	"database/sql"
+	"fmt"
+	"log"
+	"os"
+	"os/signal"
+	"syscall"
+	"time"
+
+	"github.com/gofiber/fiber/v2"
+	"github.com/gofiber/fiber/v2/middleware/cors"
+	"github.com/gofiber/fiber/v2/middleware/logger"
+	"github.com/gofiber/fiber/v2/middleware/recover"
+	fws "github.com/gofiber/websocket/v2"
+	_ "github.com/go-sql-driver/mysql"
+	"github.com/joho/godotenv"
+	"github.com/redis/go-redis/v9"
+
+	"github.com/privatedating/room-svc/internal/config"
+	"github.com/privatedating/room-svc/internal/handler"
+	"github.com/privatedating/room-svc/internal/middleware"
+	"github.com/privatedating/room-svc/internal/repository"
+	ws "github.com/privatedating/room-svc/internal/websocket"
+)
+
+func main() {
+	_ = godotenv.Load()
+	cfg := config.Load()
+	if cfg.DBDSNDating == "" {
+		log.Fatal("DB_DSN_DATING environment variable is required")
+	}
+
+	// MySQL
+	db, err := sql.Open("mysql", cfg.DBDSNDating)
+	if err != nil {
+		log.Fatalf("failed to open DB: %v", err)
+	}
+	defer db.Close()
+	db.SetMaxOpenConns(25)
+	db.SetMaxIdleConns(10)
+	db.SetConnMaxLifetime(5 * time.Minute)
+
+	ctx, cancel := context.WithTimeout(context.Background(), 15*time.Second)
+	defer cancel()
+	if err := db.PingContext(ctx); err != nil {
+		log.Fatalf("DB ping failed: %v", err)
+	}
+	log.Println("Connected to MySQL")
+
+	// Redis
+	opts, err := redis.ParseURL(cfg.RedisURL)
+	if err != nil {
+		log.Fatalf("failed to parse Redis URL: %v", err)
+	}
+	rdb := redis.NewClient(opts)
+	if err := rdb.Ping(context.Background()).Err(); err != nil {
+		log.Fatalf("Redis ping failed: %v", err)
+	}
+	log.Println("Connected to Redis")
+
+	// Repos
+	requestRepo := repository.NewRequestRepository(db)
+	roomRepo := repository.NewRoomRepository(db, rdb)
+
+	// WebSocket Hub
+	hub := ws.NewHub(rdb)
+
+	// Handlers
+	roomHandler := handler.NewRoomHandler(requestRepo, roomRepo, hub)
+
+	// Fiber
+	app := fiber.New(fiber.Config{
+		AppName:      "room-svc",
+		ReadTimeout:  30 * time.Second,
+		WriteTimeout: 30 * time.Second,
+	})
+	app.Use(recover.New())
+	app.Use(logger.New())
+	allowedOrigins := cfg.AllowedOrigins
+	if allowedOrigins == "" {
+		if cfg.AppEnv == "development" {
+			allowedOrigins = "http://localhost:*"
+		} else {
+			log.Fatal("CORS_ALLOWED_ORIGINS must be set in non-development environments")
+		}
+	}
+	app.Use(cors.New(cors.Config{
+		AllowOrigins: allowedOrigins,
+		AllowHeaders: "Origin, Content-Type, Authorization",
+		AllowMethods: "GET, POST, PUT, DELETE, OPTIONS",
+	}))
+
+	jwtMiddleware := middleware.NewJWTMiddleware(cfg.JWTPublicKeyPath)
+
+	app.Get("/health", func(c *fiber.Ctx) error {
+		return c.JSON(fiber.Map{"status": "ok", "service": "room-svc"})
+	})
+
+	// WebSocket route
+	app.Get("/ws", jwtMiddleware.WSUpgradeMiddleware, fws.New(roomHandler.HandleWebSocket))
+
+	api := app.Group("/api/v1", jwtMiddleware.Authenticate)
+
+	// Friend requests
+	api.Post("/friend-requests", roomHandler.SendRequest)
+	api.Get("/friend-requests/incoming", roomHandler.GetIncomingRequests)
+	api.Get("/friend-requests/sent", roomHandler.GetSentRequests)
+	api.Put("/friend-requests/:requestID/accept", roomHandler.AcceptRequest)
+	api.Put("/friend-requests/:requestID/decline", roomHandler.DeclineRequest)
+	api.Delete("/friend-requests/:requestID", roomHandler.CancelRequest)
+
+	// Friend rooms
+	api.Get("/friend-rooms", roomHandler.GetMyRooms)
+	api.Get("/friend-rooms/active", roomHandler.GetActiveFriends)
+	api.Get("/friend-rooms/:roomID", roomHandler.GetRoom)
+	api.Get("/friend-rooms/:roomID/messages", roomHandler.GetMessages)
+	api.Post("/friend-rooms/:roomID/messages", roomHandler.SendMessage)
+	api.Post("/friend-rooms/:roomID/vote", roomHandler.SubmitLevelVote)
+	api.Delete("/friend-rooms/:roomID", roomHandler.CloseRoom)
+
+	// Graceful shutdown
+	go func() {
+		port := fmt.Sprintf(":%s", cfg.AppPort)
+		log.Printf("room-svc listening on %s", port)
+		if err := app.Listen(port); err != nil {
+			log.Fatalf("failed to start server: %v", err)
+		}
+	}()
+
+	quit := make(chan os.Signal, 1)
+	signal.Notify(quit, syscall.SIGINT, syscall.SIGTERM)
+	<-quit
+	log.Println("Shutting down room-svc...")
+	_ = app.ShutdownWithTimeout(10 * time.Second)
+}

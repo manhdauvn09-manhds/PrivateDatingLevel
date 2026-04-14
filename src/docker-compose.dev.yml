@@ -1,0 +1,149 @@
+version: "3.9"
+
+# =============================================================================
+# Private LevelUp Dating App — Development Override
+#
+# Usage:
+#   docker compose -f docker-compose.yml -f docker-compose.dev.yml up
+#   (or simply: make dev)
+#
+# In dev mode:
+#   - Source code is mounted into each service container for hot reload (Air)
+#   - All service ports are exposed directly on the host (8001-8006)
+#   - Nginx is disabled; clients talk directly to each service
+#   - MinIO console is accessible at localhost:9001
+# =============================================================================
+
+services:
+  # ---------------------------------------------------------------------------
+  # Disable Nginx in dev — access services directly via their ports
+  # ---------------------------------------------------------------------------
+  nginx:
+    profiles:
+      - prod-only   # never started unless profile explicitly requested
+
+  # ---------------------------------------------------------------------------
+  # auth-svc (Gin, port 8001) — hot reload via Air
+  # ---------------------------------------------------------------------------
+  auth-svc:
+    build:
+      target: development
+    container_name: dating_auth_svc_dev
+    ports:
+      - "8001:8001"
+    volumes:
+      - ./auth-svc:/app:cached
+      - /app/vendor         # anonymous volume so host vendor doesn't shadow
+    environment:
+      APP_ENV: development
+      AIR_WD: /app
+    command: ["air", "-c", ".air.toml"]
+
+  # ---------------------------------------------------------------------------
+  # identity-svc (Fiber, port 8002) — hot reload via Air
+  # ---------------------------------------------------------------------------
+  identity-svc:
+    build:
+      target: development
+    container_name: dating_identity_svc_dev
+    ports:
+      - "8002:8002"
+    volumes:
+      - ./identity-svc:/app:cached
+      - /app/vendor
+    environment:
+      APP_ENV: development
+      AIR_WD: /app
+    command: ["air", "-c", ".air.toml"]
+
+  # ---------------------------------------------------------------------------
+  # profile-svc (Fiber, port 8003) — hot reload via Air
+  # ---------------------------------------------------------------------------
+  profile-svc:
+    build:
+      target: development
+    container_name: dating_profile_svc_dev
+    ports:
+      - "8003:8003"
+    volumes:
+      - ./profile-svc:/app:cached
+      - /app/vendor
+    environment:
+      APP_ENV: development
+      AIR_WD: /app
+    command: ["air", "-c", ".air.toml"]
+
+  # ---------------------------------------------------------------------------
+  # matching-svc (Fiber, port 8004) — hot reload via Air
+  # ---------------------------------------------------------------------------
+  matching-svc:
+    build:
+      target: development
+    container_name: dating_matching_svc_dev
+    ports:
+      - "8004:8004"
+    volumes:
+      - ./matching-svc:/app:cached
+      - /app/vendor
+    environment:
+      APP_ENV: development
+      AIR_WD: /app
+    command: ["air", "-c", ".air.toml"]
+
+  # ---------------------------------------------------------------------------
+  # room-svc (Fiber, port 8005) — hot reload via Air
+  # ---------------------------------------------------------------------------
+  room-svc:
+    build:
+      target: development
+    container_name: dating_room_svc_dev
+    ports:
+      - "8005:8005"
+    volumes:
+      - ./room-svc:/app:cached
+      - /app/vendor
+    environment:
+      APP_ENV: development
+      AIR_WD: /app
+    command: ["air", "-c", ".air.toml"]
+
+  # ---------------------------------------------------------------------------
+  # admin-svc (Fiber, port 8006) — hot reload via Air
+  # ---------------------------------------------------------------------------
+  admin-svc:
+    build:
+      target: development
+    container_name: dating_admin_svc_dev
+    ports:
+      - "8006:8006"
+    volumes:
+      - ./admin-svc:/app:cached
+      - /app/vendor
+    environment:
+      APP_ENV: development
+      AIR_WD: /app
+    command: ["air", "-c", ".air.toml"]
+
+  # ---------------------------------------------------------------------------
+  # MySQL — expose port for local GUI tools (TablePlus, DBeaver, etc.)
+  # ---------------------------------------------------------------------------
+  mysql:
+    ports:
+      - "3306:3306"
+
+  # ---------------------------------------------------------------------------
+  # Redis — expose port for local inspection (redis-cli, RedisInsight)
+  # ---------------------------------------------------------------------------
+  redis:
+    ports:
+      - "6379:6379"
+
+  # ---------------------------------------------------------------------------
+  # MinIO — expose both API and console ports
+  # ---------------------------------------------------------------------------
+  minio:
+    ports:
+      - "9000:9000"
+      - "9001:9001"
+    environment:
+      MINIO_BROWSER: "on"

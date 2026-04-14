@@ -1,0 +1,1196 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Private LevelUp Dating — System Architecture Design</title>
+<style>
+*{margin:0;padding:0;box-sizing:border-box}
+body{font-family:'Segoe UI',system-ui,-apple-system,sans-serif;background:#0a0e1a;color:#e0e6ed;overflow-x:hidden}
+.header{background:linear-gradient(135deg,#1a1f35 0%,#0d1117 100%);padding:28px 40px;border-bottom:1px solid #1e2a3a;position:sticky;top:0;z-index:100;backdrop-filter:blur(12px)}
+.header h1{font-size:26px;font-weight:700;color:#fff;letter-spacing:-0.5px}
+.header h1 span{color:#7c6aef}
+.header p{font-size:13px;color:#8b95a5;margin-top:4px}
+.controls{display:flex;gap:8px;margin-top:12px;flex-wrap:wrap}
+.controls button{padding:6px 16px;border:1px solid #2a3548;border-radius:20px;background:#141b2d;color:#8b95a5;font-size:12px;cursor:pointer;transition:all .2s}
+.controls button:hover,.controls button.active{background:#7c6aef;color:#fff;border-color:#7c6aef}
+.canvas-wrap{padding:30px;overflow:auto;min-height:calc(100vh - 140px)}
+.canvas{position:relative;width:1640px;margin:0 auto}
+
+/* Layer containers */
+.layer{border-radius:16px;padding:20px;margin-bottom:24px;position:relative;border:1px solid}
+.layer-title{font-size:14px;font-weight:700;text-transform:uppercase;letter-spacing:1.5px;margin-bottom:16px;display:flex;align-items:center;gap:10px}
+.layer-title .badge{font-size:10px;padding:3px 10px;border-radius:10px;font-weight:600;text-transform:none;letter-spacing:0}
+
+/* Node cards */
+.node{border-radius:12px;padding:16px 18px;display:inline-flex;flex-direction:column;min-width:180px;cursor:pointer;transition:all .25s;position:relative;border:1px solid}
+.node:hover{transform:translateY(-3px);box-shadow:0 8px 32px rgba(0,0,0,0.4)}
+.node .icon{font-size:28px;margin-bottom:8px}
+.node .name{font-size:14px;font-weight:700;margin-bottom:4px}
+.node .tech{font-size:11px;color:#7c6aef;font-weight:600;margin-bottom:6px}
+.node .desc{font-size:11px;line-height:1.5;color:#8b95a5}
+
+/* Specific layer colors */
+.layer-client{background:rgba(33,150,243,0.06);border-color:rgba(33,150,243,0.2)}
+.layer-client .layer-title{color:#42a5f5}
+.layer-client .badge{background:rgba(33,150,243,0.15);color:#64b5f6}
+.node-client{background:#0d1e33;border-color:rgba(33,150,243,0.3)}
+.node-client:hover{border-color:#42a5f5}
+
+.layer-gateway{background:rgba(156,39,176,0.06);border-color:rgba(156,39,176,0.2)}
+.layer-gateway .layer-title{color:#ce93d8}
+.layer-gateway .badge{background:rgba(156,39,176,0.15);color:#ce93d8}
+.node-gateway{background:#1a0d29;border-color:rgba(156,39,176,0.3)}
+.node-gateway:hover{border-color:#ce93d8}
+
+.layer-app{background:rgba(124,106,239,0.06);border-color:rgba(124,106,239,0.2)}
+.layer-app .layer-title{color:#9d8df1}
+.layer-app .badge{background:rgba(124,106,239,0.15);color:#b4a7f5}
+.node-app{background:#13102a;border-color:rgba(124,106,239,0.3)}
+.node-app:hover{border-color:#9d8df1}
+
+.layer-realtime{background:rgba(255,152,0,0.06);border-color:rgba(255,152,0,0.2)}
+.layer-realtime .layer-title{color:#ffb74d}
+.layer-realtime .badge{background:rgba(255,152,0,0.15);color:#ffcc80}
+.node-realtime{background:#1a1508;border-color:rgba(255,152,0,0.3)}
+.node-realtime:hover{border-color:#ffb74d}
+
+.layer-security{background:rgba(244,67,54,0.06);border-color:rgba(244,67,54,0.2)}
+.layer-security .layer-title{color:#ef5350}
+.layer-security .badge{background:rgba(244,67,54,0.15);color:#ef9a9a}
+.node-security{background:#1a0d0d;border-color:rgba(244,67,54,0.3)}
+.node-security:hover{border-color:#ef5350}
+
+.layer-cache{background:rgba(0,188,212,0.06);border-color:rgba(0,188,212,0.2)}
+.layer-cache .layer-title{color:#4dd0e1}
+.layer-cache .badge{background:rgba(0,188,212,0.15);color:#80deea}
+.node-cache{background:#0a1a1e;border-color:rgba(0,188,212,0.3)}
+.node-cache:hover{border-color:#4dd0e1}
+
+.layer-db{background:rgba(76,175,80,0.06);border-color:rgba(76,175,80,0.2)}
+.layer-db .layer-title{color:#66bb6a}
+.layer-db .badge{background:rgba(76,175,80,0.15);color:#a5d6a7}
+.node-db{background:#0d1a0f;border-color:rgba(76,175,80,0.3)}
+.node-db:hover{border-color:#66bb6a}
+
+.layer-infra{background:rgba(121,134,203,0.06);border-color:rgba(121,134,203,0.2)}
+.layer-infra .layer-title{color:#9fa8da}
+.layer-infra .badge{background:rgba(121,134,203,0.15);color:#c5cae9}
+.node-infra{background:#0f1120;border-color:rgba(121,134,203,0.3)}
+.node-infra:hover{border-color:#9fa8da}
+
+/* Grid layouts */
+.nodes-grid{display:flex;gap:16px;flex-wrap:wrap}
+.nodes-row{display:flex;gap:16px;flex-wrap:wrap;margin-bottom:12px}
+
+/* Flow arrows (SVG) */
+.flow-svg{position:absolute;top:0;left:0;width:100%;height:100%;pointer-events:none;z-index:50}
+
+/* Detail panel */
+.detail-overlay{display:none;position:fixed;top:0;left:0;width:100%;height:100%;background:rgba(0,0,0,0.7);z-index:200;backdrop-filter:blur(4px)}
+.detail-panel{position:fixed;top:50%;left:50%;transform:translate(-50%,-50%);background:#141b2d;border:1px solid #2a3548;border-radius:16px;padding:32px;max-width:720px;width:90%;max-height:80vh;overflow-y:auto;z-index:201;box-shadow:0 24px 64px rgba(0,0,0,0.6)}
+.detail-panel h2{font-size:22px;margin-bottom:4px}
+.detail-panel .tech-label{color:#7c6aef;font-size:13px;font-weight:600;margin-bottom:16px}
+.detail-panel .section{margin-bottom:16px}
+.detail-panel .section h3{font-size:14px;font-weight:700;color:#9fa8da;margin-bottom:8px;text-transform:uppercase;letter-spacing:1px}
+.detail-panel .section p,.detail-panel .section li{font-size:13px;line-height:1.7;color:#b0bac9}
+.detail-panel .section ul{padding-left:20px}
+.detail-panel .section ul li{margin-bottom:4px}
+.detail-panel .close-btn{position:absolute;top:16px;right:16px;background:none;border:none;color:#8b95a5;font-size:22px;cursor:pointer}
+.detail-panel .close-btn:hover{color:#fff}
+.detail-panel code{background:#1a2236;padding:2px 8px;border-radius:4px;font-size:12px;color:#7c6aef}
+.detail-panel .tag{display:inline-block;padding:3px 10px;border-radius:8px;font-size:11px;margin:2px;font-weight:600}
+.tag-lang{background:rgba(33,150,243,0.15);color:#64b5f6}
+.tag-framework{background:rgba(124,106,239,0.15);color:#b4a7f5}
+.tag-protocol{background:rgba(255,152,0,0.15);color:#ffcc80}
+.tag-tool{background:rgba(76,175,80,0.15);color:#a5d6a7}
+
+/* Data flow section */
+.flow-container{margin-top:30px;padding:24px;border-radius:16px;background:rgba(124,106,239,0.04);border:1px solid rgba(124,106,239,0.15)}
+.flow-container h2{font-size:18px;color:#9d8df1;margin-bottom:20px}
+.flow-diagram{display:flex;flex-direction:column;gap:16px}
+.flow-row{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+.flow-box{padding:10px 18px;border-radius:10px;font-size:12px;font-weight:600;min-width:140px;text-align:center}
+.flow-arrow{color:#555;font-size:18px;flex-shrink:0}
+.flow-box.fb-client{background:rgba(33,150,243,0.15);color:#64b5f6;border:1px solid rgba(33,150,243,0.3)}
+.flow-box.fb-gw{background:rgba(156,39,176,0.15);color:#ce93d8;border:1px solid rgba(156,39,176,0.3)}
+.flow-box.fb-app{background:rgba(124,106,239,0.15);color:#b4a7f5;border:1px solid rgba(124,106,239,0.3)}
+.flow-box.fb-rt{background:rgba(255,152,0,0.15);color:#ffcc80;border:1px solid rgba(255,152,0,0.3)}
+.flow-box.fb-sec{background:rgba(244,67,54,0.15);color:#ef9a9a;border:1px solid rgba(244,67,54,0.3)}
+.flow-box.fb-cache{background:rgba(0,188,212,0.15);color:#80deea;border:1px solid rgba(0,188,212,0.3)}
+.flow-box.fb-db{background:rgba(76,175,80,0.15);color:#a5d6a7;border:1px solid rgba(76,175,80,0.3)}
+
+.flow-label{font-size:11px;color:#8b95a5;font-style:italic;margin:4px 0 8px 0}
+
+/* Explanation sections */
+.explain{margin-top:30px;display:grid;grid-template-columns:1fr 1fr;gap:20px}
+.explain-card{border-radius:14px;padding:22px;border:1px solid #1e2a3a;background:#111827}
+.explain-card h3{font-size:15px;font-weight:700;margin-bottom:10px;display:flex;align-items:center;gap:8px}
+.explain-card p{font-size:12.5px;line-height:1.7;color:#9aa5b4}
+.explain-card ul{padding-left:18px;margin-top:8px}
+.explain-card ul li{font-size:12.5px;line-height:1.7;color:#9aa5b4;margin-bottom:2px}
+.explain-card .highlight{color:#7c6aef;font-weight:600}
+
+/* Separator lines between layers */
+.layer-sep{height:1px;background:linear-gradient(90deg,transparent,#2a3548,transparent);margin:8px 0}
+
+/* Sub-labels */
+.sub-label{font-size:11px;color:#555e6e;margin-top:6px;font-style:italic}
+
+@media(max-width:900px){
+  .explain{grid-template-columns:1fr}
+  .canvas{width:100%;min-width:800px}
+}
+</style>
+</head>
+<body>
+
+<div class="header">
+  <h1><span>&#9829;</span> Private LevelUp Dating — System Architecture Design</h1>
+  <p>Architecture Overview &bull; Technology Stack &bull; Data Flow &bull; Infrastructure &bull; Security Model</p>
+  <div class="controls">
+    <button class="active" onclick="showAll()">All Layers</button>
+    <button onclick="toggleLayer('client')">Client</button>
+    <button onclick="toggleLayer('gateway')">API Gateway</button>
+    <button onclick="toggleLayer('app')">Application</button>
+    <button onclick="toggleLayer('realtime')">Real-time</button>
+    <button onclick="toggleLayer('security')">Security</button>
+    <button onclick="toggleLayer('cache')">Cache</button>
+    <button onclick="toggleLayer('db')">Database</button>
+    <button onclick="toggleLayer('infra')">Infrastructure</button>
+  </div>
+</div>
+
+<div class="canvas-wrap">
+<div class="canvas">
+
+<!-- ============== LAYER 1: CLIENT ============== -->
+<div class="layer layer-client" data-layer="client">
+  <div class="layer-title">
+    &#128241; Layer 1 — Client / Presentation
+    <span class="badge">User-Facing Apps</span>
+  </div>
+  <div class="nodes-grid">
+    <div class="node node-client" onclick="showDetail('flutter')">
+      <div class="icon">&#128241;</div>
+      <div class="name">Flutter Mobile App</div>
+      <div class="tech">Flutter 3.x &bull; Dart</div>
+      <div class="desc">iOS + Android + Windows từ 1 codebase. Riverpod state management. Material Design 3.</div>
+    </div>
+    <div class="node node-client" onclick="showDetail('admin-web')">
+      <div class="icon">&#128187;</div>
+      <div class="name">Admin Web Panel</div>
+      <div class="tech">React 18 &bull; TypeScript</div>
+      <div class="desc">Dashboard cho Ops Admin. Report queue, user moderation, analytics, level config.</div>
+    </div>
+    <div class="node node-client" onclick="showDetail('pwa')">
+      <div class="icon">&#127760;</div>
+      <div class="name">PWA (Future)</div>
+      <div class="tech">Next.js &bull; React</div>
+      <div class="desc">Progressive Web App cho trải nghiệm web. Roadmap phase 2.</div>
+    </div>
+  </div>
+  <div class="sub-label">&#8594; Tất cả client giao tiếp qua HTTPS + WSS. Không lưu PII trên client. Token lưu trong SecureStorage.</div>
+</div>
+
+<!-- ============== LAYER 2: API GATEWAY ============== -->
+<div class="layer layer-gateway" data-layer="gateway">
+  <div class="layer-title">
+    &#128737; Layer 2 — API Gateway / Edge
+    <span class="badge">Traffic Management</span>
+  </div>
+  <div class="nodes-grid">
+    <div class="node node-gateway" onclick="showDetail('nginx')">
+      <div class="icon">&#9889;</div>
+      <div class="name">Nginx / Kong Gateway</div>
+      <div class="tech">Nginx &bull; Kong &bull; Lua</div>
+      <div class="desc">Reverse proxy, SSL termination, rate limiting, request routing, CORS.</div>
+    </div>
+    <div class="node node-gateway" onclick="showDetail('lb')">
+      <div class="icon">&#9878;</div>
+      <div class="name">Load Balancer</div>
+      <div class="tech">HAProxy / AWS ALB</div>
+      <div class="desc">L7 load balancing, health checks, sticky sessions cho WebSocket, auto-scaling trigger.</div>
+    </div>
+    <div class="node node-gateway" onclick="showDetail('cdn')">
+      <div class="icon">&#127759;</div>
+      <div class="name">CDN / Static Assets</div>
+      <div class="tech">CloudFront / Cloudflare</div>
+      <div class="desc">Cache avatar images, app assets, admin SPA. Edge caching giảm latency.</div>
+    </div>
+    <div class="node node-gateway" onclick="showDetail('waf')">
+      <div class="icon">&#128737;</div>
+      <div class="name">WAF / DDoS Protection</div>
+      <div class="tech">AWS WAF / Cloudflare</div>
+      <div class="desc">Web Application Firewall. Chặn SQL injection, XSS, DDoS mitigation.</div>
+    </div>
+  </div>
+  <div class="sub-label">&#8594; Mọi request đều qua Gateway. Rate limit: 100 req/min/user. SSL/TLS 1.3 bắt buộc.</div>
+</div>
+
+<!-- ============== LAYER 3: APPLICATION ============== -->
+<div class="layer layer-app" data-layer="app">
+  <div class="layer-title">
+    &#9881; Layer 3 — Application Services (Microservices)
+    <span class="badge">Business Logic</span>
+  </div>
+  <div class="nodes-row">
+    <div class="node node-app" onclick="showDetail('auth-svc')">
+      <div class="icon">&#128272;</div>
+      <div class="name">Auth Service</div>
+      <div class="tech">Go &bull; Gin</div>
+      <div class="desc">SSO/OIDC/PKCE, JWT issue, token refresh, session management.</div>
+    </div>
+    <div class="node node-app" onclick="showDetail('identity-svc')">
+      <div class="icon">&#128100;</div>
+      <div class="name">Identity Service</div>
+      <div class="tech">Go &bull; Gin</div>
+      <div class="desc">HR verification, email vault (AES-GCM), HMAC fingerprint. Isolated network.</div>
+    </div>
+    <div class="node node-app" onclick="showDetail('profile-svc')">
+      <div class="icon">&#128221;</div>
+      <div class="name">Profile Service</div>
+      <div class="tech">Go &bull; Fiber</div>
+      <div class="desc">Profile CRUD, nickname uniqueness, PII filter, avatar upload, interests/preferences.</div>
+    </div>
+    <div class="node node-app" onclick="showDetail('matching-svc')">
+      <div class="icon">&#129520;</div>
+      <div class="name">Matching / AI Service</div>
+      <div class="tech">Go + Python ML</div>
+      <div class="desc">Compatibility scoring, AI suggestions, collaborative filtering, interest matching.</div>
+    </div>
+  </div>
+  <div class="nodes-row">
+    <div class="node node-app" onclick="showDetail('room-svc')">
+      <div class="icon">&#128172;</div>
+      <div class="name">Room Service</div>
+      <div class="tech">Go &bull; Fiber</div>
+      <div class="desc">Friend room lifecycle, level progression, vote processing, partnership management.</div>
+    </div>
+    <div class="node node-app" onclick="showDetail('chat-svc')">
+      <div class="icon">&#128488;</div>
+      <div class="name">Chat Service</div>
+      <div class="tech">Go &bull; Gorilla WS</div>
+      <div class="desc">Message send/receive, encryption AES-GCM, PII filter, history pagination.</div>
+    </div>
+    <div class="node node-app" onclick="showDetail('notification-svc')">
+      <div class="icon">&#128276;</div>
+      <div class="name">Notification Service</div>
+      <div class="tech">Go &bull; FCM/APNS</div>
+      <div class="desc">Push notification, in-app notification, email alerts. FCM (Android), APNS (iOS).</div>
+    </div>
+    <div class="node node-app" onclick="showDetail('admin-svc')">
+      <div class="icon">&#128736;</div>
+      <div class="name">Admin Service</div>
+      <div class="tech">Go &bull; Gin</div>
+      <div class="desc">Report queue, user moderation, analytics aggregation, level config. Zero-knowledge.</div>
+    </div>
+  </div>
+  <div class="sub-label">&#8594; Mỗi service chạy độc lập, giao tiếp qua gRPC/REST. Identity Service nằm trên network segment riêng (isolated).</div>
+</div>
+
+<!-- ============== LAYER 4: REAL-TIME ============== -->
+<div class="layer layer-realtime" data-layer="realtime">
+  <div class="layer-title">
+    &#9889; Layer 4 — Real-time Communication
+    <span class="badge">WebSocket &bull; WebRTC</span>
+  </div>
+  <div class="nodes-grid">
+    <div class="node node-realtime" onclick="showDetail('ws-hub')">
+      <div class="icon">&#128259;</div>
+      <div class="name">WebSocket Hub</div>
+      <div class="tech">Go &bull; Gorilla WebSocket</div>
+      <div class="desc">Real-time chat, typing indicators, vote events, room events. JWT-authenticated connections.</div>
+    </div>
+    <div class="node node-realtime" onclick="showDetail('webrtc')">
+      <div class="icon">&#128222;</div>
+      <div class="name">WebRTC Signaling</div>
+      <div class="tech">Go &bull; WebSocket Signaling</div>
+      <div class="desc">SDP offer/answer relay, ICE candidate exchange cho voice call setup.</div>
+    </div>
+    <div class="node node-realtime" onclick="showDetail('mediasoup')">
+      <div class="icon">&#127908;</div>
+      <div class="name">Media Server</div>
+      <div class="tech">Mediasoup &bull; Node.js</div>
+      <div class="desc">SFU media relay, voice pitch-shift processing, audio quality adaptation.</div>
+    </div>
+    <div class="node node-realtime" onclick="showDetail('redis-pubsub')">
+      <div class="icon">&#128228;</div>
+      <div class="name">Redis Pub/Sub</div>
+      <div class="tech">Redis Streams</div>
+      <div class="desc">Cross-instance message broadcasting. Đảm bảo WS events gửi đến đúng server instance.</div>
+    </div>
+  </div>
+  <div class="sub-label">&#8594; WebSocket: WSS (TLS). Voice call: peer-to-peer qua Mediasoup SFU với pitch masking bắt buộc.</div>
+</div>
+
+<!-- ============== LAYER 5: SECURITY ============== -->
+<div class="layer layer-security" data-layer="security">
+  <div class="layer-title">
+    &#128274; Layer 5 — Security & Privacy
+    <span class="badge">Zero-Knowledge Architecture</span>
+  </div>
+  <div class="nodes-grid">
+    <div class="node node-security" onclick="showDetail('pii-engine')">
+      <div class="icon">&#128270;</div>
+      <div class="name">PII Filter Engine</div>
+      <div class="tech">Regex + ML Classifier</div>
+      <div class="desc">Phát hiện phone, email, ID, tên thật trong chat/profile. Regex layer + ML fallback.</div>
+    </div>
+    <div class="node node-security" onclick="showDetail('encryption')">
+      <div class="icon">&#128272;</div>
+      <div class="name">Encryption Service</div>
+      <div class="tech">AES-256-GCM</div>
+      <div class="desc">Encrypt messages at rest. Email vault encryption. Per-room encryption keys.</div>
+    </div>
+    <div class="node node-security" onclick="showDetail('hmac')">
+      <div class="icon">&#128271;</div>
+      <div class="name">HMAC Fingerprint</div>
+      <div class="tech">HMAC-SHA256</div>
+      <div class="desc">Email fingerprinting không đảo ngược. Dùng để detect duplicate accounts.</div>
+    </div>
+    <div class="node node-security" onclick="showDetail('audit')">
+      <div class="icon">&#128209;</div>
+      <div class="name">Audit Logger</div>
+      <div class="tech">Structured Logging</div>
+      <div class="desc">Ghi log mọi sensitive operation. Immutable audit trail cho compliance.</div>
+    </div>
+  </div>
+  <div class="sub-label">&#8594; Admin KHÔNG THỂ đọc identity data. 2-schema isolation: identity_zone ↔ dating_zone hoàn toàn tách biệt.</div>
+</div>
+
+<!-- ============== LAYER 6: CACHE ============== -->
+<div class="layer layer-cache" data-layer="cache">
+  <div class="layer-title">
+    &#9889; Layer 6 — Cache & Session Store
+    <span class="badge">In-Memory</span>
+  </div>
+  <div class="nodes-grid">
+    <div class="node node-cache" onclick="showDetail('redis-cache')">
+      <div class="icon">&#128313;</div>
+      <div class="name">Redis Cache</div>
+      <div class="tech">Redis 7.x Cluster</div>
+      <div class="desc">Session store, API response cache, rate limiter counters, online status tracking.</div>
+    </div>
+    <div class="node node-cache" onclick="showDetail('redis-queue')">
+      <div class="icon">&#128230;</div>
+      <div class="name">Task Queue</div>
+      <div class="tech">Redis + Asynq</div>
+      <div class="desc">Background job queue: push notifications, email, AI scoring batch, cleanup tasks.</div>
+    </div>
+    <div class="node node-cache" onclick="showDetail('local-cache')">
+      <div class="icon">&#128190;</div>
+      <div class="name">Local Cache (App)</div>
+      <div class="tech">Hive / SharedPreferences</div>
+      <div class="desc">Client-side: profile data, settings, onboarding state. Encrypted with SecureStorage.</div>
+    </div>
+  </div>
+  <div class="sub-label">&#8594; Cache TTL: Sessions 24h, API responses 5min, Rate limit 1min sliding window. Redis cluster mode cho HA.</div>
+</div>
+
+<!-- ============== LAYER 7: DATABASE ============== -->
+<div class="layer layer-db" data-layer="db">
+  <div class="layer-title">
+    &#128451; Layer 7 — Database / Persistence
+    <span class="badge">2-Schema Privacy Architecture</span>
+  </div>
+  <div class="nodes-row">
+    <div class="node node-db" onclick="showDetail('identity-db')" style="border-color:rgba(244,67,54,0.5);min-width:280px">
+      <div class="icon">&#128274;</div>
+      <div class="name">identity_zone</div>
+      <div class="tech">MySQL 8.0+ &bull; Isolated Schema</div>
+      <div class="desc"><strong>2 tables:</strong> identity_records, verification_audit.<br>Chứa email vault (AES-GCM), HMAC fingerprint, HR verification data.<br><em style="color:#ef5350">&#9888; Network isolated — chỉ Identity Service truy cập được.</em></div>
+    </div>
+    <div class="node node-db" onclick="showDetail('dating-db')" style="min-width:280px">
+      <div class="icon">&#128154;</div>
+      <div class="name">dating_zone</div>
+      <div class="tech">MySQL 8.0+ &bull; Main Schema</div>
+      <div class="desc"><strong>28 tables:</strong> users, friend_rooms, messages, level_votes, partnerships, ...<br>Chứa toàn bộ dating logic. Không có PII.<br><em style="color:#66bb6a">&#10004; Tất cả services + Admin truy cập qua connection pool.</em></div>
+    </div>
+  </div>
+  <div class="nodes-row" style="margin-top:8px">
+    <div class="node node-db" onclick="showDetail('obj-storage')">
+      <div class="icon">&#128444;</div>
+      <div class="name">Object Storage</div>
+      <div class="tech">MinIO / AWS S3</div>
+      <div class="desc">Avatar images, report evidence. Pre-signed URLs, max 5MB, auto-resize.</div>
+    </div>
+    <div class="node node-db" onclick="showDetail('backup')">
+      <div class="icon">&#128190;</div>
+      <div class="name">Backup & Replication</div>
+      <div class="tech">MySQL Replication + mysqldump</div>
+      <div class="desc">Read replicas cho query-heavy operations. Daily backup. Point-in-time recovery.</div>
+    </div>
+  </div>
+  <div class="sub-label">&#8594; 2 schemas trên 2 DB user riêng biệt. dating_zone user KHÔNG có GRANT đến identity_zone. FK constraints + indexes tối ưu.</div>
+</div>
+
+<!-- ============== LAYER 8: INFRASTRUCTURE ============== -->
+<div class="layer layer-infra" data-layer="infra">
+  <div class="layer-title">
+    &#9881; Layer 8 — Infrastructure / DevOps
+    <span class="badge">Container Orchestration</span>
+  </div>
+  <div class="nodes-grid">
+    <div class="node node-infra" onclick="showDetail('k8s')">
+      <div class="icon">&#9784;</div>
+      <div class="name">Kubernetes</div>
+      <div class="tech">K8s &bull; Helm Charts</div>
+      <div class="desc">Container orchestration. Auto-scaling, rolling deployments, service mesh.</div>
+    </div>
+    <div class="node node-infra" onclick="showDetail('docker')">
+      <div class="icon">&#128011;</div>
+      <div class="name">Docker</div>
+      <div class="tech">Docker &bull; Multi-stage Build</div>
+      <div class="desc">Containerized services. Alpine-based images. Layer caching optimized.</div>
+    </div>
+    <div class="node node-infra" onclick="showDetail('cicd')">
+      <div class="icon">&#128640;</div>
+      <div class="name">CI/CD Pipeline</div>
+      <div class="tech">GitHub Actions / GitLab CI</div>
+      <div class="desc">Auto build, test, deploy. Flutter build → app stores. Go build → K8s.</div>
+    </div>
+    <div class="node node-infra" onclick="showDetail('monitoring')">
+      <div class="icon">&#128200;</div>
+      <div class="name">Monitoring & Logging</div>
+      <div class="tech">Prometheus &bull; Grafana &bull; ELK</div>
+      <div class="desc">Metrics, alerting, distributed tracing. Loki/ELK cho log aggregation.</div>
+    </div>
+    <div class="node node-infra" onclick="showDetail('vault')">
+      <div class="icon">&#128273;</div>
+      <div class="name">Secrets Management</div>
+      <div class="tech">HashiCorp Vault</div>
+      <div class="desc">Encryption keys, DB credentials, API keys. Auto-rotation. Zero plaintext secrets.</div>
+    </div>
+  </div>
+  <div class="sub-label">&#8594; Toàn bộ services containerized. Blue-green deployment. Secrets inject at runtime qua Vault sidecar.</div>
+</div>
+
+<!-- ============== DATA FLOW DIAGRAMS ============== -->
+<div class="flow-container">
+  <h2>&#128260; Data Flow Diagrams</h2>
+
+  <div style="margin-bottom:24px">
+    <h3 style="color:#64b5f6;font-size:14px;margin-bottom:8px">Flow 1: User Authentication (SSO/OIDC)</h3>
+    <div class="flow-diagram">
+      <div class="flow-row">
+        <div class="flow-box fb-client">Flutter App<br><small>SCR-03</small></div>
+        <div class="flow-arrow">&#8594; <small>PKCE auth_url</small></div>
+        <div class="flow-box fb-gw">API Gateway<br><small>HTTPS</small></div>
+        <div class="flow-arrow">&#8594; <small>redirect</small></div>
+        <div class="flow-box fb-sec">Company IdP<br><small>OIDC Provider</small></div>
+        <div class="flow-arrow">&#8594; <small>auth_code</small></div>
+        <div class="flow-box fb-app">Auth Service<br><small>code → token</small></div>
+        <div class="flow-arrow">&#8594; <small>lookup</small></div>
+        <div class="flow-box fb-db">identity_zone<br><small>HMAC check</small></div>
+      </div>
+      <div class="flow-label">Kết quả: JWT token lưu SecureStorage. Session cached Redis 24h. HMAC fingerprint kiểm tra duplicate.</div>
+    </div>
+  </div>
+
+  <div style="margin-bottom:24px">
+    <h3 style="color:#ffcc80;font-size:14px;margin-bottom:8px">Flow 2: Send Chat Message (Real-time)</h3>
+    <div class="flow-diagram">
+      <div class="flow-row">
+        <div class="flow-box fb-client">Flutter Chat<br><small>SCR-18</small></div>
+        <div class="flow-arrow">&#8594; <small>WSS</small></div>
+        <div class="flow-box fb-rt">WS Hub<br><small>authenticate</small></div>
+        <div class="flow-arrow">&#8594; <small>filter</small></div>
+        <div class="flow-box fb-sec">PII Engine<br><small>regex+ML</small></div>
+        <div class="flow-arrow">&#8594; <small>encrypt</small></div>
+        <div class="flow-box fb-sec">AES-GCM<br><small>encrypt msg</small></div>
+        <div class="flow-arrow">&#8594; <small>store</small></div>
+        <div class="flow-box fb-db">messages<br><small>dating_zone</small></div>
+      </div>
+      <div class="flow-row" style="margin-top:8px;margin-left:50px">
+        <div class="flow-box fb-rt">Redis Pub/Sub<br><small>broadcast</small></div>
+        <div class="flow-arrow">&#8594; <small>deliver</small></div>
+        <div class="flow-box fb-rt">WS Hub<br><small>target instance</small></div>
+        <div class="flow-arrow">&#8594; <small>WSS</small></div>
+        <div class="flow-box fb-client">Partner App<br><small>decrypt + render</small></div>
+      </div>
+      <div class="flow-label">PII filter trước khi lưu. Messages mã hóa AES-GCM at rest. Redis Pub/Sub broadcast đến đúng WS server instance.</div>
+    </div>
+  </div>
+
+  <div style="margin-bottom:24px">
+    <h3 style="color:#a5d6a7;font-size:14px;margin-bottom:8px">Flow 3: Level Up Vote Process</h3>
+    <div class="flow-diagram">
+      <div class="flow-row">
+        <div class="flow-box fb-client">User A Vote<br><small>SCR-22</small></div>
+        <div class="flow-arrow">&#8594; <small>POST</small></div>
+        <div class="flow-box fb-app">Room Service<br><small>validate</small></div>
+        <div class="flow-arrow">&#8594; <small>store</small></div>
+        <div class="flow-box fb-db">level_votes<br><small>atomic insert</small></div>
+        <div class="flow-arrow">&#8594; <small>check</small></div>
+        <div class="flow-box fb-app">Vote Processor<br><small>both voted?</small></div>
+        <div class="flow-arrow">&#8594; <small>if mutual up</small></div>
+        <div class="flow-box fb-db">friend_rooms<br><small>level++</small></div>
+      </div>
+      <div class="flow-row" style="margin-top:8px;margin-left:200px">
+        <div class="flow-box fb-app">Notify Service<br><small>level_up event</small></div>
+        <div class="flow-arrow">&#8594;</div>
+        <div class="flow-box fb-rt">WS Hub<br><small>broadcast</small></div>
+        <div class="flow-arrow">&#8594;</div>
+        <div class="flow-box fb-client">Both Users<br><small>SCR-23 &#127881;</small></div>
+      </div>
+      <div class="flow-label">Vote atomic qua DB transaction. Kết quả xử lý server-side. Không reveal vote cá nhân. Level up → broadcast realtime.</div>
+    </div>
+  </div>
+
+  <div style="margin-bottom:24px">
+    <h3 style="color:#ce93d8;font-size:14px;margin-bottom:8px">Flow 4: Voice Call (WebRTC + Pitch Masking)</h3>
+    <div class="flow-diagram">
+      <div class="flow-row">
+        <div class="flow-box fb-client">Caller<br><small>SCR-21</small></div>
+        <div class="flow-arrow">&#8594; <small>SDP offer</small></div>
+        <div class="flow-box fb-rt">Signaling Server<br><small>WebSocket</small></div>
+        <div class="flow-arrow">&#8594; <small>relay</small></div>
+        <div class="flow-box fb-client">Callee<br><small>SCR-21</small></div>
+        <div class="flow-arrow">&#8594; <small>SDP answer</small></div>
+        <div class="flow-box fb-rt">Signaling Server<br><small>exchange ICE</small></div>
+      </div>
+      <div class="flow-row" style="margin-top:8px;margin-left:100px">
+        <div class="flow-box fb-client">Audio Stream<br><small>capture mic</small></div>
+        <div class="flow-arrow">&#8594; <small>RTP</small></div>
+        <div class="flow-box fb-rt">Mediasoup SFU<br><small>pitch-shift</small></div>
+        <div class="flow-arrow">&#8594; <small>modified audio</small></div>
+        <div class="flow-box fb-client">Partner<br><small>playback</small></div>
+      </div>
+      <div class="flow-label">Audio qua Mediasoup SFU (không P2P trực tiếp) để enforce pitch masking. Pitch-shift server-side, client không thể bypass.</div>
+    </div>
+  </div>
+
+  <div>
+    <h3 style="color:#ef9a9a;font-size:14px;margin-bottom:8px">Flow 5: Admin Zero-Knowledge Model</h3>
+    <div class="flow-diagram">
+      <div class="flow-row">
+        <div class="flow-box fb-client">Admin Panel<br><small>React Web</small></div>
+        <div class="flow-arrow">&#8594; <small>API call</small></div>
+        <div class="flow-box fb-app">Admin Service<br><small>authorized</small></div>
+        <div class="flow-arrow">&#8594; <small>query</small></div>
+        <div class="flow-box fb-db">dating_zone<br><small>pseudo_id only</small></div>
+        <div class="flow-arrow" style="color:#ef5350">&#10007;</div>
+        <div class="flow-box fb-db" style="border-color:rgba(244,67,54,0.5);opacity:0.5">identity_zone<br><small>&#128274; BLOCKED</small></div>
+      </div>
+      <div class="flow-label">Admin Service CHỈ query dating_zone. DB user không có GRANT đến identity_zone. Không route nào đến Identity Service từ Admin.</div>
+    </div>
+  </div>
+</div>
+
+<!-- ============== EXPLANATION CARDS ============== -->
+<div class="explain">
+  <div class="explain-card">
+    <h3 style="color:#42a5f5">&#128241; Tại sao chọn Flutter?</h3>
+    <p>Flutter cho phép viết <span class="highlight">1 codebase duy nhất</span> cho iOS, Android, và Windows — giảm 60% effort phát triển so với native riêng. Dart compile AOT cho performance gần native. Hot reload tăng tốc dev cycle.</p>
+    <ul>
+      <li><span class="highlight">Riverpod</span>: state management reactive, testable, không boilerplate</li>
+      <li><span class="highlight">SecureStorage</span>: Keychain (iOS), Keystore (Android), DPAPI (Windows)</li>
+      <li><span class="highlight">web_socket_channel</span>: WebSocket cross-platform</li>
+    </ul>
+  </div>
+
+  <div class="explain-card">
+    <h3 style="color:#9d8df1">&#9881; Tại sao chọn Go cho Backend?</h3>
+    <p>Go có <span class="highlight">goroutine</span> xử lý hàng ngàn concurrent connections hiệu quả — phù hợp cho WebSocket + real-time chat. Binary compile nhỏ gọn, deploy nhanh trên container.</p>
+    <ul>
+      <li><span class="highlight">Gin</span>: HTTP framework nhanh nhất Go, routing + middleware</li>
+      <li><span class="highlight">Fiber</span>: Express-like API, phù hợp microservices nhẹ</li>
+      <li><span class="highlight">Gorilla WebSocket</span>: production-grade WS library</li>
+      <li><span class="highlight">gRPC</span>: inter-service communication hiệu quả</li>
+    </ul>
+  </div>
+
+  <div class="explain-card">
+    <h3 style="color:#ef5350">&#128274; 2-Schema Privacy Model</h3>
+    <p>Hệ thống tách <span class="highlight">identity_zone</span> (email, tên thật) hoàn toàn khỏi <span class="highlight">dating_zone</span> (dating data). Mục đích: ngay cả Ops Admin cũng không thể biết user thật là ai.</p>
+    <ul>
+      <li>2 MySQL schemas, 2 DB users riêng</li>
+      <li>Identity Service chạy trên network segment riêng</li>
+      <li>Admin Service không có route/GRANT đến identity_zone</li>
+      <li>Email lưu dạng AES-GCM vault — chỉ Identity Service decrypt được</li>
+    </ul>
+  </div>
+
+  <div class="explain-card">
+    <h3 style="color:#ffb74d">&#128222; Voice Call Architecture</h3>
+    <p>Voice call sử dụng <span class="highlight">WebRTC</span> với <span class="highlight">Mediasoup SFU</span> thay vì P2P trực tiếp. Lý do: cần server-side pitch masking để bảo vệ danh tính giọng nói.</p>
+    <ul>
+      <li>Audio đi qua SFU → pitch-shift → forward đến partner</li>
+      <li>Client không thể bypass pitch masking (server-enforced)</li>
+      <li>ICE/TURN fallback cho NAT traversal</li>
+      <li>Opus codec, adaptive bitrate</li>
+    </ul>
+  </div>
+
+  <div class="explain-card">
+    <h3 style="color:#4dd0e1">&#128313; Redis Multi-Role</h3>
+    <p>Redis đóng <span class="highlight">4 vai trò</span> trong hệ thống: Session Store, API Cache, Rate Limiter, và Pub/Sub cho cross-instance communication.</p>
+    <ul>
+      <li><span class="highlight">Sessions</span>: JWT blacklist, online status (TTL 24h)</li>
+      <li><span class="highlight">Cache</span>: API response cache (TTL 5min)</li>
+      <li><span class="highlight">Rate Limit</span>: sliding window counter per user</li>
+      <li><span class="highlight">Pub/Sub</span>: broadcast WS events across server instances</li>
+    </ul>
+  </div>
+
+  <div class="explain-card">
+    <h3 style="color:#66bb6a">&#128451; Database Design Decisions</h3>
+    <p>MySQL 8.0+ với <span class="highlight">30 tables</span> chia 2 schemas. Thiết kế tối ưu cho privacy-first dating app.</p>
+    <ul>
+      <li><span class="highlight">Denormalized</span>: active_friends_count trên users table, reconcile qua view</li>
+      <li><span class="highlight">Pre-computed</span>: level_eligible_at tránh runtime JOIN</li>
+      <li><span class="highlight">UQ constraints</span>: partnerships enforce 1 partner tại 1 thời điểm</li>
+      <li><span class="highlight">Encryption at rest</span>: messages.content_encrypted</li>
+    </ul>
+  </div>
+
+  <div class="explain-card">
+    <h3 style="color:#ce93d8">&#128270; PII Filter Engine</h3>
+    <p>2-layer detection: <span class="highlight">Regex</span> cho format chuẩn (phone, email, ID) + <span class="highlight">ML Classifier</span> cho obfuscated patterns (spelled-out numbers, "tên tôi là...").</p>
+    <ul>
+      <li>Áp dụng: nickname, bio, chat messages, feedback, friend request intro</li>
+      <li>Chat: warning nhưng vẫn cho gửi (flagged) — UX compromise</li>
+      <li>Profile: block hoàn toàn — không lưu PII vào DB</li>
+      <li>Target: 95%+ detection rate trên standard formats</li>
+    </ul>
+  </div>
+
+  <div class="explain-card">
+    <h3 style="color:#9fa8da">&#9784; Infrastructure & Deployment</h3>
+    <p><span class="highlight">Kubernetes</span> orchestration cho tất cả backend services. Blue-green deployment cho zero-downtime releases.</p>
+    <ul>
+      <li><span class="highlight">Docker</span>: multi-stage build, Alpine base, <200MB images</li>
+      <li><span class="highlight">Helm</span>: templated K8s manifests per environment</li>
+      <li><span class="highlight">Vault</span>: secrets inject at pod startup, auto-rotation</li>
+      <li><span class="highlight">Prometheus + Grafana</span>: metrics, alerting, dashboards</li>
+      <li><span class="highlight">ELK / Loki</span>: centralized logging, search, analysis</li>
+    </ul>
+  </div>
+</div>
+
+</div><!-- /canvas -->
+</div><!-- /canvas-wrap -->
+
+<!-- Detail Panel -->
+<div class="detail-overlay" id="detailOverlay" onclick="closeDetail()"></div>
+<div class="detail-panel" id="detailPanel">
+  <button class="close-btn" onclick="closeDetail()">&#10005;</button>
+  <h2 id="detailTitle"></h2>
+  <div class="tech-label" id="detailTech"></div>
+  <div id="detailContent"></div>
+</div>
+
+<script>
+const details = {
+  'flutter': {
+    title: 'Flutter Mobile App',
+    tech: 'Flutter 3.x • Dart • Riverpod • Material Design 3',
+    content: `
+      <div class="section"><h3>Mô tả</h3><p>Ứng dụng mobile chính cho end users. Single codebase biên dịch ra iOS (App Store), Android (Google Play), và Windows (Microsoft Store). Sử dụng Flutter 3.x với Dart language, cho phép hot reload trong quá trình phát triển và compile AOT cho production.</p></div>
+      <div class="section"><h3>Technology Stack</h3>
+        <span class="tag tag-lang">Dart 3.x</span>
+        <span class="tag tag-framework">Flutter 3.x</span>
+        <span class="tag tag-framework">Riverpod 2.x</span>
+        <span class="tag tag-framework">GoRouter</span>
+        <span class="tag tag-tool">web_socket_channel</span>
+        <span class="tag tag-tool">flutter_secure_storage</span>
+        <span class="tag tag-tool">flutter_webrtc</span>
+        <span class="tag tag-protocol">OIDC/PKCE</span>
+      </div>
+      <div class="section"><h3>Responsibilities</h3><ul>
+        <li>Render 45 screens (SCR-01 → SCR-45 cho user role)</li>
+        <li>State management qua Riverpod (reactive, testable)</li>
+        <li>WebSocket connection cho real-time chat + events</li>
+        <li>WebRTC voice call qua flutter_webrtc package</li>
+        <li>Secure token storage (Keychain iOS / Keystore Android / DPAPI Windows)</li>
+        <li>Local caching qua Hive (offline-first patterns)</li>
+        <li>Push notification handling (FCM + APNS)</li>
+        <li>PII client-side pre-filter (regex check before send)</li>
+      </ul></div>
+      <div class="section"><h3>Folder Structure</h3><p><code>lib/screens/</code> — 45 screen files<br><code>lib/providers/</code> — Riverpod providers<br><code>lib/services/</code> — API + WS services<br><code>lib/models/</code> — Data models<br><code>lib/widgets/</code> — Reusable components<br><code>lib/utils/</code> — Helpers, PII regex, encryption</p></div>
+    `
+  },
+  'admin-web': {
+    title: 'Admin Web Panel',
+    tech: 'React 18 • TypeScript • Vite • Recharts • shadcn/ui',
+    content: `
+      <div class="section"><h3>Mô tả</h3><p>Web dashboard dành cho Ops Admin (HR team, moderators). Chạy trên browser, responsive design. Hiển thị report queue, user moderation tools, analytics dashboard, level configuration, và re-verify monitor.</p></div>
+      <div class="section"><h3>Technology Stack</h3>
+        <span class="tag tag-lang">TypeScript</span>
+        <span class="tag tag-framework">React 18</span>
+        <span class="tag tag-framework">Vite</span>
+        <span class="tag tag-framework">React Router v6</span>
+        <span class="tag tag-tool">Recharts</span>
+        <span class="tag tag-tool">shadcn/ui</span>
+        <span class="tag tag-tool">TanStack Query</span>
+      </div>
+      <div class="section"><h3>Screens</h3><ul>
+        <li>SCR-41: Report Queue — quản lý báo cáo vi phạm</li>
+        <li>SCR-42: User Moderation — suspend/unsuspend/deactivate</li>
+        <li>SCR-43: Level Config — cấu hình min_days, features per level</li>
+        <li>SCR-44: Analytics Dashboard — aggregate statistics, charts</li>
+        <li>SCR-45: Re-Verify Monitor — theo dõi HR verification cycle</li>
+      </ul></div>
+      <div class="section"><h3>Nguyên tắc Zero-Knowledge</h3><p>Admin panel <strong>KHÔNG BAO GIỜ</strong> hiển thị: real name, email, phone, employee ID, department. Chỉ hiển thị pseudo_id và nickname. API endpoints cho admin không có route nào đến identity_zone.</p></div>
+    `
+  },
+  'pwa': {
+    title: 'Progressive Web App (Roadmap)',
+    tech: 'Next.js 14 • React • Service Worker',
+    content: `<div class="section"><h3>Mô tả</h3><p>Phase 2 roadmap: PWA cho users muốn trải nghiệm qua browser mà không cần cài app. Share codebase logic với Admin Panel. Service Worker cho offline support + push notifications qua Web Push API.</p></div>`
+  },
+  'nginx': {
+    title: 'API Gateway — Nginx / Kong',
+    tech: 'Nginx 1.25+ • Kong Gateway • OpenResty • Lua',
+    content: `
+      <div class="section"><h3>Mô tả</h3><p>Entry point cho tất cả incoming traffic. Nginx hoặc Kong Gateway đóng vai trò reverse proxy, xử lý SSL termination, route requests đến đúng backend service, enforce rate limiting, và CORS policies.</p></div>
+      <div class="section"><h3>Chức năng</h3><ul>
+        <li><strong>SSL Termination</strong>: TLS 1.3, Let's Encrypt auto-renew</li>
+        <li><strong>Rate Limiting</strong>: 100 req/min/user (configurable per endpoint)</li>
+        <li><strong>Request Routing</strong>: /api/v1/auth → Auth Service, /api/v1/rooms → Room Service, etc.</li>
+        <li><strong>WebSocket Upgrade</strong>: /ws/* → WS Hub (sticky sessions via IP hash)</li>
+        <li><strong>CORS</strong>: Whitelist domains cho admin panel + mobile deep links</li>
+        <li><strong>Request/Response Logging</strong>: Access log → ELK stack</li>
+        <li><strong>Health Check</strong>: /health endpoints cho mỗi backend service</li>
+      </ul></div>
+    `
+  },
+  'lb': {
+    title: 'Load Balancer',
+    tech: 'HAProxy / AWS Application Load Balancer',
+    content: `
+      <div class="section"><h3>Mô tả</h3><p>Layer 7 load balancer phân phối traffic across multiple API Gateway instances. Hỗ trợ sticky sessions cho WebSocket connections (đảm bảo client reconnect đến cùng server).</p></div>
+      <div class="section"><h3>Strategies</h3><ul>
+        <li><strong>REST API</strong>: Round-robin distribution</li>
+        <li><strong>WebSocket</strong>: IP-hash sticky session (hoặc cookie-based)</li>
+        <li><strong>Health Check</strong>: TCP + HTTP health probe mỗi 10s</li>
+        <li><strong>Auto-scaling trigger</strong>: CPU > 70% hoặc connection count > threshold</li>
+      </ul></div>
+    `
+  },
+  'cdn': {
+    title: 'CDN / Static Assets',
+    tech: 'AWS CloudFront / Cloudflare CDN',
+    content: `
+      <div class="section"><h3>Mô tả</h3><p>Content Delivery Network cache static assets (avatar images, admin SPA, app update bundles) tại edge locations gần user. Giảm latency đáng kể cho image loading.</p></div>
+      <div class="section"><h3>Cache Policy</h3><ul>
+        <li><strong>Avatars</strong>: Cache 1 hour, invalidate on upload</li>
+        <li><strong>Admin SPA</strong>: Cache 24h, versioned filenames</li>
+        <li><strong>API responses</strong>: Không cache qua CDN (dynamic data)</li>
+      </ul></div>
+    `
+  },
+  'waf': {
+    title: 'WAF & DDoS Protection',
+    tech: 'AWS WAF / Cloudflare WAF • DDoS Shield',
+    content: `
+      <div class="section"><h3>Mô tả</h3><p>Web Application Firewall bảo vệ chống SQL injection, XSS, CSRF, và DDoS attacks. Rule-based + machine learning detection.</p></div>
+      <div class="section"><h3>Rules</h3><ul>
+        <li>Block SQL injection patterns</li>
+        <li>Block XSS payloads</li>
+        <li>Rate limit per IP + per user</li>
+        <li>Geo-blocking (nếu cần giới hạn theo quốc gia)</li>
+        <li>Bot detection + CAPTCHA challenge</li>
+      </ul></div>
+    `
+  },
+  'auth-svc': {
+    title: 'Auth Service',
+    tech: 'Go 1.22+ • Gin • JWT (RS256) • OIDC/PKCE',
+    content: `
+      <div class="section"><h3>Mô tả</h3><p>Xử lý toàn bộ authentication flow. Tương tác với Company SSO qua OIDC/PKCE protocol. Issue JWT tokens (RS256 signed), manage refresh tokens, session blacklisting.</p></div>
+      <div class="section"><h3>API Endpoints</h3><ul>
+        <li><code>POST /api/v1/auth/callback</code> — exchange auth_code for JWT</li>
+        <li><code>GET /api/v1/auth/session</code> — validate current session</li>
+        <li><code>POST /api/v1/auth/refresh</code> — refresh expired access token</li>
+        <li><code>POST /api/v1/auth/logout</code> — invalidate token (Redis blacklist)</li>
+      </ul></div>
+      <div class="section"><h3>Security</h3><ul>
+        <li>PKCE (S256) prevent authorization code interception</li>
+        <li>JWT RS256 signed — public key distributed to services</li>
+        <li>Access token TTL: 1 hour, Refresh token TTL: 30 days</li>
+        <li>Token blacklist in Redis cho immediate revocation</li>
+      </ul></div>
+    `
+  },
+  'identity-svc': {
+    title: 'Identity Service (ISOLATED)',
+    tech: 'Go 1.22+ • Gin • AES-256-GCM • HMAC-SHA256',
+    content: `
+      <div class="section"><h3>Mô tả</h3><p>Service duy nhất có quyền truy cập identity_zone database. Chạy trên <strong>network segment riêng biệt</strong> — không service nào khác có thể gọi trực tiếp. Quản lý email vault, HR verification, và identity reveal (Level 5).</p></div>
+      <div class="section"><h3>Isolation Model</h3><ul>
+        <li>Kubernetes namespace riêng: <code>identity-ns</code></li>
+        <li>Network Policy: chỉ cho phép ingress từ Auth Service</li>
+        <li>DB user: <code>identity_rw</code> — chỉ có GRANT đến identity_zone</li>
+        <li>Admin Service KHÔNG CÓ quyền gọi Identity Service</li>
+      </ul></div>
+      <div class="section"><h3>Operations</h3><ul>
+        <li>Email encryption: AES-256-GCM với per-user key (derived from master key)</li>
+        <li>HMAC fingerprint: HMAC-SHA256(email, secret) — không đảo ngược</li>
+        <li>HR verification: kiểm tra employee status, ghi verification_audit</li>
+        <li>Mutual reveal (L5): decrypt email chỉ khi cả 2 user đồng ý</li>
+      </ul></div>
+    `
+  },
+  'profile-svc': {
+    title: 'Profile Service',
+    tech: 'Go 1.22+ • Fiber • GORM • PII Filter',
+    content: `
+      <div class="section"><h3>Mô tả</h3><p>Quản lý user profiles, interests, preferences. Enforce PII filter trên tất cả user-generated content. Handle avatar upload flow.</p></div>
+      <div class="section"><h3>API Endpoints</h3><ul>
+        <li><code>POST /api/v1/profile</code> — create profile (3-step wizard)</li>
+        <li><code>PUT /api/v1/profile</code> — update profile</li>
+        <li><code>GET /api/v1/profile/check-nickname</code> — async uniqueness check</li>
+        <li><code>POST /api/v1/profile/avatar</code> — upload + resize avatar</li>
+        <li><code>PUT /api/v1/profile/interests</code> — update interest tags</li>
+        <li><code>PUT /api/v1/profile/preferences</code> — update match preferences</li>
+      </ul></div>
+    `
+  },
+  'matching-svc': {
+    title: 'Matching / AI Service',
+    tech: 'Go + Python • scikit-learn • Collaborative Filtering',
+    content: `
+      <div class="section"><h3>Mô tả</h3><p>Tính compatibility score giữa users. Kết hợp interest overlap, preference matching, và collaborative filtering (users tương tự thường match nhau).</p></div>
+      <div class="section"><h3>Algorithm</h3><ul>
+        <li><strong>Interest Overlap</strong>: Jaccard similarity trên interest tags</li>
+        <li><strong>Preference Match</strong>: age range overlap, gender preference match</li>
+        <li><strong>Collaborative Filter</strong>: users có pattern match tương tự → recommend</li>
+        <li><strong>Exclusions</strong>: blocked users, existing friends, partnered users</li>
+      </ul></div>
+      <div class="section"><h3>Performance</h3><p>Batch scoring chạy mỗi 6h qua background job. Real-time scoring cho new users. Results cached Redis 5 min.</p></div>
+    `
+  },
+  'room-svc': {
+    title: 'Room Service',
+    tech: 'Go 1.22+ • Fiber • MySQL Transaction',
+    content: `
+      <div class="section"><h3>Mô tả</h3><p>Core business logic service. Quản lý friend room lifecycle, level progression, vote processing, partnership creation/dissolution. Mọi state transition đều atomic qua DB transactions.</p></div>
+      <div class="section"><h3>Critical Operations</h3><ul>
+        <li><strong>Room Creation</strong>: on friend request accept → create friend_rooms at L1</li>
+        <li><strong>Vote Processing</strong>: atomic insert vote → check both voted → process result</li>
+        <li><strong>Level Up</strong>: update current_level → create level_history → notify</li>
+        <li><strong>Room Close</strong>: set status=closed → notify both → update friend counts</li>
+        <li><strong>Partnership</strong>: mutual commit → create partnership → disable discovery</li>
+      </ul></div>
+    `
+  },
+  'chat-svc': {
+    title: 'Chat Service',
+    tech: 'Go • Gorilla WebSocket • AES-GCM • PII Filter',
+    content: `
+      <div class="section"><h3>Mô tả</h3><p>Xử lý message CRUD và real-time delivery. Messages được PII-filtered trước khi lưu, encrypted (AES-GCM) at rest, và delivered qua WebSocket.</p></div>
+      <div class="section"><h3>Message Pipeline</h3><p>Client → WS Hub → PII Filter → Encrypt → Store → Redis Pub/Sub → Partner WS Hub → Partner Client</p></div>
+    `
+  },
+  'notification-svc': {
+    title: 'Notification Service',
+    tech: 'Go • Firebase Cloud Messaging • Apple Push Notification',
+    content: `
+      <div class="section"><h3>Mô tả</h3><p>Gửi push notifications và quản lý in-app notifications. Hỗ trợ FCM (Android), APNS (iOS), và WNS (Windows). Respects user notification settings.</p></div>
+      <div class="section"><h3>Notification Types</h3><ul>
+        <li>Friend request received/accepted</li>
+        <li>New message (when app backgrounded)</li>
+        <li>Vote result / Level up</li>
+        <li>Re-verification reminder</li>
+        <li>System announcements</li>
+      </ul></div>
+    `
+  },
+  'admin-svc': {
+    title: 'Admin Service',
+    tech: 'Go 1.22+ • Gin • Aggregate Queries Only',
+    content: `
+      <div class="section"><h3>Mô tả</h3><p>Backend cho Admin Panel. Cung cấp API cho report management, user moderation, analytics, và configuration. Chạy trên dating_zone schema ONLY — không access identity_zone.</p></div>
+      <div class="section"><h3>Zero-Knowledge Enforcement</h3><ul>
+        <li>DB connection: <code>dating_ro</code> hoặc <code>dating_rw</code> user — NO GRANT to identity_zone</li>
+        <li>All queries return pseudo_id, nickname — never real name/email</li>
+        <li>Analytics: aggregate only (COUNT, AVG) — no individual data</li>
+        <li>Audit log: every admin action recorded</li>
+      </ul></div>
+    `
+  },
+  'ws-hub': {
+    title: 'WebSocket Hub',
+    tech: 'Go • Gorilla WebSocket • JWT Auth • Redis Pub/Sub',
+    content: `
+      <div class="section"><h3>Mô tả</h3><p>Central hub quản lý tất cả WebSocket connections. Authenticate qua JWT on connect. Subscribe user to relevant rooms. Broadcast events qua Redis Pub/Sub để support multiple server instances.</p></div>
+      <div class="section"><h3>Events</h3><ul>
+        <li><strong>Incoming</strong>: send_message, typing</li>
+        <li><strong>Outgoing</strong>: message, typing, vote_submitted, level_up, room_closed</li>
+        <li><strong>System</strong>: session_invalidated, maintenance</li>
+      </ul></div>
+      <div class="section"><h3>Scaling</h3><p>Mỗi WS Hub instance quản lý connections của nó. Redis Pub/Sub đảm bảo events broadcast đến tất cả instances. Sticky session qua Load Balancer.</p></div>
+    `
+  },
+  'webrtc': {
+    title: 'WebRTC Signaling Server',
+    tech: 'Go • WebSocket • SDP/ICE Relay',
+    content: `
+      <div class="section"><h3>Mô tả</h3><p>Relay SDP offers/answers và ICE candidates giữa 2 peers cho voice call setup. Không xử lý media — chỉ signaling metadata.</p></div>
+      <div class="section"><h3>Flow</h3><p>Caller → SDP Offer → Signaling → Callee → SDP Answer → Signaling → Caller → ICE Exchange → Media via Mediasoup</p></div>
+    `
+  },
+  'mediasoup': {
+    title: 'Mediasoup Media Server (SFU)',
+    tech: 'Node.js • Mediasoup v3 • Pitch Shift DSP',
+    content: `
+      <div class="section"><h3>Mô tả</h3><p>Selective Forwarding Unit (SFU) cho voice calls. Audio đi qua server thay vì P2P trực tiếp, cho phép server-side pitch masking. Đây là thiết kế cốt lõi cho privacy — đảm bảo giọng nói thật không bao giờ đến partner.</p></div>
+      <div class="section"><h3>Pitch Masking</h3><ul>
+        <li>DSP pipeline: decode Opus → pitch shift (±20-30%) → re-encode Opus</li>
+        <li>Server-enforced: client không thể bypass</li>
+        <li>Deterministic per-user (cùng user luôn cùng pitch shift factor)</li>
+        <li>Real-time processing: latency thêm < 50ms</li>
+      </ul></div>
+    `
+  },
+  'redis-pubsub': {
+    title: 'Redis Pub/Sub',
+    tech: 'Redis Streams • Channel per Room',
+    content: `
+      <div class="section"><h3>Mô tả</h3><p>Cross-instance event broadcasting. Khi user A gửi message qua WS Hub instance 1, Redis Pub/Sub đảm bảo user B nhận message dù đang connect đến WS Hub instance 2.</p></div>
+      <div class="section"><h3>Channels</h3><ul>
+        <li><code>room:{room_id}</code> — chat messages, typing, events per room</li>
+        <li><code>user:{user_id}</code> — direct notifications, system events</li>
+        <li><code>global</code> — maintenance notices, system broadcasts</li>
+      </ul></div>
+    `
+  },
+  'pii-engine': {
+    title: 'PII Filter Engine',
+    tech: 'Go Regex • Python ML Classifier • gRPC',
+    content: `
+      <div class="section"><h3>Mô tả</h3><p>Hai-layer PII detection engine. Layer 1 (Go): regex patterns cho standard formats. Layer 2 (Python): ML classifier cho obfuscated/creative PII attempts.</p></div>
+      <div class="section"><h3>Regex Patterns</h3><ul>
+        <li>Phone: <code>/0\\d{9,10}/</code>, <code>/\\+84\\d{9}/</code>, dạng có dấu gạch</li>
+        <li>Email: <code>/[\\w.+-]+@[\\w-]+\\.[a-z]{2,}/i</code></li>
+        <li>Employee ID: <code>/[A-Z]\\d{4,6}/</code></li>
+        <li>URLs: <code>/(https?:\\/\\/|www\\.)[^\\s]+/</code></li>
+      </ul></div>
+      <div class="section"><h3>ML Classifier</h3><p>Trained on Vietnamese + English text. Detect: "số của tôi là không chín...", "email tôi là abc chấm xyz", tên riêng Vietnamese. gRPC call từ Go → Python service.</p></div>
+    `
+  },
+  'encryption': {
+    title: 'Encryption Service',
+    tech: 'AES-256-GCM • KDF • Per-Room Keys',
+    content: `
+      <div class="section"><h3>Mô tả</h3><p>Mã hóa messages at rest. Mỗi room có encryption key riêng (derived từ master key + room_id qua KDF). Email vault trong identity_zone cũng sử dụng AES-256-GCM với per-user key.</p></div>
+      <div class="section"><h3>Key Hierarchy</h3><p>Master Key (Vault) → KDF(master, room_id) → Room Key → AES-GCM(message, room_key, nonce)</p></div>
+    `
+  },
+  'hmac': {
+    title: 'HMAC Fingerprint',
+    tech: 'HMAC-SHA256 • Secret Key in Vault',
+    content: `
+      <div class="section"><h3>Mô tả</h3><p>Tạo email fingerprint không đảo ngược. Dùng để phát hiện duplicate accounts (2 accounts cùng email) mà không cần lưu email dạng readable.</p></div>
+      <div class="section"><h3>Process</h3><p><code>fingerprint = HMAC-SHA256(normalize(email), secret_key)</code><br>Same email → same fingerprint. Cannot reverse fingerprint → email. Secret key stored in HashiCorp Vault.</p></div>
+    `
+  },
+  'audit': {
+    title: 'Audit Logger',
+    tech: 'Structured JSON Logging • Immutable Append-Only',
+    content: `
+      <div class="section"><h3>Mô tả</h3><p>Ghi log tất cả sensitive operations: login, profile change, admin actions, report processing, data deletion. Append-only — không thể sửa/xóa log. Dùng cho compliance audit (GDPR, PDPA).</p></div>
+    `
+  },
+  'redis-cache': {
+    title: 'Redis Cache Cluster',
+    tech: 'Redis 7.x • Cluster Mode • Sentinel HA',
+    content: `
+      <div class="section"><h3>Mô tả</h3><p>In-memory data store đóng vai trò cache, session store, và rate limiter. Cluster mode cho horizontal scaling. Sentinel cho high availability.</p></div>
+      <div class="section"><h3>Cache Policies</h3><ul>
+        <li><strong>Sessions</strong>: TTL 24h, invalidate on logout</li>
+        <li><strong>API Cache</strong>: suggestions TTL 5min, profile TTL 10min</li>
+        <li><strong>Rate Limit</strong>: sliding window 1min</li>
+        <li><strong>Online Status</strong>: TTL 5min, refresh on activity</li>
+        <li><strong>Token Blacklist</strong>: TTL = token remaining lifetime</li>
+      </ul></div>
+    `
+  },
+  'redis-queue': {
+    title: 'Task Queue (Asynq)',
+    tech: 'Redis + Asynq (Go) • Background Workers',
+    content: `
+      <div class="section"><h3>Mô tả</h3><p>Distributed task queue cho background jobs. Asynq (Go library) sử dụng Redis làm broker. Retry logic, dead letter queue, scheduled tasks.</p></div>
+      <div class="section"><h3>Task Types</h3><ul>
+        <li>Send push notification</li>
+        <li>AI matching batch scoring</li>
+        <li>Cleanup expired friend requests</li>
+        <li>Re-verify reminder emails</li>
+        <li>Generate analytics aggregation</li>
+      </ul></div>
+    `
+  },
+  'local-cache': {
+    title: 'Client Local Cache',
+    tech: 'Hive (Flutter) • SharedPreferences • SecureStorage',
+    content: `
+      <div class="section"><h3>Mô tả</h3><p>Client-side storage cho offline support và UX optimization. Sensitive data (JWT) trong SecureStorage. Non-sensitive (settings, cache) trong Hive/SharedPreferences.</p></div>
+    `
+  },
+  'identity-db': {
+    title: 'identity_zone Database',
+    tech: 'MySQL 8.0+ • 2 Tables • ISOLATED',
+    content: `
+      <div class="section"><h3>Mô tả</h3><p>Schema chứa thông tin nhận dạng thật. Hoàn toàn cô lập khỏi dating_zone. Chỉ Identity Service có quyền truy cập.</p></div>
+      <div class="section"><h3>Tables</h3><ul>
+        <li><strong>identity_records</strong>: user_id (FK), email_encrypted (AES-GCM), email_hmac (HMAC-SHA256), verified_at, next_verification_due_at</li>
+        <li><strong>verification_audit</strong>: verification history, HR approver, timestamps</li>
+      </ul></div>
+      <div class="section"><h3>Access Control</h3><p>DB user: <code>identity_rw</code><br>GRANT: SELECT, INSERT, UPDATE on identity_zone.*<br>NO GRANT to dating_zone<br>Network: isolated Kubernetes namespace, NetworkPolicy restrict ingress</p></div>
+    `
+  },
+  'dating-db': {
+    title: 'dating_zone Database',
+    tech: 'MySQL 8.0+ • 28 Tables • Main Schema',
+    content: `
+      <div class="section"><h3>Mô tả</h3><p>Schema chính chứa toàn bộ dating logic. KHÔNG chứa PII (no real name, no email, no phone). Tất cả application services và Admin Service truy cập schema này.</p></div>
+      <div class="section"><h3>Core Tables</h3><ul>
+        <li><strong>users</strong>: pseudo_id, nickname, gender, bio, status, active_friends_count</li>
+        <li><strong>user_interests</strong>: user_id → interest_id mapping</li>
+        <li><strong>friend_requests</strong>: from_user, to_user, status, intro_message</li>
+        <li><strong>friend_rooms</strong>: user_a, user_b, current_level, status</li>
+        <li><strong>messages</strong>: room_id, sender, content_encrypted, pii_flagged</li>
+        <li><strong>level_votes</strong>: room_id, voter_id, vote_value</li>
+        <li><strong>level_config</strong>: level, min_days, features_json</li>
+        <li><strong>partnerships</strong>: user_a, user_b, status, UQ constraints</li>
+        <li><strong>reports, user_blocks, notifications, app_config, ...</strong></li>
+      </ul></div>
+      <div class="section"><h3>Key Design</h3><ul>
+        <li>30 tables total (28 trong dating_zone)</li>
+        <li>Denormalized active_friends_count + reconciliation view</li>
+        <li>Pre-computed level_eligible_at</li>
+        <li>UQ constraints on partnerships (1 partner at a time)</li>
+      </ul></div>
+    `
+  },
+  'obj-storage': {
+    title: 'Object Storage',
+    tech: 'MinIO / AWS S3 • Pre-signed URLs',
+    content: `
+      <div class="section"><h3>Mô tả</h3><p>Lưu trữ binary files: avatar images, report evidence screenshots. Client upload qua pre-signed URL (không đi qua API server). Auto-resize images server-side.</p></div>
+      <div class="section"><h3>Policies</h3><ul>
+        <li>Max file size: 5MB</li>
+        <li>Allowed formats: JPEG, PNG, WebP</li>
+        <li>Auto-resize: 400x400 for avatar, keep original for evidence</li>
+        <li>Pre-signed URL TTL: 15 minutes</li>
+        <li>CDN integration cho fast delivery</li>
+      </ul></div>
+    `
+  },
+  'backup': {
+    title: 'Backup & Replication',
+    tech: 'MySQL Replication • mysqldump • Point-in-Time Recovery',
+    content: `
+      <div class="section"><h3>Mô tả</h3><p>Read replicas cho query-heavy endpoints (suggestions, analytics). Daily full backup + continuous binlog cho point-in-time recovery. Backup cả 2 schemas.</p></div>
+      <div class="section"><h3>Strategy</h3><ul>
+        <li><strong>Read Replicas</strong>: 1-2 replicas, async replication, lag < 1s</li>
+        <li><strong>Full Backup</strong>: mysqldump daily at 3AM, encrypted, stored S3</li>
+        <li><strong>Binlog</strong>: continuous, stored 7 days, cho PITR</li>
+        <li><strong>Cross-region</strong>: backup replicated to different region (DR)</li>
+      </ul></div>
+    `
+  },
+  'k8s': {
+    title: 'Kubernetes Cluster',
+    tech: 'K8s 1.28+ • Helm 3 • Istio Service Mesh',
+    content: `
+      <div class="section"><h3>Mô tả</h3><p>Container orchestration platform. Mỗi microservice chạy trong Deployment riêng. Auto-scaling dựa trên CPU/memory metrics. Rolling deployment cho zero downtime.</p></div>
+      <div class="section"><h3>Namespaces</h3><ul>
+        <li><code>default</code>: API services (auth, profile, room, chat, admin, ...)</li>
+        <li><code>identity-ns</code>: Identity Service ONLY (NetworkPolicy isolated)</li>
+        <li><code>realtime-ns</code>: WS Hub, Mediasoup, Signaling</li>
+        <li><code>data-ns</code>: Redis, background workers</li>
+        <li><code>monitoring</code>: Prometheus, Grafana, ELK</li>
+      </ul></div>
+    `
+  },
+  'docker': {
+    title: 'Docker Containers',
+    tech: 'Docker • Multi-stage Build • Alpine Linux',
+    content: `
+      <div class="section"><h3>Mô tả</h3><p>Tất cả services đóng gói thành Docker images. Multi-stage build cho Go services: build stage (golang:1.22) → runtime stage (alpine:3.19). Final image < 50MB.</p></div>
+    `
+  },
+  'cicd': {
+    title: 'CI/CD Pipeline',
+    tech: 'GitHub Actions / GitLab CI • ArgoCD',
+    content: `
+      <div class="section"><h3>Mô tả</h3><p>Automated build, test, deploy pipeline. PR → lint + test + build → staging deploy → manual approval → production deploy.</p></div>
+      <div class="section"><h3>Pipeline Stages</h3><ul>
+        <li><strong>Build</strong>: Go compile, Flutter build, Docker image</li>
+        <li><strong>Test</strong>: Unit tests, integration tests, security scan</li>
+        <li><strong>Deploy Staging</strong>: auto-deploy to staging K8s</li>
+        <li><strong>Deploy Production</strong>: manual approval → blue-green deploy</li>
+        <li><strong>Mobile Release</strong>: Flutter build → TestFlight/Play Store</li>
+      </ul></div>
+    `
+  },
+  'monitoring': {
+    title: 'Monitoring & Logging Stack',
+    tech: 'Prometheus • Grafana • ELK / Loki • Jaeger',
+    content: `
+      <div class="section"><h3>Mô tả</h3><p>Full observability stack: metrics (Prometheus), visualization (Grafana), logs (ELK/Loki), distributed tracing (Jaeger). Alerting qua Alertmanager → Slack/PagerDuty.</p></div>
+      <div class="section"><h3>Key Metrics</h3><ul>
+        <li>API latency p50/p95/p99</li>
+        <li>WebSocket active connections</li>
+        <li>Message delivery latency</li>
+        <li>Error rate per service</li>
+        <li>DB query performance</li>
+        <li>Redis hit rate</li>
+      </ul></div>
+    `
+  },
+  'vault': {
+    title: 'HashiCorp Vault',
+    tech: 'Vault • Kubernetes Auth • Auto-Rotation',
+    content: `
+      <div class="section"><h3>Mô tả</h3><p>Centralized secrets management. Encryption master keys, DB credentials, API keys, JWT signing keys — tất cả stored và managed qua Vault. Kubernetes sidecar inject secrets at pod startup.</p></div>
+      <div class="section"><h3>Secrets</h3><ul>
+        <li><strong>AES master key</strong>: cho message encryption + email vault</li>
+        <li><strong>HMAC secret</strong>: cho email fingerprint</li>
+        <li><strong>JWT RSA keys</strong>: private key (Auth Service), public key (all services)</li>
+        <li><strong>DB credentials</strong>: auto-rotated mỗi 24h</li>
+        <li><strong>FCM/APNS keys</strong>: push notification credentials</li>
+      </ul></div>
+    `
+  }
+};
+
+function showDetail(id) {
+  const d = details[id];
+  if (!d) return;
+  document.getElementById('detailTitle').textContent = d.title;
+  document.getElementById('detailTech').textContent = d.tech;
+  document.getElementById('detailContent').innerHTML = d.content;
+  document.getElementById('detailOverlay').style.display = 'block';
+  document.getElementById('detailPanel').style.display = 'block';
+}
+function closeDetail() {
+  document.getElementById('detailOverlay').style.display = 'none';
+  document.getElementById('detailPanel').style.display = 'none';
+}
+
+function showAll() {
+  document.querySelectorAll('.layer').forEach(l => l.style.display = 'block');
+  document.querySelectorAll('.flow-container,.explain').forEach(l => l.style.display = '');
+  document.querySelectorAll('.controls button').forEach(b => b.classList.remove('active'));
+  document.querySelector('.controls button').classList.add('active');
+}
+function toggleLayer(name) {
+  const all = document.querySelectorAll('.layer');
+  const btns = document.querySelectorAll('.controls button');
+  const isAlreadySolo = [...all].filter(l => l.style.display !== 'none').length === 1
+    && document.querySelector(`.layer[data-layer="${name}"]`)?.style.display !== 'none';
+  if (isAlreadySolo) { showAll(); return; }
+  all.forEach(l => l.style.display = l.dataset.layer === name ? 'block' : 'none');
+  document.querySelectorAll('.flow-container,.explain').forEach(l => l.style.display = 'none');
+  btns.forEach(b => b.classList.remove('active'));
+  btns.forEach(b => { if (b.textContent.toLowerCase().includes(name.substring(0,4))) b.classList.add('active'); });
+}
+
+document.addEventListener('keydown', e => { if (e.key === 'Escape') closeDetail(); });
+</script>
+</body>
+</html>

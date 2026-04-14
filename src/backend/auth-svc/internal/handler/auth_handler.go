@@ -1,0 +1,246 @@
+package handler
+
+import (
+	"fmt"
+	"net/http"
+	"time"
+
+	"github.com/gin-gonic/gin"
+	"github.com/google/uuid"
+
+	"github.com/privatedating/auth-svc/internal/config"
+	"github.com/privatedating/auth-svc/internal/middleware"
+	"github.com/privatedating/auth-svc/internal/model"
+	"github.com/privatedating/auth-svc/internal/repository"
+	"github.com/privatedating/auth-svc/internal/service"
+)
+
+// AuthHandler holds all dependencies needed by the auth route handlers.
+type AuthHandler struct {
+	cfg          *config.Config
+	oidcSvc      *service.OIDCService
+	jwtSvc       *service.JWTService
+	identityRepo *repository.IdentityRepository
+	userRepo     *repository.UserRepository
+}
+
+// NewAuthHandler constructs an AuthHandler with all required dependencies.
+func NewAuthHandler(
+	cfg *config.Config,
+	oidcSvc *service.OIDCService,
+	jwtSvc *service.JWTService,
+	identityRepo *repository.IdentityRepository,
+	userRepo *repository.UserRepository,
+) *AuthHandler {
+	return &AuthHandler{
+		cfg:          cfg,
+		oidcSvc:      oidcSvc,
+		jwtSvc:       jwtSvc,
+		identityRepo: identityRepo,
+		userRepo:     userRepo,
+	}
+}
+
+// nextScreenForStatus maps a user status to the frontend route the client
+// should navigate to after a successful authentication.
+func nextScreenForStatus(status string) string {
+	switch status {
+	case "new":
+		return "/profile/step1"
+	case "verified":
+		return "/home"
+	case "pending":
+		return "/verification-pending"
+	case "deactivated":
+		return "/account-deactivated"
+	default:
+		return "/home"
+	}
+}
+
+// errorJSON is a convenience helper that writes a JSON error response.
+func errorJSON(c *gin.Context, statusCode int, errCode, message string) {
+	c.JSON(statusCode, model.ErrorResponse{
+		Error:   errCode,
+		Message: message,
+	})
+}
+
+// Callback handles POST /api/v1/auth/callback.
+//
+// Flow:
+//  1. Bind + validate request body.
+//  2. Exchange auth code + PKCE verifier for SSO tokens.
+//  3. Fetch user info from SSO.
+//  4. Derive a stable email fingerprint (HMAC-SHA256 with pepper).
+//  5. Look up or create the identity_record row.
+//  6. Look up or create the dating_zone user row.
+//  7. Mint a JWT pair.
+//  8. Return AuthCallbackResponse with next_screen.
+func (h *AuthHandler) Callback(c *gin.Context) {
+	var req model.AuthCallbackRequest
+	if err := c.ShouldBindJSON(&req); err != nil {
+		errorJSON(c, http.StatusBadRequest, "invalid_request", err.Error())
+		return
+	}
+
+	ctx := c.Request.Context()
+
+	// Exchange PKCE code for SSO tokens.
+	oidcTokens, err := h.oidcSvc.ExchangeCodeForToken(ctx, req.AuthCode, req.CodeVerifier, req.RedirectURI)
+	if err != nil {
+		errorJSON(c, http.StatusUnauthorized, "sso_exchange_failed", fmt.Sprintf("SSO token exchange failed: %s", err.Error()))
+		return
+	}
+
+	// Get the authenticated user's profile.
+	userInfo, err := h.oidcSvc.GetUserInfo(ctx, oidcTokens.AccessToken)
+	if err != nil {
+		errorJSON(c, http.StatusUnauthorized, "sso_userinfo_failed", fmt.Sprintf("Failed to retrieve user info from SSO: %s", err.Error()))
+		return
+	}
+
+	// Derive a privacy-preserving fingerprint from the email.
+	fingerprint := service.GenerateEmailFingerprint(userInfo.Email, h.cfg.ServerPepper)
+
+	// Look up or create the identity record.
+	identityRec, err := h.identityRepo.FindByEmailFingerprint(ctx, fingerprint)
+	if err != nil {
+		errorJSON(c, http.StatusInternalServerError, "db_error", "Failed to look up identity record")
+		return
+	}
+
+	var userID string
+	var userStatus string
+
+	if identityRec == nil {
+		// First-time login: create identity + user records.
+		userID = uuid.NewString()
+
+		newRec := &repository.IdentityRecord{
+			EmailFingerprint:   fingerprint,
+			UserPseudoID:       userID,
+			VerificationStatus: "pending",
+			IsActive:           true,
+		}
+		if err := h.identityRepo.CreateIdentityRecord(ctx, newRec); err != nil {
+			errorJSON(c, http.StatusInternalServerError, "db_error", "Failed to create identity record")
+			return
+		}
+
+		userStatus = "new"
+		if err := h.userRepo.CreateUser(ctx, userID, userStatus); err != nil {
+			errorJSON(c, http.StatusInternalServerError, "db_error", "Failed to create user record")
+			return
+		}
+	} else {
+		// Returning user.
+		if !identityRec.IsActive {
+			errorJSON(c, http.StatusForbidden, "account_deactivated", "This account has been deactivated")
+			return
+		}
+		userID = identityRec.UserPseudoID
+
+		// Retrieve the current status from the dating zone.
+		userStatus, err = h.userRepo.GetUserStatus(ctx, userID)
+		if err != nil {
+			errorJSON(c, http.StatusInternalServerError, "db_error", "Failed to retrieve user status")
+			return
+		}
+		if userStatus == "" {
+			userStatus = "new"
+		}
+
+		// Bump last-seen timestamp asynchronously – we don't want it to delay
+		// the response even if it fails.
+		go func() {
+			_ = h.userRepo.UpdateLastSeen(ctx, userID)
+		}()
+	}
+
+	// Generate a JWT pair.
+	accessToken, refreshToken, err := h.jwtSvc.GenerateTokenPair(userID, userStatus)
+	if err != nil {
+		errorJSON(c, http.StatusInternalServerError, "token_error", "Failed to generate tokens")
+		return
+	}
+
+	expiresAt := time.Now().
+		Add(time.Duration(h.cfg.JWTExpiryMinutes) * time.Minute).
+		UTC().
+		Format(time.RFC3339)
+
+	c.JSON(http.StatusOK, model.AuthCallbackResponse{
+		AccessToken:  accessToken,
+		RefreshToken: refreshToken,
+		ExpiresAt:    expiresAt,
+		UserID:       userID,
+		UserStatus:   userStatus,
+		NextScreen:   nextScreenForStatus(userStatus),
+	})
+}
+
+// Refresh handles POST /api/v1/auth/refresh.
+func (h *AuthHandler) Refresh(c *gin.Context) {
+	var req model.RefreshTokenRequest
+	if err := c.ShouldBindJSON(&req); err != nil {
+		errorJSON(c, http.StatusBadRequest, "invalid_request", err.Error())
+		return
+	}
+
+	ctx := c.Request.Context()
+
+	newAccess, newRefresh, err := h.jwtSvc.RefreshToken(ctx, req.RefreshToken)
+	if err != nil {
+		errorJSON(c, http.StatusUnauthorized, "refresh_failed", fmt.Sprintf("Token refresh failed: %s", err.Error()))
+		return
+	}
+
+	expiresAt := time.Now().
+		Add(time.Duration(h.cfg.JWTExpiryMinutes) * time.Minute).
+		UTC().
+		Format(time.RFC3339)
+
+	c.JSON(http.StatusOK, gin.H{
+		"access_token":  newAccess,
+		"refresh_token": newRefresh,
+		"expires_at":    expiresAt,
+	})
+}
+
+// Logout handles POST /api/v1/auth/logout.
+func (h *AuthHandler) Logout(c *gin.Context) {
+	var req model.RefreshTokenRequest
+	// refresh_token is optional on logout; just try to revoke it if present.
+	_ = c.ShouldBindJSON(&req)
+
+	if req.RefreshToken != "" {
+		ctx := c.Request.Context()
+		if err := h.jwtSvc.RevokeRefreshToken(ctx, req.RefreshToken); err != nil {
+			// Log but don't fail – the client is logging out regardless.
+			_ = err
+		}
+	}
+
+	c.JSON(http.StatusOK, gin.H{"message": "Logged out successfully"})
+}
+
+// Me handles GET /api/v1/auth/me and requires the RequireAuth middleware.
+func (h *AuthHandler) Me(c *gin.Context) {
+	userID, _ := c.Get(middleware.ContextKeyUserID)
+	userStatus, _ := c.Get(middleware.ContextKeyUserStatus)
+
+	c.JSON(http.StatusOK, model.MeResponse{
+		UserID: fmt.Sprintf("%v", userID),
+		Status: fmt.Sprintf("%v", userStatus),
+	})
+}
+
+// Health handles GET /health.
+func (h *AuthHandler) Health(c *gin.Context) {
+	c.JSON(http.StatusOK, gin.H{
+		"status":  "ok",
+		"service": "auth-svc",
+		"time":    time.Now().UTC().Format(time.RFC3339),
+	})
+}

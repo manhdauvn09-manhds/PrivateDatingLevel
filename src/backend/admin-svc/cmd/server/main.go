@@ -1,0 +1,105 @@
+package main
+
+import (
+	"context"
+	"database/sql"
+	"fmt"
+	"log"
+	"os"
+	"os/signal"
+	"syscall"
+	"time"
+
+	"github.com/gofiber/fiber/v2"
+	"github.com/gofiber/fiber/v2/middleware/cors"
+	"github.com/gofiber/fiber/v2/middleware/logger"
+	"github.com/gofiber/fiber/v2/middleware/recover"
+	_ "github.com/go-sql-driver/mysql"
+	"github.com/joho/godotenv"
+
+	"github.com/privatedating/admin-svc/internal/config"
+	"github.com/privatedating/admin-svc/internal/handler"
+	"github.com/privatedating/admin-svc/internal/middleware"
+)
+
+func main() {
+	_ = godotenv.Load()
+	cfg := config.Load()
+
+	if cfg.DBDSNDating == "" {
+		log.Fatal("DB_DSN_DATING environment variable is required")
+	}
+
+	db, err := sql.Open("mysql", cfg.DBDSNDating)
+	if err != nil {
+		log.Fatalf("failed to open DB: %v", err)
+	}
+	defer db.Close()
+	db.SetMaxOpenConns(10)
+	db.SetMaxIdleConns(5)
+	db.SetConnMaxLifetime(5 * time.Minute)
+
+	ctx, cancel := context.WithTimeout(context.Background(), 15*time.Second)
+	defer cancel()
+	if err := db.PingContext(ctx); err != nil {
+		log.Fatalf("DB ping failed: %v", err)
+	}
+	log.Println("admin-svc: connected to MySQL")
+
+	jwtMW := middleware.NewJWTMiddleware(cfg.JWTPublicKeyPath, db)
+	adminHandler := handler.NewAdminHandler(db)
+
+	app := fiber.New(fiber.Config{
+		AppName:      "admin-svc",
+		ReadTimeout:  30 * time.Second,
+		WriteTimeout: 30 * time.Second,
+	})
+	app.Use(recover.New())
+	app.Use(logger.New())
+
+	// Configure CORS from env; never allow '*' in production.
+	allowedOrigins := cfg.AllowedOrigins
+	if allowedOrigins == "" {
+		if os.Getenv("APP_ENV") == "development" {
+			allowedOrigins = "http://localhost:*"
+		} else {
+			log.Fatal("CORS_ALLOWED_ORIGINS must be set in non-development environments")
+		}
+	}
+	app.Use(cors.New(cors.Config{
+		AllowOrigins: allowedOrigins,
+		AllowHeaders: "Origin, Content-Type, Authorization",
+		AllowMethods: "GET, POST, PUT, DELETE, OPTIONS",
+	}))
+
+	app.Get("/health", func(c *fiber.Ctx) error {
+		return c.JSON(fiber.Map{"status": "ok", "service": "admin-svc"})
+	})
+
+	api := app.Group("/api/v1", jwtMW.Authenticate)
+
+	// User-facing report endpoints — requires valid JWT (any authenticated user).
+	api.Post("/reports", adminHandler.CreateReport)
+	api.Get("/reports/mine", adminHandler.GetMyReports)
+
+	// Admin-only endpoints — requires valid JWT AND is_admin = 1 in DB.
+	admin := api.Group("/admin", jwtMW.RequireAdmin)
+	admin.Get("/dashboard", adminHandler.GetDashboard)
+	admin.Get("/reports", adminHandler.ListReports)
+	admin.Put("/reports/:reportID/resolve", adminHandler.ResolveReport)
+	admin.Post("/actions", adminHandler.TakeAction)
+
+	go func() {
+		port := fmt.Sprintf(":%s", cfg.AppPort)
+		log.Printf("admin-svc listening on %s", port)
+		if err := app.Listen(port); err != nil {
+			log.Fatalf("failed to start server: %v", err)
+		}
+	}()
+
+	quit := make(chan os.Signal, 1)
+	signal.Notify(quit, syscall.SIGINT, syscall.SIGTERM)
+	<-quit
+	log.Println("Shutting down admin-svc...")
+	_ = app.ShutdownWithTimeout(10 * time.Second)
+}

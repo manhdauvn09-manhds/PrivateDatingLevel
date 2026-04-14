@@ -1,0 +1,114 @@
+package main
+
+import (
+	"context"
+	"database/sql"
+	"fmt"
+	"log"
+	"os"
+	"os/signal"
+	"syscall"
+	"time"
+
+	"github.com/gofiber/fiber/v2"
+	"github.com/gofiber/fiber/v2/middleware/cors"
+	"github.com/gofiber/fiber/v2/middleware/logger"
+	"github.com/gofiber/fiber/v2/middleware/recover"
+	_ "github.com/go-sql-driver/mysql"
+	"github.com/joho/godotenv"
+	"github.com/redis/go-redis/v9"
+
+	"github.com/privatedating/matching-svc/internal/config"
+	"github.com/privatedating/matching-svc/internal/handler"
+	"github.com/privatedating/matching-svc/internal/middleware"
+	"github.com/privatedating/matching-svc/internal/repository"
+	"github.com/privatedating/matching-svc/internal/service"
+)
+
+func main() {
+	_ = godotenv.Load()
+	cfg := config.Load()
+
+	if cfg.DBDSNDating == "" {
+		log.Fatal("DB_DSN_DATING environment variable is required")
+	}
+
+	db, err := sql.Open("mysql", cfg.DBDSNDating)
+	if err != nil {
+		log.Fatalf("failed to open DB: %v", err)
+	}
+	defer db.Close()
+	db.SetMaxOpenConns(25)
+	db.SetMaxIdleConns(10)
+	db.SetConnMaxLifetime(5 * time.Minute)
+
+	ctx, cancel := context.WithTimeout(context.Background(), 15*time.Second)
+	defer cancel()
+	if err := db.PingContext(ctx); err != nil {
+		log.Fatalf("DB ping failed: %v", err)
+	}
+	log.Println("matching-svc: connected to MySQL")
+
+	opts, err := redis.ParseURL(cfg.RedisURL)
+	if err != nil {
+		log.Fatalf("failed to parse Redis URL: %v", err)
+	}
+	rdb := redis.NewClient(opts)
+	if err := rdb.Ping(context.Background()).Err(); err != nil {
+		log.Fatalf("Redis ping failed: %v", err)
+	}
+	log.Println("matching-svc: connected to Redis")
+
+	matchingRepo := repository.NewMatchingRepository(db)
+	scoringSvc := service.NewScoringService(db)
+	matchingHandler := handler.NewMatchingHandler(matchingRepo, scoringSvc, rdb)
+
+	app := fiber.New(fiber.Config{
+		AppName:      "matching-svc",
+		ReadTimeout:  30 * time.Second,
+		WriteTimeout: 30 * time.Second,
+	})
+	app.Use(recover.New())
+	app.Use(logger.New())
+
+	allowedOrigins := cfg.AllowedOrigins
+	if allowedOrigins == "" {
+		if cfg.AppEnv == "development" {
+			allowedOrigins = "http://localhost:*"
+		} else {
+			log.Fatal("CORS_ALLOWED_ORIGINS must be set in non-development environments")
+		}
+	}
+	app.Use(cors.New(cors.Config{
+		AllowOrigins: allowedOrigins,
+		AllowHeaders: "Origin, Content-Type, Authorization",
+		AllowMethods: "GET, POST, OPTIONS",
+	}))
+
+	jwtMiddleware := middleware.NewJWTMiddleware(cfg.JWTPublicKeyPath)
+
+	app.Get("/health", func(c *fiber.Ctx) error {
+		return c.JSON(fiber.Map{"status": "ok", "service": "matching-svc"})
+	})
+
+	api := app.Group("/api/v1", jwtMiddleware.Authenticate)
+	api.Get("/suggestions", matchingHandler.GetSuggestions)
+	api.Post("/suggestions/refresh", matchingHandler.RefreshSuggestions)
+	api.Post("/interactions/like", matchingHandler.LikeUser)
+	api.Post("/interactions/skip", matchingHandler.SkipUser)
+	api.Post("/interactions/dismiss", matchingHandler.DismissUser)
+
+	go func() {
+		port := fmt.Sprintf(":%s", cfg.AppPort)
+		log.Printf("matching-svc listening on %s", port)
+		if err := app.Listen(port); err != nil {
+			log.Fatalf("failed to start server: %v", err)
+		}
+	}()
+
+	quit := make(chan os.Signal, 1)
+	signal.Notify(quit, syscall.SIGINT, syscall.SIGTERM)
+	<-quit
+	log.Println("Shutting down matching-svc...")
+	_ = app.ShutdownWithTimeout(10 * time.Second)
+}

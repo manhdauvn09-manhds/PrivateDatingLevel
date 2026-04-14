@@ -1,0 +1,78 @@
+# ─── Environment & Secrets ────────────────────────────────────────────────────
+.env
+.env.*
+!.env.example
+secrets/
+*.pem
+*.key
+*.p12
+*.pfx
+
+# ─── Go ───────────────────────────────────────────────────────────────────────
+# Binaries
+bin/
+dist/
+*.exe
+*.exe~
+*.dll
+*.so
+*.dylib
+
+# Test output
+*.test
+*.out
+coverage.html
+coverage.out
+
+# Module download cache (keep go.mod / go.sum, ignore vendor if not used)
+vendor/
+
+# Air (hot-reload) temp files
+tmp/
+.air.toml
+
+# ─── Flutter / Dart ───────────────────────────────────────────────────────────
+src/mobile/.dart_tool/
+src/mobile/.flutter-plugins
+src/mobile/.flutter-plugins-dependencies
+src/mobile/.packages
+src/mobile/build/
+src/mobile/.pub-cache/
+src/mobile/.pub/
+src/mobile/pubspec.lock
+src/mobile/android/.gradle/
+src/mobile/android/local.properties
+src/mobile/android/key.properties
+src/mobile/ios/Pods/
+src/mobile/ios/.symlinks/
+src/mobile/ios/Flutter/flutter_export_environment.sh
+src/mobile/ios/Flutter/App.framework
+src/mobile/ios/Flutter/Flutter.framework
+*.g.dart
+
+# ─── Docker volumes / data dirs ───────────────────────────────────────────────
+mysql_data/
+redis_data/
+minio_data/
+
+# ─── IDE / OS ─────────────────────────────────────────────────────────────────
+.idea/
+.vscode/
+*.swp
+*.swo
+*~
+.DS_Store
+Thumbs.db
+desktop.ini
+
+# ─── Log files ────────────────────────────────────────────────────────────────
+*.log
+logs/
+
+# ─── Node (if any tooling scripts) ───────────────────────────────────────────
+node_modules/
+npm-debug.log*
+
+# ─── Test / coverage artifacts ───────────────────────────────────────────────
+*.coverprofile
+.nyc_output/
