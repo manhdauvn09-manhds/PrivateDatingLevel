@@ -16,9 +16,11 @@ import (
 )
 
 const (
-	refreshTokenPrefix = "refresh:"
-	tokenTypeAccess    = "access"
-	tokenTypeRefresh   = "refresh"
+	refreshTokenPrefix = "refresh:"        // refresh:{jti} -> userID (active)
+	refreshFamilyPrefix = "refresh_family:" // refresh_family:{userID} -> SET of jti
+	refreshUsedPrefix   = "refresh_used:"   // refresh_used:{jti} -> 1 (rotated, must not be reused)
+	tokenTypeAccess     = "access"
+	tokenTypeRefresh    = "refresh"
 )
 
 // JWTService handles RS256 token generation, validation and refresh.
@@ -105,6 +107,12 @@ func (s *JWTService) GenerateTokenPair(userID, status string) (accessToken, refr
 	if setErr := s.redisClient.Set(ctx, refreshTokenPrefix+refreshJTI, userID, ttl).Err(); setErr != nil {
 		return "", "", fmt.Errorf("jwt: store refresh token in redis: %w", setErr)
 	}
+	// Track the JTI in this user's refresh-family set so a reuse can
+	// invalidate every still-active refresh token for the user.
+	if sErr := s.redisClient.SAdd(ctx, refreshFamilyPrefix+userID, refreshJTI).Err(); sErr != nil {
+		return "", "", fmt.Errorf("jwt: track refresh family: %w", sErr)
+	}
+	_ = s.redisClient.Expire(ctx, refreshFamilyPrefix+userID, ttl).Err()
 
 	return accessToken, refreshToken, nil
 }
@@ -129,7 +137,11 @@ func (s *JWTService) ValidateToken(tokenString string) (*model.TokenClaims, erro
 }
 
 // RefreshToken validates the incoming refresh token, ensures it has not been
-// revoked, revokes it, then issues a fresh token pair.
+// revoked, revokes it (rotation), then issues a fresh token pair.
+//
+// Reuse detection: when a refresh token whose JTI is already marked as "used"
+// is presented again the entire refresh family for the user is invalidated
+// (RFC 6819 §5.1.5).
 func (s *JWTService) RefreshToken(ctx context.Context, refreshTokenString string) (newAccess, newRefresh string, err error) {
 	claims, err := s.ValidateToken(refreshTokenString)
 	if err != nil {
@@ -141,7 +153,13 @@ func (s *JWTService) RefreshToken(ctx context.Context, refreshTokenString string
 		return "", "", fmt.Errorf("jwt: refresh token missing JTI")
 	}
 
-	// Check the token is still valid in Redis (not yet revoked).
+	// Reuse detection: if this JTI was already rotated, kill the family.
+	if used, _ := s.redisClient.Exists(ctx, refreshUsedPrefix+jti).Result(); used == 1 {
+		s.invalidateFamily(ctx, claims.UserID)
+		return "", "", fmt.Errorf("jwt: refresh token reuse detected – family revoked")
+	}
+
+	// Check the token is still active in Redis.
 	key := refreshTokenPrefix + jti
 	_, err = s.redisClient.Get(ctx, key).Result()
 	if err == redis.Nil {
@@ -151,12 +169,35 @@ func (s *JWTService) RefreshToken(ctx context.Context, refreshTokenString string
 		return "", "", fmt.Errorf("jwt: redis lookup for refresh token: %w", err)
 	}
 
-	// Revoke the old refresh token immediately (rotation).
+	// Mark the old refresh token as "used" (TTL = remaining lifetime) and
+	// remove it from the active set + family.
+	remainingTTL := time.Until(claims.ExpiresAt.Time)
+	if remainingTTL < time.Minute {
+		remainingTTL = time.Minute
+	}
+	if setErr := s.redisClient.Set(ctx, refreshUsedPrefix+jti, "1", remainingTTL).Err(); setErr != nil {
+		return "", "", fmt.Errorf("jwt: mark refresh used: %w", setErr)
+	}
 	if delErr := s.redisClient.Del(ctx, key).Err(); delErr != nil {
 		return "", "", fmt.Errorf("jwt: revoke old refresh token: %w", delErr)
 	}
+	_ = s.redisClient.SRem(ctx, refreshFamilyPrefix+claims.UserID, jti).Err()
 
 	return s.GenerateTokenPair(claims.UserID, claims.Status)
+}
+
+// invalidateFamily revokes every active refresh token of the user.
+func (s *JWTService) invalidateFamily(ctx context.Context, userID string) {
+	familyKey := refreshFamilyPrefix + userID
+	jtis, err := s.redisClient.SMembers(ctx, familyKey).Result()
+	if err != nil {
+		return
+	}
+	for _, jti := range jtis {
+		_ = s.redisClient.Del(ctx, refreshTokenPrefix+jti).Err()
+		_ = s.redisClient.Set(ctx, refreshUsedPrefix+jti, "1", 24*time.Hour).Err()
+	}
+	_ = s.redisClient.Del(ctx, familyKey).Err()
 }
 
 // RevokeRefreshToken removes the refresh token JTI from Redis, effectively

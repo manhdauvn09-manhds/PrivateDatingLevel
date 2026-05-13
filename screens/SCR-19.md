@@ -68,9 +68,9 @@ LevelOverviewScreen
 └── Button([Back])
 ```
 
-## Data Models (Dart)
+## Data Models (TypeScript)
 
-```dart
+```typescript
 class LevelConfig {
   final int level;
   final int minDays;
@@ -138,10 +138,10 @@ class LevelOverviewData {
 }
 ```
 
-## Riverpod Providers
+## State Management (Zustand + TanStack Query)
 
-```dart
-final levelOverviewProvider = FutureProvider.autoDispose.family<LevelOverviewData, String>((ref, roomId) async {
+```typescript
+final levelOverviewProvider = useQuery hook.autoDispose.family<LevelOverviewData, String>((ref, roomId) async {
   final token = ref.read(authServiceProvider).getToken();
   final response = await http.get(
     Uri.parse('${ApiConfig.baseUrl}/api/v1/rooms/$roomId/level-overview'),
@@ -165,7 +165,7 @@ final levelOverviewProvider = FutureProvider.autoDispose.family<LevelOverviewDat
 
 | Action | Trigger | Handler | Next Screen |
 |--------|---------|---------|-------------|
-| Back | Tap button | GoRouter.pop() | SCR-18 |
+| Back | Tap button | Next.js App Router.pop() | SCR-18 |
 
 ## API Endpoints Table
 
@@ -196,12 +196,18 @@ final levelOverviewProvider = FutureProvider.autoDispose.family<LevelOverviewDat
 | API Error | "Không thể tải thông tin cấp độ" |
 | Timeout | "Timed out. Thử lại?" |
 
-## Flutter Implementation Notes
+## Web Implementation Notes (Next.js 14)
 
-**File Path:** `lib/screens/chat/level_overview_screen.dart`
+**File Path:** `src/app/chat/level_overview/page.tsx`
 
-**Packages:** riverpod, http
+**Packages:** @tanstack/react-query, ky
 
 **Route:** `'/chat/:room_id/level-overview'`
 
 ---
+
+---
+
+> **Lưu ý v2.0 (Web)**: File này đã được chuyển từ spec Flutter sang **Next.js 14 (Web)**.
+> Một số tham chiếu tự động (widget names, file paths, package names) có thể chỉ là gợi ý gần đúng.
+> Khi implement, tham khảo bảng mapping chi tiết và quy ước chuẩn ở **[WEB_FRONTEND_DESIGN.md](../WEB_FRONTEND_DESIGN.md)** (mục 9 — Mapping Flutter → Next.js).

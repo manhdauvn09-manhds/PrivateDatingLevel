@@ -70,6 +70,7 @@ func main() {
 
 	// Handlers
 	roomHandler := handler.NewRoomHandler(requestRepo, roomRepo, hub)
+	sseHandler := handler.NewSSEHandler(rdb)
 
 	// Fiber
 	app := fiber.New(fiber.Config{
@@ -82,15 +83,17 @@ func main() {
 	allowedOrigins := cfg.AllowedOrigins
 	if allowedOrigins == "" {
 		if cfg.AppEnv == "development" {
-			allowedOrigins = "http://localhost:*"
+			// PHASE-03: allow Next.js dev server in addition to legacy localhost:*.
+			allowedOrigins = "http://localhost:3000,http://localhost:*"
 		} else {
 			log.Fatal("CORS_ALLOWED_ORIGINS must be set in non-development environments")
 		}
 	}
 	app.Use(cors.New(cors.Config{
-		AllowOrigins: allowedOrigins,
-		AllowHeaders: "Origin, Content-Type, Authorization",
-		AllowMethods: "GET, POST, PUT, DELETE, OPTIONS",
+		AllowOrigins:     allowedOrigins,
+		AllowHeaders:     "Origin, Content-Type, Authorization, Cookie",
+		AllowMethods:     "GET, POST, PUT, DELETE, OPTIONS",
+		AllowCredentials: true,
 	}))
 
 	jwtMiddleware := middleware.NewJWTMiddleware(cfg.JWTPublicKeyPath)
@@ -103,6 +106,9 @@ func main() {
 	app.Get("/ws", jwtMiddleware.WSUpgradeMiddleware, fws.New(roomHandler.HandleWebSocket))
 
 	api := app.Group("/api/v1", jwtMiddleware.Authenticate)
+
+	// Server-Sent Events — notifications stream (PHASE-03).
+	api.Get("/sse/notifications", sseHandler.Stream)
 
 	// Friend requests
 	api.Post("/friend-requests", roomHandler.SendRequest)

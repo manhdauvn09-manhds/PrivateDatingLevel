@@ -1,7 +1,7 @@
 -- ============================================================
 -- PRIVATE LEVELUP DATING — DATABASE SCHEMA
 -- MySQL 8.0+
--- Version: 1.0
+-- Version: 1.1 (added is_admin to users table)
 -- Architecture: 2 schemas (identity_zone + dating_zone)
 --   identity_zone : high-security, restricted access, handles PII
 --   dating_zone   : fully anonymous, operational data
@@ -278,6 +278,8 @@ CREATE TABLE users (
     vacation_started_at  DATETIME     DEFAULT NULL,
     -- Profile quality
     profile_completeness TINYINT UNSIGNED NOT NULL DEFAULT 0 COMMENT '0–100',
+    -- Admin flag (v1.1)
+    is_admin             TINYINT(1)   NOT NULL DEFAULT 0 COMMENT '1 = platform admin; checked by admin-svc middleware',
     -- Activity
     last_seen_at         DATETIME     DEFAULT NULL,
     created_at           DATETIME     NOT NULL DEFAULT CURRENT_TIMESTAMP,
@@ -288,7 +290,8 @@ CREATE TABLE users (
     UNIQUE KEY uq_nickname             (nickname),
     INDEX idx_status                   (status),
     INDEX idx_matching                 (status, gender_identity, age_bucket, looking_for_gender),
-    INDEX idx_last_seen                (last_seen_at)
+    INDEX idx_last_seen                (last_seen_at),
+    INDEX idx_is_admin                 (is_admin)
 ) ENGINE = InnoDB COMMENT = 'Anonymous user profiles. No PII stored here.';
 
 

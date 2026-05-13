@@ -1,0 +1,19 @@
+# Build context boundaries (PHASE-02)
+node_modules
+.next
+.git
+.husky
+.vscode
+.idea
+playwright-report
+test-results
+coverage
+.env
+.env.*
+!.env.example
+README.md
+**/*.test.*
+**/*.spec.*
+e2e
+Dockerfile
+.dockerignore

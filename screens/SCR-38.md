@@ -7,7 +7,7 @@
 | Screen ID | SCR-38 |
 | Group | Module I: Safety |
 | Module | Module I: Safety |
-| Platform | Mobile (Flutter) |
+| Platform | Web (Next.js 14, Responsive) |
 | Auth Scheme | JWT RS256 |
 | Backend Service | admin-svc |
 | Navigate From | SCR-18 (message context), SCR-26 (user context) |
@@ -44,7 +44,7 @@
 └─────────────────────────────┘
 ```
 
-## Component Tree (Flutter)
+## Component Tree (React)
 
 ```
 ReportFlowScreen
@@ -59,13 +59,13 @@ ReportFlowScreen
 │   │   │   └── ImagePicker + PreviewGallery
 │   │   └── Step 4: Confirm & Submit
 │   │       └── ReviewSummary + [Submit] Button
-│   └── BottomNavigationBar (disabled)
+│   └── BottomNav component (md:hidden) (disabled)
 ```
 
-## Data Models (Dart)
+## Data Models (TypeScript)
 
-```dart
-// report.dart
+```typescript
+// report.ts
 class Report {
   final String id;
   final String reporterId;
@@ -117,11 +117,11 @@ class Report {
 }
 ```
 
-## State Management (Riverpod)
+## State Management (TanStack Query / Zustand)
 
-```dart
-// report_provider.dart
-final reportFormProvider = StateNotifierProvider<
+```typescript
+// report.store.ts
+final reportFormProvider = Zustand store<
     ReportFormNotifier,
     ReportFormState>((ref) {
   return ReportFormNotifier();
@@ -180,11 +180,11 @@ class ReportFormNotifier extends StateNotifier<ReportFormState> {
   }
 }
 
-final submitReportProvider = FutureProvider.family<Report, (String, String)>(
+final submitReportProvider = useQuery hook.family<Report, (String, String)>(
   (ref, params) async {
     final (reportedUserId, roomId) = params;
-    final form = ref.watch(reportFormProvider);
-    final repository = ref.watch(reportRepositoryProvider);
+    final form = queryClient.getQueryData / useStore(reportFormProvider);
+    final repository = queryClient.getQueryData / useStore(reportRepositoryProvider);
     return repository.submitReport(
       reportedUserId: reportedUserId,
       roomId: roomId,
@@ -288,7 +288,7 @@ SELECT * FROM reports WHERE status IN ('pending', 'reviewing') ORDER BY created_
 - If suspended → SCR-39
 - Cancel → Back to caller (SCR-18 or SCR-26)
 
-## Implementation Notes (Flutter)
+## Web Implementation Notes (Next.js 14)
 
 - Use image_picker for evidence selection
 - Implement file upload to S3 with progress indicator
@@ -298,3 +298,9 @@ SELECT * FROM reports WHERE status IN ('pending', 'reviewing') ORDER BY created_
 - Add "discard changes" confirmation if user navigates back
 - Show success toast with animation
 - Analytics: track report reasons (funnel analysis for admins)
+
+---
+
+> **Lưu ý v2.0 (Web)**: File này đã được chuyển từ spec Flutter sang **Next.js 14 (Web)**.
+> Một số tham chiếu tự động (widget names, file paths, package names) có thể chỉ là gợi ý gần đúng.
+> Khi implement, tham khảo bảng mapping chi tiết và quy ước chuẩn ở **[WEB_FRONTEND_DESIGN.md](../WEB_FRONTEND_DESIGN.md)** (mục 9 — Mapping Flutter → Next.js).

@@ -7,7 +7,7 @@
 | Screen ID | SCR-35 |
 | Group | Module H: Settings |
 | Module | Module H: Settings |
-| Platform | Mobile (Flutter) |
+| Platform | Web (Next.js 14, Responsive) |
 | Auth Scheme | JWT RS256 |
 | Backend Service | notification-svc |
 | Navigate From | SCR-33 |
@@ -55,7 +55,7 @@
 └─────────────────────────────┘
 ```
 
-## Component Tree (Flutter)
+## Component Tree (React)
 
 ```
 NotificationPreferencesScreen
@@ -70,13 +70,13 @@ NotificationPreferencesScreen
 │   │       ├── SwitchListTile (Re-Verification)
 │   │       ├── Divider
 │   │       └── ElevatedButton (Save)
-│   └── BottomNavigationBar
+│   └── BottomNav component (md:hidden)
 ```
 
-## Data Models (Dart)
+## Data Models (TypeScript)
 
-```dart
-// notification_preferences.dart
+```typescript
+// notification_preferences.ts
 class NotificationPreferences {
   final String userId;
   final bool messagesEnabled;
@@ -116,14 +116,14 @@ class NotificationPreferences {
 }
 ```
 
-## State Management (Riverpod)
+## State Management (TanStack Query / Zustand)
 
-```dart
-// notification_prefs_provider.dart
-final notificationPrefsProvider = StateNotifierProvider<
+```typescript
+// notification_prefs.store.ts
+final notificationPrefsProvider = Zustand store<
     NotificationPrefsNotifier,
     AsyncValue<NotificationPreferences>>((ref) {
-  final repository = ref.watch(notificationRepositoryProvider);
+  final repository = queryClient.getQueryData / useStore(notificationRepositoryProvider);
   return NotificationPrefsNotifier(repository);
 });
 
@@ -239,10 +239,16 @@ SELECT enabled FROM notification_settings WHERE user_id = ? AND type = ?;
 - If suspended → SCR-39
 - Back → SCR-33
 
-## Implementation Notes (Flutter)
+## Web Implementation Notes (Next.js 14)
 
 - Use local state for toggles before save (batch update)
 - Implement "Save Changes" button
 - Show confirmation toast
 - Add analytics for preference changes
-- Cache with SharedPreferences backup
+- Cache with localStorage backup
+
+---
+
+> **Lưu ý v2.0 (Web)**: File này đã được chuyển từ spec Flutter sang **Next.js 14 (Web)**.
+> Một số tham chiếu tự động (widget names, file paths, package names) có thể chỉ là gợi ý gần đúng.
+> Khi implement, tham khảo bảng mapping chi tiết và quy ước chuẩn ở **[WEB_FRONTEND_DESIGN.md](../WEB_FRONTEND_DESIGN.md)** (mục 9 — Mapping Flutter → Next.js).

@@ -1,0 +1,113 @@
+package handler
+
+import (
+	"net/http"
+	"time"
+
+	"github.com/gin-gonic/gin"
+	"github.com/google/uuid"
+
+	"github.com/privatedating/auth-svc/internal/model"
+	"github.com/privatedating/auth-svc/internal/repository"
+	"github.com/privatedating/auth-svc/internal/service"
+)
+
+// DevLoginRequest is the JSON body for POST /api/v1/auth/dev-login.
+// The endpoint is gated by Config.DevLoginEnabled (false in production).
+type DevLoginRequest struct {
+	Email      string `json:"email"      binding:"required,email"`
+	UserStatus string `json:"user_status"`
+}
+
+// DevLogin handles POST /api/v1/auth/dev-login.
+//
+// Behaviour:
+//   - Returns 404 in non-dev environments (fail-closed) regardless of the
+//     ENABLE_DEV_LOGIN flag.
+//   - Mints a JWT pair for the supplied email by reusing the same identity /
+//     user lookup-or-create path as a real OIDC callback.
+//   - Status defaults to the existing user's status, falling back to "new"
+//     for first-time accounts.
+func (h *AuthHandler) DevLogin(c *gin.Context) {
+	if !h.cfg.DevLoginEnabled {
+		errorJSON(c, http.StatusNotFound, "not_found", "dev-login is disabled")
+		return
+	}
+
+	var req DevLoginRequest
+	if err := c.ShouldBindJSON(&req); err != nil {
+		errorJSON(c, http.StatusBadRequest, "invalid_request", err.Error())
+		return
+	}
+
+	ctx := c.Request.Context()
+	fingerprint := service.GenerateEmailFingerprint(req.Email, h.cfg.ServerPepper)
+
+	identityRec, err := h.identityRepo.FindByEmailFingerprint(ctx, fingerprint)
+	if err != nil {
+		errorJSON(c, http.StatusInternalServerError, "db_error", "Failed to look up identity record")
+		return
+	}
+
+	var (
+		userID     string
+		userStatus string
+	)
+
+	if identityRec == nil {
+		userID = uuid.NewString()
+		newRec := &repository.IdentityRecord{
+			EmailFingerprint:   fingerprint,
+			UserPseudoID:       userID,
+			VerificationStatus: "verified", // dev shortcut
+			IsActive:           true,
+		}
+		if err := h.identityRepo.CreateIdentityRecord(ctx, newRec); err != nil {
+			errorJSON(c, http.StatusInternalServerError, "db_error", "Failed to create identity record")
+			return
+		}
+		userStatus = "new"
+		if err := h.userRepo.CreateUser(ctx, userID, userStatus); err != nil {
+			errorJSON(c, http.StatusInternalServerError, "db_error", "Failed to create user record")
+			return
+		}
+	} else {
+		if !identityRec.IsActive {
+			errorJSON(c, http.StatusForbidden, "account_deactivated", "This account has been deactivated")
+			return
+		}
+		userID = identityRec.UserPseudoID
+		userStatus, err = h.userRepo.GetUserStatus(ctx, userID)
+		if err != nil {
+			errorJSON(c, http.StatusInternalServerError, "db_error", "Failed to retrieve user status")
+			return
+		}
+		if userStatus == "" {
+			userStatus = "new"
+		}
+	}
+
+	if req.UserStatus != "" {
+		userStatus = req.UserStatus
+	}
+
+	access, refresh, err := h.jwtSvc.GenerateTokenPair(userID, userStatus)
+	if err != nil {
+		errorJSON(c, http.StatusInternalServerError, "token_error", "Failed to generate tokens")
+		return
+	}
+
+	expiresAt := time.Now().
+		Add(time.Duration(h.cfg.JWTExpiryMinutes) * time.Minute).
+		UTC().
+		Format(time.RFC3339)
+
+	c.JSON(http.StatusOK, model.AuthCallbackResponse{
+		AccessToken:  access,
+		RefreshToken: refresh,
+		ExpiresAt:    expiresAt,
+		UserID:       userID,
+		UserStatus:   userStatus,
+		NextScreen:   nextScreenForStatus(userStatus),
+	})
+}

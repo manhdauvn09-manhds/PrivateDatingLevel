@@ -7,7 +7,7 @@
 | Screen ID | SCR-40 |
 | Group | Module I: Safety |
 | Module | Module I: Safety |
-| Platform | Mobile (Flutter) |
+| Platform | Web (Next.js 14, Responsive) |
 | Auth Scheme | JWT RS256 (suspended user) |
 | Backend Service | admin-svc |
 | Navigate From | SCR-39 |
@@ -46,7 +46,7 @@
 └─────────────────────────────┘
 ```
 
-## Component Tree (Flutter)
+## Component Tree (React)
 
 ```
 AppealScreen
@@ -63,13 +63,13 @@ AppealScreen
 │   │       │   └── AppealTile (status, submitted_at)
 │   │       ├── Divider
 │   │       └── ElevatedButton (Submit)
-│   └── BottomNavigationBar (disabled)
+│   └── BottomNav component (md:hidden) (disabled)
 ```
 
-## Data Models (Dart)
+## Data Models (TypeScript)
 
-```dart
-// appeal.dart
+```typescript
+// appeal.ts
 class Appeal {
   final String id;
   final String userId;
@@ -108,20 +108,20 @@ class Appeal {
 }
 ```
 
-## State Management (Riverpod)
+## State Management (TanStack Query / Zustand)
 
-```dart
-// appeal_provider.dart
+```typescript
+// appeal.store.ts
 final appealReasonProvider = StateProvider<String>((ref) => '');
 
-final previousAppealsProvider = FutureProvider<List<Appeal>>((ref) async {
-  final repository = ref.watch(appealRepositoryProvider);
+final previousAppealsProvider = useQuery hook<List<Appeal>>((ref) async {
+  final repository = queryClient.getQueryData / useStore(appealRepositoryProvider);
   return repository.getPreviousAppeals();
 });
 
-final submitAppealProvider = FutureProvider.family<Appeal, String>(
+final submitAppealProvider = useQuery hook.family<Appeal, String>(
   (ref, reason) async {
-    final repository = ref.watch(appealRepositoryProvider);
+    final repository = queryClient.getQueryData / useStore(appealRepositoryProvider);
     return repository.submitAppeal(reason: reason);
   },
 );
@@ -222,7 +222,7 @@ SELECT * FROM appeals WHERE user_id = ? ORDER BY created_at DESC LIMIT 10;
 - Back → SCR-39
 - Cannot navigate elsewhere until appeal dismissed
 
-## Implementation Notes (Flutter)
+## Web Implementation Notes (Next.js 14)
 
 - Use TextField with maxLength=1000 to show character counter
 - Disable submit button until reason >= 20 chars
@@ -231,3 +231,9 @@ SELECT * FROM appeals WHERE user_id = ? ORDER BY created_at DESC LIMIT 10;
 - Add confirmation dialog before submit
 - Show success toast with appeal ID
 - Analytics: track appeal submissions (funnel)
+
+---
+
+> **Lưu ý v2.0 (Web)**: File này đã được chuyển từ spec Flutter sang **Next.js 14 (Web)**.
+> Một số tham chiếu tự động (widget names, file paths, package names) có thể chỉ là gợi ý gần đúng.
+> Khi implement, tham khảo bảng mapping chi tiết và quy ước chuẩn ở **[WEB_FRONTEND_DESIGN.md](../WEB_FRONTEND_DESIGN.md)** (mục 9 — Mapping Flutter → Next.js).

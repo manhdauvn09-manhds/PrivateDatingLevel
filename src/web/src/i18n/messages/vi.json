@@ -1,0 +1,75 @@
+{
+  "common": {
+    "appName": "PrivateLevelUp",
+    "loading": "Đang tải…",
+    "error": "Đã xảy ra lỗi",
+    "retry": "Thử lại",
+    "cancel": "Hủy",
+    "confirm": "Xác nhận",
+    "save": "Lưu",
+    "back": "Quay lại"
+  },
+  "nav": {
+    "home": "Trang chủ",
+    "matches": "Gợi ý",
+    "requests": "Lời mời",
+    "rooms": "Phòng",
+    "notifications": "Thông báo",
+    "profile": "Hồ sơ",
+    "settings": "Cài đặt",
+    "logout": "Đăng xuất"
+  },
+  "theme": {
+    "label": "Giao diện",
+    "light": "Sáng",
+    "dark": "Tối",
+    "system": "Hệ thống"
+  },
+  "auth": {
+    "signIn": "Đăng nhập bằng SSO công ty",
+    "devLogin": "Đăng nhập (dev)",
+    "emailRequired": "Vui lòng nhập email",
+    "error": "Đăng nhập thất bại"
+  },
+  "onboarding": {
+    "page1Title": "Tìm đúng người",
+    "page1Description": "Kết nối với đồng nghiệp đã được xác minh nội bộ.",
+    "page2Title": "Kết nối chân thực",
+    "page2Description": "Hồ sơ ẩn danh, chỉ hiện tên khi bạn đồng ý.",
+    "page3Title": "Cùng tiến bộ",
+    "page3Description": "Mở khoá 5 cấp độ phòng trò chuyện khi bạn lớn lên cùng nhau.",
+    "skip": "Bỏ qua",
+    "next": "Tiếp",
+    "getStarted": "Bắt đầu"
+  },
+  "verification": {
+    "title": {
+      "pending": "Đang xét duyệt",
+      "verified": "Đã xác minh",
+      "failed": "Xác minh không thành công",
+      "suspended": "Tài khoản bị tạm khoá",
+      "deactivated": "Tài khoản đã ngừng hoạt động"
+    },
+    "description": {
+      "pending": "Chúng tôi đang đối chiếu dữ liệu HR. Vui lòng chờ trong giây lát.",
+      "verified": "Đang đưa bạn về trang chủ…",
+      "failed": "Dữ liệu không khớp với hệ thống. Bạn có thể gửi lại thông tin.",
+      "suspended": "Vui lòng liên hệ admin để mở khoá.",
+      "deactivated": "Tài khoản của bạn đã bị vô hiệu hoá."
+    },
+    "action": {
+      "reverify": "Gửi lại xác minh",
+      "openDeactivated": "Xem chi tiết"
+    },
+    "reverify": {
+      "title": "Đã đến hạn xác minh lại",
+      "description": "Hạn xác minh gần nhất: {due}. Hãy cập nhật thông tin để tiếp tục sử dụng.",
+      "cta": "Bắt đầu xác minh lại"
+    },
+    "contactSupport": "Cần hỗ trợ? Liên hệ admin@privatelevelup.dating"
+  },
+  "playground": {
+    "title": "Playground",
+    "subtitle": "Khu vực kiểm thử layout/components — chỉ dev"
+  }
+}

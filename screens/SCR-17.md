@@ -17,7 +17,7 @@
 
 **API Gateway Flow:**
 ```
-Client (Flutter) → API Gateway → room-svc
+Browser (Web App) → API Gateway → room-svc
                                   ↓
                             MySQL: friend_rooms
                             MySQL: users
@@ -79,9 +79,9 @@ FriendListScreen
 └── FloatingActionButton(+ New Connection)
 ```
 
-## Data Models (Dart)
+## Data Models (TypeScript)
 
-```dart
+```typescript
 class FriendRoom {
   final String roomId;
   final String userId;
@@ -155,10 +155,10 @@ class FriendListItem {
 }
 ```
 
-## Riverpod Providers
+## State Management (Zustand + TanStack Query)
 
-```dart
-final friendListProvider = FutureProvider.autoDispose<List<FriendListItem>>((ref) async {
+```typescript
+final friendListProvider = useQuery hook.autoDispose<List<FriendListItem>>((ref) async {
   final authService = ref.read(authServiceProvider);
   final token = authService.getToken();
 
@@ -179,9 +179,9 @@ final friendListProvider = FutureProvider.autoDispose<List<FriendListItem>>((ref
 
 final friendListSearchProvider = StateProvider<String>((ref) => '');
 
-final filteredFriendListProvider = FutureProvider.autoDispose<List<FriendListItem>>((ref) async {
-  final allFriends = await ref.watch(friendListProvider.future);
-  final searchQuery = ref.watch(friendListSearchProvider).toLowerCase();
+final filteredFriendListProvider = useQuery hook.autoDispose<List<FriendListItem>>((ref) async {
+  final allFriends = await queryClient.getQueryData / useStore(friendListProvider.future);
+  final searchQuery = queryClient.getQueryData / useStore(friendListSearchProvider).toLowerCase();
 
   if (searchQuery.isEmpty) return allFriends;
 
@@ -190,7 +190,7 @@ final filteredFriendListProvider = FutureProvider.autoDispose<List<FriendListIte
     .toList();
 });
 
-final friendListNotifierProvider = StateNotifierProvider.autoDispose<
+final friendListNotifierProvider = Zustand store.autoDispose<
   FriendListNotifier,
   AsyncValue<List<FriendListItem>>
 >((ref) => FriendListNotifier(ref));
@@ -227,11 +227,11 @@ class FriendListNotifier extends StateNotifier<AsyncValue<List<FriendListItem>>>
 
 | Action | Trigger | Handler | API Call | Next Screen | Error Handling |
 |--------|---------|---------|----------|-------------|---|
-| Tap Room Card | User tap | GoRouter.push | - | SCR-18 | - |
+| Tap Room Card | User tap | Next.js App Router.push | - | SCR-18 | - |
 | Pull-to-Refresh | Swipe down | FriendListNotifier.refresh() | GET /api/v1/rooms?status=active | Reload | Toast: "Refresh failed" |
 | Search | Text input | friendListSearchProvider.state | - | Filter locally | - |
-| + New Connection | FAB tap | GoRouter.push | - | SCR-12 (matching) | - |
-| Settings | Gear icon | GoRouter.push | - | SCR-13 (settings) | - |
+| + New Connection | FAB tap | Next.js App Router.push | - | SCR-12 (matching) | - |
+| Settings | Gear icon | Next.js App Router.push | - | SCR-13 (settings) | - |
 
 ## API Endpoints Table
 
@@ -332,9 +332,9 @@ WHERE room_id = ? AND recipient_id = ? AND read_at IS NULL;
 
 ## Navigation Guards
 
-```dart
-// GoRouter middleware
-final routerProvider = GoRouterProvider(
+```typescript
+// Next.js App Router middleware
+final routerProvider = Next.js App RouterProvider(
   redirects: [
     (context, state) {
       final isAuth = ref.read(authServiceProvider).isAuthenticated;
@@ -354,25 +354,31 @@ final routerProvider = GoRouterProvider(
 );
 ```
 
-## Flutter Implementation Notes
+## Web Implementation Notes (Next.js 14)
 
-**File Path:** `lib/screens/friend_management/friend_list_screen.dart`
+**File Path:** `src/app/friend_management/friend_list/page.tsx`
 
 **Widgets:**
 - FriendListScreen (StatelessWidget)
 - FriendRoomCard (StatelessWidget)
 - FriendListAppBar (StatelessWidget)
 
-**State Management:** Riverpod (FutureProvider + StateNotifierProvider)
+**State Management:** TanStack Query / Zustand (useQuery hook + Zustand store)
 
 **Packages:**
-- `riverpod`: State management
+- `zustand` + `@tanstack/react-query`: State management
 - `http`: API calls
-- `go_router`: Navigation
-- `flutter_spinkit`: Loading animation
+- `Next.js App Router`: Navigation
+- `lucide-react Loader2 + tailwind animate-spin`: Loading animation
 
 **Route:** `'/friends'`
 
 **Animation:** Shimmer loading for skeleton, slide transition on card tap
 
 ---
+
+---
+
+> **Lưu ý v2.0 (Web)**: File này đã được chuyển từ spec Flutter sang **Next.js 14 (Web)**.
+> Một số tham chiếu tự động (widget names, file paths, package names) có thể chỉ là gợi ý gần đúng.
+> Khi implement, tham khảo bảng mapping chi tiết và quy ước chuẩn ở **[WEB_FRONTEND_DESIGN.md](../WEB_FRONTEND_DESIGN.md)** (mục 9 — Mapping Flutter → Next.js).

@@ -1,13 +1,31 @@
-# Stage 1: Build
+# =============================================================================
+# auth-svc — Multi-stage Dockerfile
+# Stages: development (Air hot-reload) | builder | production
+# =============================================================================
+
+# ── Stage: development (hot-reload with Air) ─────────────────────────────────
+FROM golang:1.22-alpine AS development
+RUN apk --no-cache add ca-certificates tzdata git curl
+# Install Air for hot-reload
+RUN go install github.com/air-verse/air@v1.61.7
+WORKDIR /app
+# Pre-download dependencies (cached unless go.mod/go.sum change)
+COPY go.mod go.sum ./
+RUN go mod download
+EXPOSE 8001
+CMD ["air", "-c", ".air.toml"]
+
+# ── Stage: builder (compile production binary) ────────────────────────────────
 FROM golang:1.22-alpine AS builder
+RUN apk --no-cache add ca-certificates
 WORKDIR /app
 COPY go.mod go.sum ./
 RUN go mod download
 COPY . .
-RUN CGO_ENABLED=0 GOOS=linux go build -o auth-svc ./cmd/server/main.go
+RUN CGO_ENABLED=0 GOOS=linux go build -trimpath -ldflags="-s -w" -o auth-svc ./cmd/server/main.go
 
-# Stage 2: Run
-FROM alpine:3.19
+# ── Stage: production (minimal runtime image) ────────────────────────────────
+FROM alpine:3.19 AS production
 RUN apk --no-cache add ca-certificates tzdata
 WORKDIR /app
 COPY --from=builder /app/auth-svc .

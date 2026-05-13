@@ -6,7 +6,7 @@
 | **Screen ID** | SCR-14 |
 | **Group** | Module C: Discovery |
 | **Module** | Module (Onboarding/Profile/Discovery/Friends) |
-| **Platform** | Mobile / Web |
+| **Platform** | Web (Responsive, PWA-ready) |
 | **Auth Required** | Yes |
 | **Service** | room-svc |
 | **Nav From** | Variable |
@@ -36,7 +36,7 @@
 ```
 
 SCR-14Screen
-├── SafeArea
+├── div with safe-area-inset padding
 ├── Column
 │   ├── Header/AppBar
 │   ├── MainContent
@@ -46,8 +46,8 @@ SCR-14Screen
     
 ```
 
-## Data Models (Dart)
-```dart
+## Data Models (TypeScript)
+```typescript
 
 class SCR14Data {
   final String id;
@@ -68,10 +68,10 @@ class SCR14Data {
     
 ```
 
-## Riverpod Providers
-```dart
+## State Management (Zustand + TanStack Query)
+```typescript
 
-final scr14Provider = FutureProvider((ref) async {
+final scr14Provider = useQuery hook((ref) async {
   // Fetch data from API
   return null;
 });
@@ -144,22 +144,27 @@ SELECT * FROM dating_zone.table WHERE condition = ?;
     
 
 ## Navigation Guards
-```dart
+```typescript
 
 // Navigation guard
-GoRoute(
+Route segment (file-based)(
   path: '/scr-14',
   builder: (context, state) => SCR-14Screen(),
 ),
     
 ```
 
-## Flutter Implementation Notes
+## Web Implementation Notes (Next.js 14)
 
-- **File**: lib/screens/.../scr-14_screen.dart
+- **File**: src/app/.../scr-14/page.tsx
 - **Widgets**: Various
 - **State**: scr-14Provider
-- **Packages**: flutter_riverpod, http
-- **Route**: GoRouter path
+- **Packages**: @tanstack/react-query + zustand, http
+- **Route**: Next.js App Router path
 - **Animation**: Fade transitions
-    
+
+---
+
+> **Lưu ý v2.0 (Web)**: File này đã được chuyển từ spec Flutter sang **Next.js 14 (Web)**.
+> Một số tham chiếu tự động (widget names, file paths, package names) có thể chỉ là gợi ý gần đúng.
+> Khi implement, tham khảo bảng mapping chi tiết và quy ước chuẩn ở **[WEB_FRONTEND_DESIGN.md](../WEB_FRONTEND_DESIGN.md)** (mục 9 — Mapping Flutter → Next.js).

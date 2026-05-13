@@ -1,0 +1,51 @@
+# ImproveDocument — Private LevelUp Dating
+
+> Log mọi cải tiến / refactor / cập nhật doc xảy ra liên-phase.
+> Schema: xem [IMPLEMENTATION_PLAN.md §0.2](IMPLEMENTATION_PLAN.md).
+
+| Time | Phase | Đánh giá vấn đề | Phương pháp đối ứng | Status |
+|------|-------|-----------------|---------------------|--------|
+| 2026-05-01 12:55 | PHASE-01 | `WEB_FRONTEND_DESIGN.md` §3 ghi "shadcn style: New York" nhưng CLI mới không còn flag này. | Sẽ update doc ở PHASE-04 ghi "shadcn preset: base-nova (Tailwind v3 tokens override manual)". | pending |
+| 2026-05-01 12:55 | PHASE-01 | `IMPLEMENTATION_PLAN.md` header (dòng 4) ghi "Tổng số phase: 14" nhưng đã restructure 18. | Sửa header thành 18 ngay PHASE-02. | done |
+| 2026-05-01 13:10 | PHASE-02 | Doc cũ chưa định nghĩa quy trình lint/format/git-hook chuẩn. | Phase này thiết lập Prettier + Husky + lint-staged + commit hook; bổ sung mục "Code quality gates" vào WEB_FRONTEND_DESIGN. | pending |
+| 2026-05-01 13:10 | PHASE-02 | `Makefile` cũ chứa target `flutter-build`/`flutter-run` (di sản v1). | Thay bằng `web-dev`/`web-build`/`web-lint`/`web-test`/`web-typecheck`/`web-docker`. | done |
+| 2026-05-02 09:50 | PHASE-03 | Backend OpenAPI spec chưa tồn tại → Next.js BFF không sinh được types nhất quán. | Tạo [src/openapi.yaml](src/openapi.yaml) cover auth/refresh/dev-login/SSE/rooms; PHASE-04 chạy `openapi-typescript`. | done |
+| 2026-05-02 09:50 | PHASE-03 | `WEB_FRONTEND_DESIGN.md` §6 chưa nêu cookie name `pld_session`. | Sẽ cập nhật trong PHASE-06 (BFF integration). | pending |
+| 2026-05-02 09:50 | PHASE-03 | Chưa doc hóa SSE event format / reconnection / heartbeat. | Đã khôi báo trong sse_handler.go + openapi.yaml; bổ sung vào WEB_FRONTEND_DESIGN PHASE-12. | pending |
+| 2026-05-02 11:25 | PHASE-04 | Doc PHASE-04 liệt kê “generate api.d.ts” nhưng chưa có npm script. | Thêm `pnpm gen:api` vào package.json; PHASE-06 có thể gọi nó trước khi viết handler. | done |
+| 2026-05-02 11:25 | PHASE-04 | `WEB_FRONTEND_DESIGN.md` chưa chuyển nav items list sang đúng tên route web (hầu hết đều tên cho di động cũ). | Khai báo danh sách nav trong code (`nav-items.ts`); doc sẽ cập nhật khi hoàn thiện PHASE-06. | pending |
+| 2026-05-02 15:35 | PHASE-05 | shadcn CLI v2 silent-fail trên Tailwind v3 → không tạo file primitives. | Bỏ CLI, viết tay primitives bằng `@radix-ui/react-*` + `cva`; ghi quy ước co-locate `components/ui/` (primitive) vs `components/shared/` (composite). | done |
+| 2026-05-02 15:35 | PHASE-05 | `WEB_FRONTEND_DESIGN.md` §4 chưa liệt kê `PrivateAvatar` PII rule (initial only, không hiển thị nickname). | Bổ sung trong file source-of-truth `private-avatar.tsx` JSDoc; doc sẽ cập nhật ở PHASE-09 (Profile). | pending |
+| 2026-05-02 16:14 | PHASE-06 | `.env.example` thiếu var của OIDC + cookie security flag. | Bổ sung `OIDC_AUTHORIZE_URL`, `OIDC_SCOPE`, `COOKIE_SECURE`, `APP_ENV` vào file. | done |
+| 2026-05-02 16:14 | PHASE-06 | `WEB_FRONTEND_DESIGN.md` §6 chưa doc rule `pld_status` cookie (non-httpOnly companion). | Cập nhật ở PHASE-07 (Verification & Account States) khi có đủ ngữ cảnh state-based redirect. | pending |
+| 2026-05-02 16:25 | PHASE-07 | SCR-04/05/06 docs trong `screens/SCR-0{4,5,6}.md` chỉ có stub template (không wireframe cụ thể). | Thiết kế trang theo identity-svc API + nhánh status; backfill SCR docs ở PHASE-18b (cleanup). | pending |
+| 2026-05-02 16:25 | PHASE-07 | `openapi.yaml` thiếu schema cho `/api/v1/identity/{status,verify,check-reverify}`. | Defer bổ sung khi PHASE-18a fix CI Go matrix — hiện FE dùng inline TS interface. | pending |
+| 2026-05-02 16:35 | PHASE-08 | SCR-07/08/09 docs là stub — không có wireframe / data dictionary / copy. | Thiết kế UI dựa trên model `profile-svc/internal/model/profile.go` (Profile, Interest, SetInterestsRequest, SetPreferencesRequest); backfill SCR docs ở PHASE-18b. | pending |
+| 2026-05-02 16:35 | PHASE-08 | `openapi.yaml` thiếu schema cho `/api/v1/profile/{me,interests,preferences,avatar,vacation-mode}`. | FE dùng inline TS interface; defer hợp nhất với identity-svc TODO khi PHASE-18a chạy. | pending |
+| 2026-05-02 16:35 | PHASE-08 | `WEB_FRONTEND_DESIGN.md` chưa nêu danh sách `interest categories` (food/sport/lifestyle...) hay danh sách `values/deal_breakers` chuẩn. | Step3 hiện cho user tự nhập (textarea + comma-separated). PHASE-09/10 (My Profile + Avatar) sẽ chốt taxonomy với product. | pending |
+| 2026-05-02 16:50 | PHASE-09 | SCR-10/12 docs trong `screens/SCR-1{0,2}.md` chỉ có stub template. | Thiết kế UI từ backend model + IMPLEMENTATION_PLAN; backfill SCR docs ở PHASE-18b. | pending |
+| 2026-05-02 16:50 | PHASE-09 | Crop avatar (react-easy-crop) chưa thêm — hiện upload nguyên kiểu. | Defer sang PHASE-10/11 cùng với pipeline strip-EXIF (đã có trong roadmap S5). | pending |
+| 2026-05-02 16:50 | PHASE-09 | EXIF strip chưa hiện thực ở cả FE lẫn BE — nguồn PII (location). | Backend chuẩn bị thêm `image-strip-exif` lib trong PHASE-18a; document rõ risk. | pending |
+| 2026-05-02 17:05 | PHASE-10 | SCR-11/13 docs trong `screens/SCR-1{1,3}.md` chỉ có stub template — thiết kế swipe gesture/threshold/peek dựa trên thực hành chuẩn. | Backfill SCR docs ở PHASE-18b sau khi user test thresholds. | pending |
+| 2026-05-02 17:05 | PHASE-10 | Doc chưa có component `Sheet`/`Drawer` chuẩn; SCR-13 hiện dùng Dialog làm fallback. | Tạm dùng Dialog (đã có focus trap + ESC); nếu UX request true bottom-sheet → add `vaul` PHASE-18b. | accepted |
+| 2026-05-02 17:05 | PHASE-10 | Pull-to-refresh (mobile) chưa hiện thực — chỉ có button "Làm mới". | Defer sang PHASE-13 (Friend Rooms) cùng pattern `useRefresh`. | pending |
+| 2026-05-01 17:15 | PHASE-11 | SCR-14/16 docs chỉ có stub template; SCR-15 có wireframe đầy đủ. Đã implement theo SCR-15 + suy ra cho SCR-14/16. | Backfill SCR-14/16 ở PHASE-18b sau khi user QA. | pending |
+| 2026-05-01 17:15 | PHASE-11 | Doc spec bảo accept/decline dùng POST nhưng main.go room-svc khai báo PUT (cancel = DELETE). | Tin code (PUT/DELETE), cập nhật lại SCR-15 spec ở PHASE-18b. | pending |
+| 2026-05-01 17:15 | PHASE-11 | Real-time notification cho "request received" qua WebSocket/SSE chưa wire — hiện dùng polling 30s (TanStack Query staleTime). | Wire SSE trong PHASE-12 (Notifications). | pending |
+| 2026-05-01 17:35 | PHASE-12 | Spec SCR-18 đề cập react-virtuoso cho message list virtualization — chưa thêm (deps nặng). | List hệ nhỏ (≤ 100 msg per fetch) chấp nhận render plain; defer virtualize đến PHASE-18a khi mặc định load nhiều. | pending |
+| 2026-05-01 17:35 | PHASE-12 | Typing indicator + presence (`friend_online`/`friend_offline`) hiện nhận qua WS nhưng UI chưa hiển thị. | Wire hiển thị "đang nhập" + · online dot ở SCR-17/18 ở PHASE-13. | pending |
+| 2026-05-01 17:35 | PHASE-12 | Backend `unread_count` hàm `GetUserRooms` gán cứng = 0 (TODO trong repo). | Backend tác vụ; UI đã sẵn sàng hiển thị badge khi backend trả > 0. | pending |
+| 2026-05-01 17:35 | PHASE-12 | Cần env doc cho `NEXT_PUBLIC_BACKEND_WS_URL` (cross-origin dev). | Bổ sung vào SETUP_GUIDE.md ở PHASE-18b. | pending |
+| 2026-05-01 19:50 | PHASE-13 | spec-vs-plan | SCR-19 spec goc la "Level Overview", nhung IMPLEMENTATION_PLAN.md PHASE-13 reassign thanh "Icebreaker Panel". | Theo plan: implement icebreaker drawer; level overview duoc ghep vao banner thu nho (SCR-23). |
+| 2026-05-01 19:50 | PHASE-13 | backend-gap | Backend chua co /api/v1/icebreaker_questions endpoint -> FE dung static bank src/lib/icebreaker/questions.ts (12 cau). | Khi BE bo sung endpoint, swap implementation cua pickIcebreakers thanh fetch + cache. |
+| 2026-05-01 19:50 | PHASE-13 | backend-gap | Khong co /api/v1/level-overview endpoint -> FE tu tinh LevelProgress tu level_started_at + level_eligible_at co san tren FriendRoomEntity. | Acceptable vi du data; chuyen sang server-computed neu sau nay co thay doi quy tac eligibility. |
+| 2026-05-01 21:10 | PHASE-14 | spec-vs-plan | SCR-25 plan goi y canvas-confetti -- chua add dependency moi de giu bundle nho; dung framer-motion sparkle/scale animation thay the. | Co the swap sang canvas-confetti khi UX duyet. |
+| 2026-05-01 21:10 | PHASE-14 | backend-contract | Backend LevelVoteBody co chk_* la *bool (3-state: nil/false/true). FE truyen undefined neu user khong tick -> backend luu NULL. | Mapping FE Partial<Record<key, boolean>> -> body voi optional fields. |
+| 2026-05-01 21:10 | PHASE-14 | backend-gap | WS event oom_closed payload chua tai lieu hoa cu the -> FE assume {room_id}. | Khi BE finalize, sync schema. |
+| 2026-05-01 22:30 | PHASE-15 | backend-gap | BE chua co /api/v1/voice-notes upload (MinIO + multipart) -> BFF stub tra 501. | Khi BE finalize, swap stub thanh callBackend() proxy + form-data forward. |
+| 2026-05-01 22:30 | PHASE-15 | backend-gap | BE chua co WebRTC signalling endpoint + Mediasoup SFU; call page dung mock timeout 800ms de chuyen sang in_call cho UX scaffold. | TODO ghi ngay trong call/page.tsx; PHASE-15b se nong WebRTC khi BE san sang. |
+| 2026-05-01 22:30 | PHASE-15 | spec-vs-plan | SCR-20 spec goc la "Icebreaker" (Flutter); PHASE-13 da chuyen icebreaker sang drawer. PHASE-15 dung SCR-20 cho voice note recorder theo plan. | Note discrepancy. |
+| 2026-05-01 22:30 | PHASE-15 | spec-vs-plan | SCR-22 spec goc la "Level Vote"; PHASE-14 da implement vote roi. PHASE-15 dung SCR-22 cho In-Call UI theo plan. | Note discrepancy. |
+| 2026-05-13 10:00 | PHASE-16 | backend-gap | BFF `/api/rooms/friend-rooms/[id]/partnership` (GET) và `/dissolve` (POST) là placeholder, trả mock data thay vì proxy room-svc. | Khi backend bổ sung `GET /api/v1/rooms/{id}/partnership` + `POST /api/v1/rooms/{id}/dissolve`, swap placeholder → `callBackend()` proxy với cookie forward. | pending |
+| 2026-05-13 10:00 | PHASE-16 | scope-gap | Plan PHASE-16 bao gồm SCR-30..35 nhưng thực tế chỉ làm: SCR-30 (Reveal Request — qua `level-up-reveal.tsx` đã có), SCR-31 partial (`partnership-status-dialog.tsx`). Còn thiếu SCR-32 Schedule Date, SCR-33 Commit Request, SCR-34 Partnership Confirmed page (`/partnership`), SCR-35 Partner Unavailable dialog. | Mở phase 16b hoặc gom vào PHASE-17 (Safety+Settings) — cần spec lại API contract với room-svc trước. | pending |
+| 2026-05-13 10:00 | PHASE-16 | spec | SCR-30..35 docs trong `screens/SCR-3{0,1,2,3,4,5}.md` chỉ có stub template (như các phase trước). | Backfill ở PHASE-18b cleanup sau khi room-svc partnership API stable. | pending |

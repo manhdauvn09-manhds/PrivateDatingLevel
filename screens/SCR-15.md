@@ -6,7 +6,7 @@
 | **Screen ID** | SCR-15 |
 | **Group** | Module D: Friend Management |
 | **Module** | Module D: Friend Management & Rooms |
-| **Platform** | Mobile / Web |
+| **Platform** | Web (Responsive, PWA-ready) |
 | **Auth Required** | Yes |
 | **Service** | room-svc |
 | **Nav From** | Bottom nav (Friends tab) |
@@ -50,12 +50,12 @@
 ## Component Tree
 ```
 IncomingRequestsScreen
-├── SafeArea
-├── CustomScrollView
-│   └── SliverList
-│       ├── SliverAppBar
+├── div with safe-area-inset padding
+├── main element with overflow-y-auto
+│   └── div with grid/flex layout
+│       ├── TopBar component
 │       │   └── Text ("Incoming Requests")
-│       └── SliverList
+│       └── div with grid/flex layout
 │           └── RequestCard[]
 │               ├── Container
 │               │   ├── Row
@@ -75,8 +75,8 @@ IncomingRequestsScreen
 └── EmptyStateWidget (if no requests)
 ```
 
-## Data Models (Dart)
-```dart
+## Data Models (TypeScript)
+```typescript
 class IncomingRequest {
   final String requestId;
   final String fromUserId;
@@ -132,15 +132,15 @@ class IncomingRequestsResponse {
 }
 ```
 
-## Riverpod Providers
-```dart
-final incomingRequestsProvider = FutureProvider<IncomingRequestsResponse>((ref) async {
-  final roomService = ref.watch(roomServiceProvider);
+## State Management (Zustand + TanStack Query)
+```typescript
+final incomingRequestsProvider = useQuery hook<IncomingRequestsResponse>((ref) async {
+  final roomService = queryClient.getQueryData / useStore(roomServiceProvider);
   return roomService.getIncomingRequests();
 });
 
-final handleRequestProvider = FutureProvider.family<void, Map<String, dynamic>>((ref, params) async {
-  final roomService = ref.watch(roomServiceProvider);
+final handleRequestProvider = useQuery hook.family<void, Map<String, dynamic>>((ref, params) async {
+  final roomService = queryClient.getQueryData / useStore(roomServiceProvider);
   final action = params['action']; // 'accept' or 'decline'
   final requestId = params['request_id'];
 
@@ -151,11 +151,11 @@ final handleRequestProvider = FutureProvider.family<void, Map<String, dynamic>>(
   }
 
   // Invalidate cache to refresh list
-  ref.invalidate(incomingRequestsProvider);
+  queryClient.invalidateQueries(incomingRequestsProvider);
 });
 
-final incomingRequestCountProvider = FutureProvider<int>((ref) async {
-  final requests = await ref.watch(incomingRequestsProvider.future);
+final incomingRequestCountProvider = useQuery hook<int>((ref) async {
+  final requests = await queryClient.getQueryData / useStore(incomingRequestsProvider.future);
   return requests.totalCount;
 });
 ```
@@ -267,20 +267,26 @@ WHERE id = ?;
 | Not Authenticated | 401 | "Vui lòng đăng nhập lại" | Redirect to SCR-03 |
 
 ## Navigation Guards
-```dart
+```typescript
 // No specific guards, but check if user authenticated
-GoRoute(
+Route segment (file-based)(
   path: '/friend-requests/incoming',
   builder: (context, state) => const IncomingRequestsScreen(),
 ),
 ```
 
-## Flutter Implementation Notes
-- **File**: lib/screens/friends/incoming_requests_screen.dart
-- **Widgets**: ListView, Card, ElevatedButton, OutlinedButton, CachedNetworkImage
+## Web Implementation Notes (Next.js 14)
+- **File**: src/app/friends/incoming_requests/page.tsx
+- **Widgets**: ListView, Card, ElevatedButton, OutlinedButton, Image (next/image)
 - **State**: incomingRequestsProvider, handleRequestProvider
-- **Packages**: flutter_riverpod, cached_network_image, timeago
-- **Route**: GoRouter path: '/friend-requests/incoming'
+- **Packages**: @tanstack/react-query + zustand, next/image, timeago
+- **Route**: Next.js App Router path: '/friend-requests/incoming'
 - **Animation**: Slide out animation when accepting/declining
 - **Real-time**: WebSocket listener for new incoming requests
 - **Notifications**: Firebase Cloud Messaging for push notifications
+
+---
+
+> **Lưu ý v2.0 (Web)**: File này đã được chuyển từ spec Flutter sang **Next.js 14 (Web)**.
+> Một số tham chiếu tự động (widget names, file paths, package names) có thể chỉ là gợi ý gần đúng.
+> Khi implement, tham khảo bảng mapping chi tiết và quy ước chuẩn ở **[WEB_FRONTEND_DESIGN.md](../WEB_FRONTEND_DESIGN.md)** (mục 9 — Mapping Flutter → Next.js).

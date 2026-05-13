@@ -45,9 +45,9 @@ IcebreakerScreen
 │   └── Row([ShareButton, SkipButton])
 ```
 
-## Data Models (Dart)
+## Data Models (TypeScript)
 
-```dart
+```typescript
 class Icebreaker {
   final String id;
   final String prompt;
@@ -61,10 +61,10 @@ class Icebreaker {
 }
 ```
 
-## Riverpod Providers
+## State Management (Zustand + TanStack Query)
 
-```dart
-final icebreakerProvider = FutureProvider.autoDispose<Icebreaker>((ref) async {
+```typescript
+final icebreakerProvider = useQuery hook.autoDispose<Icebreaker>((ref) async {
   final response = await http.get(
     Uri.parse('${ApiConfig.baseUrl}/api/v1/icebreakers/random'),
   );
@@ -100,10 +100,16 @@ final icebreakerProvider = FutureProvider.autoDispose<Icebreaker>((ref) async {
 2. Share gửi như system message đến partner
 3. Skip quay lại chat
 
-## Flutter Implementation Notes
+## Web Implementation Notes (Next.js 14)
 
-**File Path:** `lib/screens/chat/icebreaker_screen.dart`
+**File Path:** `src/app/chat/icebreaker/page.tsx`
 
 **Route:** `'/chat/:room_id/icebreaker'`
 
 ---
+
+---
+
+> **Lưu ý v2.0 (Web)**: File này đã được chuyển từ spec Flutter sang **Next.js 14 (Web)**.
+> Một số tham chiếu tự động (widget names, file paths, package names) có thể chỉ là gợi ý gần đúng.
+> Khi implement, tham khảo bảng mapping chi tiết và quy ước chuẩn ở **[WEB_FRONTEND_DESIGN.md](../WEB_FRONTEND_DESIGN.md)** (mục 9 — Mapping Flutter → Next.js).

@@ -7,7 +7,7 @@
 | Screen ID | SCR-36 |
 | Group | Module H: Settings |
 | Module | Module H: Settings |
-| Platform | Mobile (Flutter) |
+| Platform | Web (Next.js 14, Responsive) |
 | Auth Scheme | JWT RS256 |
 | Backend Service | profile-svc |
 | Navigate From | SCR-33 |
@@ -50,7 +50,7 @@
 └─────────────────────────────┘
 ```
 
-## Component Tree (Flutter)
+## Component Tree (React)
 
 ```
 BlockListScreen
@@ -64,13 +64,13 @@ BlockListScreen
 │   │   │       ├── Column (nickname, blocked date)
 │   │   │       └── ElevatedButton (Unblock)
 │   │   └── EmptyState (if no blocks)
-│   └── BottomNavigationBar
+│   └── BottomNav component (md:hidden)
 ```
 
-## Data Models (Dart)
+## Data Models (TypeScript)
 
-```dart
-// block_record.dart
+```typescript
+// block_record.ts
 class BlockRecord {
   final String blockId;
   final String userId;
@@ -104,14 +104,14 @@ class BlockRecord {
 }
 ```
 
-## State Management (Riverpod)
+## State Management (TanStack Query / Zustand)
 
-```dart
-// block_list_provider.dart
-final blockListProvider = StateNotifierProvider<
+```typescript
+// block_list.store.ts
+final blockListProvider = Zustand store<
     BlockListNotifier,
     AsyncValue<List<BlockRecord>>>((ref) {
-  final repository = ref.watch(userRepositoryProvider);
+  final repository = queryClient.getQueryData / useStore(userRepositoryProvider);
   return BlockListNotifier(repository);
 });
 
@@ -249,10 +249,16 @@ DELETE FROM user_blocks WHERE user_id = ? AND blocked_user_id = ?;
 - If suspended → SCR-39
 - Back → SCR-33
 
-## Implementation Notes (Flutter)
+## Web Implementation Notes (Next.js 14)
 
 - Implement unblock confirmation dialog
 - Implement "Clear All" confirmation dialog (2 buttons)
 - Show toast on successful unblock
 - Animate list item removal
 - Add haptic feedback on unblock
+
+---
+
+> **Lưu ý v2.0 (Web)**: File này đã được chuyển từ spec Flutter sang **Next.js 14 (Web)**.
+> Một số tham chiếu tự động (widget names, file paths, package names) có thể chỉ là gợi ý gần đúng.
+> Khi implement, tham khảo bảng mapping chi tiết và quy ước chuẩn ở **[WEB_FRONTEND_DESIGN.md](../WEB_FRONTEND_DESIGN.md)** (mục 9 — Mapping Flutter → Next.js).

@@ -1,0 +1,373 @@
+openapi: 3.0.3
+info:
+  title: PrivateLevelUp API
+  version: 0.3.0
+  description: |
+    Public HTTP API of the PrivateLevelUp internal dating platform.
+    Frozen at the end of **PHASE-03** so the Next.js frontend can
+    `openapi-typescript`-generate `src/web/src/types/api.d.ts` from it.
+
+    All endpoints are mounted behind the Nginx gateway at `/api/v1/*`.
+    Authentication uses RS256 JWTs delivered either as a `Bearer` header
+    (legacy / WebSocket query) or as the `pld_session` httpOnly cookie set
+    by the Next.js BFF (PHASE-06).
+
+servers:
+  - url: http://localhost:8080
+    description: Local Nginx gateway (dev)
+  - url: https://app.privatelevelup.dating
+    description: Production
+
+# ---------------------------------------------------------------------------
+# Security
+# ---------------------------------------------------------------------------
+security:
+  - bearerAuth: []
+  - cookieAuth: []
+
+# ---------------------------------------------------------------------------
+# Tags
+# ---------------------------------------------------------------------------
+tags:
+  - { name: auth,         description: Authentication & session }
+  - { name: identity,     description: HR-verified identity (sensitive) }
+  - { name: profile,      description: User profile & avatar }
+  - { name: matching,     description: Suggestions & interactions }
+  - { name: rooms,        description: Friend rooms & chat }
+  - { name: notifications, description: SSE stream }
+  - { name: admin,        description: Admin / moderation }
+
+# ===========================================================================
+# Paths
+# ===========================================================================
+paths:
+  # -------------------------------- AUTH ------------------------------------
+  /api/v1/auth/oidc/exchange:
+    post:
+      tags: [auth]
+      summary: Exchange an OIDC authorization code (PKCE) for a JWT pair
+      description: |
+        Alias of `/api/v1/auth/callback`. Used by the Next.js BFF after
+        the user returns from the SSO redirect.
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/AuthCallbackRequest" }
+      responses:
+        "200": { description: OK, content: { application/json: { schema: { $ref: "#/components/schemas/AuthCallbackResponse" } } } }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+
+  /api/v1/auth/callback:
+    post:
+      tags: [auth]
+      summary: (Legacy) Exchange OIDC code for JWT pair
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/AuthCallbackRequest" }
+      responses:
+        "200": { description: OK, content: { application/json: { schema: { $ref: "#/components/schemas/AuthCallbackResponse" } } } }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+
+  /api/v1/auth/refresh:
+    post:
+      tags: [auth]
+      summary: Rotate refresh token + issue a fresh access token
+      description: |
+        Reuse-detected: presenting a previously-rotated refresh token
+        invalidates the entire token family for the user.
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/RefreshTokenRequest" }
+      responses:
+        "200": { description: OK, content: { application/json: { schema: { $ref: "#/components/schemas/RefreshTokenResponse" } } } }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+
+  /api/v1/auth/logout:
+    post:
+      tags: [auth]
+      summary: Revoke the supplied refresh token
+      security: []
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/RefreshTokenRequest" }
+      responses:
+        "200": { description: OK }
+
+  /api/v1/auth/dev-login:
+    post:
+      tags: [auth]
+      summary: (Development only) mint a JWT pair without SSO
+      description: |
+        Returns **404** in production regardless of request body.
+        Gated by `ENABLE_DEV_LOGIN=true` AND `APP_ENV != production`.
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [email]
+              properties:
+                email:       { type: string, format: email, example: "tester@example.com" }
+                user_status: { type: string, enum: [new, verified, pending, deactivated], nullable: true }
+      responses:
+        "200": { description: OK, content: { application/json: { schema: { $ref: "#/components/schemas/AuthCallbackResponse" } } } }
+        "404": { description: Dev-login disabled }
+
+  /api/v1/auth/me:
+    get:
+      tags: [auth]
+      summary: Identity & status of the authenticated user
+      responses:
+        "200": { description: OK, content: { application/json: { schema: { $ref: "#/components/schemas/MeResponse" } } } }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+
+  # ----------------------------- NOTIFICATIONS ------------------------------
+  /api/v1/sse/notifications:
+    get:
+      tags: [notifications]
+      summary: Server-Sent Events stream of user notifications
+      description: |
+        Long-lived `text/event-stream` connection. The server emits:
+        - a `: connected` comment immediately after the headers,
+        - `event: notification` frames whose `data:` is the raw JSON
+          payload published on Redis channel `notify:{userID}`,
+        - a `: keep-alive` comment every 25 s.
+      responses:
+        "200":
+          description: SSE stream
+          content:
+            text/event-stream:
+              schema: { type: string }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+
+  # -------------------------------- ROOMS / CHAT ----------------------------
+  /api/v1/friend-requests:
+    post:
+      tags: [rooms]
+      summary: Send a friend request to another user
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [to_user_id]
+              properties:
+                to_user_id:    { type: string, format: uuid }
+                intro_message: { type: string, maxLength: 200 }
+      responses:
+        "201": { description: Created, content: { application/json: { schema: { $ref: "#/components/schemas/FriendRequest" } } } }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "429": { description: Weekly limit (15/week) exceeded }
+
+  /api/v1/friend-requests/incoming:
+    get:
+      tags: [rooms]
+      summary: List incoming friend requests
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: array
+                items: { $ref: "#/components/schemas/FriendRequest" }
+
+  /api/v1/friend-requests/sent:
+    get:
+      tags: [rooms]
+      summary: List requests the user has sent
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: array
+                items: { $ref: "#/components/schemas/FriendRequest" }
+
+  /api/v1/friend-rooms:
+    get:
+      tags: [rooms]
+      summary: List the user's friend rooms
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: array
+                items: { $ref: "#/components/schemas/FriendRoom" }
+
+  /api/v1/friend-rooms/{roomId}:
+    get:
+      tags: [rooms]
+      summary: Get room metadata
+      parameters: [{ $ref: "#/components/parameters/RoomId" }]
+      responses:
+        "200": { description: OK, content: { application/json: { schema: { $ref: "#/components/schemas/FriendRoom" } } } }
+        "404": { description: Not found }
+
+  /api/v1/friend-rooms/{roomId}/messages:
+    get:
+      tags: [rooms]
+      summary: Paginated message history
+      parameters:
+        - { $ref: "#/components/parameters/RoomId" }
+        - in: query
+          name: before
+          schema: { type: string, format: date-time }
+        - in: query
+          name: limit
+          schema: { type: integer, default: 50, maximum: 200 }
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: array
+                items: { $ref: "#/components/schemas/Message" }
+    post:
+      tags: [rooms]
+      summary: Send a message
+      parameters: [{ $ref: "#/components/parameters/RoomId" }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [type, content]
+              properties:
+                type:    { type: string, enum: [text, voice, system, icebreaker_answer] }
+                content: { type: string }
+      responses:
+        "201": { description: Created, content: { application/json: { schema: { $ref: "#/components/schemas/Message" } } } }
+
+# ===========================================================================
+# Components
+# ===========================================================================
+components:
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+    cookieAuth:
+      type: apiKey
+      in: cookie
+      name: pld_session
+
+  parameters:
+    RoomId:
+      in: path
+      name: roomId
+      required: true
+      schema: { type: string, format: uuid }
+
+  responses:
+    BadRequest:
+      description: Validation failed
+      content:
+        application/json:
+          schema: { $ref: "#/components/schemas/Error" }
+    Unauthorized:
+      description: Missing or invalid token
+      content:
+        application/json:
+          schema: { $ref: "#/components/schemas/Error" }
+
+  schemas:
+    Error:
+      type: object
+      required: [error, message]
+      properties:
+        error:   { type: string, example: "invalid_token" }
+        message: { type: string, example: "Token invalid or expired" }
+
+    AuthCallbackRequest:
+      type: object
+      required: [auth_code, code_verifier]
+      properties:
+        auth_code:     { type: string }
+        code_verifier: { type: string }
+        redirect_uri:  { type: string, format: uri, nullable: true }
+
+    AuthCallbackResponse:
+      type: object
+      required: [access_token, refresh_token, expires_at, user_id, user_status, next_screen]
+      properties:
+        access_token:  { type: string }
+        refresh_token: { type: string }
+        expires_at:    { type: string, format: date-time }
+        user_id:       { type: string, format: uuid }
+        user_status:   { type: string, enum: [new, verified, pending, deactivated] }
+        next_screen:   { type: string, example: "/profile/step1" }
+
+    RefreshTokenRequest:
+      type: object
+      required: [refresh_token]
+      properties:
+        refresh_token: { type: string }
+
+    RefreshTokenResponse:
+      type: object
+      required: [access_token, refresh_token, expires_at]
+      properties:
+        access_token:  { type: string }
+        refresh_token: { type: string }
+        expires_at:    { type: string, format: date-time }
+
+    MeResponse:
+      type: object
+      required: [user_id, status]
+      properties:
+        user_id: { type: string, format: uuid }
+        status:  { type: string, enum: [new, verified, pending, deactivated] }
+
+    FriendRequest:
+      type: object
+      properties:
+        id:            { type: string, format: uuid }
+        from_user_id:  { type: string, format: uuid }
+        to_user_id:    { type: string, format: uuid }
+        intro_message: { type: string }
+        status:        { type: string, enum: [pending, accepted, declined, cancelled, expired] }
+        created_at:    { type: string, format: date-time }
+
+    FriendRoom:
+      type: object
+      properties:
+        id:                 { type: string, format: uuid }
+        partner_user_id:    { type: string, format: uuid }
+        partner_nickname:   { type: string }
+        level:              { type: integer, minimum: 1, maximum: 5 }
+        status:             { type: string, enum: [active, closed] }
+        last_message_at:    { type: string, format: date-time, nullable: true }
+        unread_count:       { type: integer, minimum: 0 }
+        created_at:         { type: string, format: date-time }
+
+    Message:
+      type: object
+      properties:
+        id:         { type: string, format: uuid }
+        room_id:    { type: string, format: uuid }
+        sender_id:  { type: string, format: uuid }
+        type:       { type: string, enum: [text, voice, system, icebreaker_answer] }
+        content:    { type: string }
+        created_at: { type: string, format: date-time }

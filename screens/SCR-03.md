@@ -6,7 +6,7 @@
 | **Screen ID** | SCR-03 |
 | **Group** | Module A: Onboarding |
 | **Module** | Module A: Onboarding & Auth |
-| **Platform** | Mobile / Web |
+| **Platform** | Web (Responsive, PWA-ready) |
 | **Auth Required** | No |
 | **Service** | auth-svc, identity-svc |
 | **Nav From** | SCR-01, SCR-02 |
@@ -43,7 +43,7 @@
 ## Component Tree
 ```
 SignInScreen
-├── SafeArea
+├── div with safe-area-inset padding
 ├── SingleChildScrollView
 │   └── Column
 │       ├── Logo & Branding
@@ -67,8 +67,8 @@ SignInScreen
 └── LoadingOverlay (during auth flow)
 ```
 
-## Data Models (Dart)
-```dart
+## Data Models (TypeScript)
+```typescript
 class AuthCallbackRequest {
   final String authCode;
   final String codeVerifier;
@@ -117,9 +117,9 @@ class AuthCallbackResponse {
 }
 ```
 
-## Riverpod Providers
-```dart
-final signInProvider = FutureProvider<void>((ref) async {
+## State Management (Zustand + TanStack Query)
+```typescript
+final signInProvider = useQuery hook<void>((ref) async {
   // Placeholder provider for sign-in logic
 });
 
@@ -186,7 +186,7 @@ class AuthService {
 
     if (response.statusCode == 200) {
       final data = AuthCallbackResponse.fromJson(jsonDecode(response.body));
-      final secureStorage = FlutterSecureStorage();
+      final secureStorage = cookies() // Next.js next/headers;
       await secureStorage.write(key: 'access_token', value: data.accessToken);
       await secureStorage.write(key: 'refresh_token', value: data.refreshToken);
       return data;
@@ -196,12 +196,12 @@ class AuthService {
   }
 
   Future<void> _saveCodeVerifier(String verifier) async {
-    final secureStorage = FlutterSecureStorage();
+    final secureStorage = cookies() // Next.js next/headers;
     await secureStorage.write(key: 'pkce_code_verifier', value: verifier);
   }
 
   Future<String> _getCodeVerifier() async {
-    final secureStorage = FlutterSecureStorage();
+    final secureStorage = cookies() // Next.js next/headers;
     return await secureStorage.read(key: 'pkce_code_verifier') ?? '';
   }
 }
@@ -224,7 +224,7 @@ class AuthService {
 |--------|---------|---------|----------|-------------|----------------|
 | Start OIDC | Tap SSO button | initiateOIDCFlow() | - | (Browser) | Show error alert |
 | Receive Code | Browser redirect | handleAuthCallback() | POST /api/v1/auth/callback | SCR-07/11/04/06 | Retry 3x, show error |
-| Store Tokens | Auth success | Save JWT + refresh to SecureStorage | - | - | Fail loudly |
+| Store Tokens | Auth success | Save JWT + refresh to httpOnly cookie | - | - | Fail loudly |
 | Handle Error | Auth fails | Show error message | - | SCR-03 (retry) | Alert with retry option |
 
 ## API Endpoints
@@ -283,7 +283,7 @@ SELECT status, verified_at FROM dating_zone.users WHERE user_id = ? LIMIT 1;
 
 ## Business Rules
 1. OIDC/PKCE là phương thức xác thực duy nhất, không cho phép đăng nhập thủ công
-2. JWT token phải lưu trữ an toàn trong SecureStorage
+2. JWT token phải lưu trữ an toàn trong httpOnly cookie
 3. Nếu người dùng là "new", điều hướng đến SCR-07
 4. Nếu người dùng là "verified", điều hướng đến SCR-11
 5. Nếu người dùng là "pending", điều hướng đến SCR-04
@@ -299,12 +299,12 @@ SELECT status, verified_at FROM dating_zone.users WHERE user_id = ? LIMIT 1;
 | Unauthorized | 401 | "Bạn không được phép truy cập ứng dụng này" | Show error, go to SCR-03 |
 | OIDC Initiation Failed | - | "Không thể kết nối SSO. Vui lòng thử lại" | Show error, allow retry |
 | Network Timeout | - | "Mất kết nối. Thử lại?" | Retry 3 times with exponential backoff |
-| SecureStorage Fail | - | "Lỗi lưu trữ token. Vui lòng liên hệ hỗ trợ" | Show error, contact support |
+| httpOnly cookie Fail | - | "Lỗi lưu trữ token. Vui lòng liên hệ hỗ trợ" | Show error, contact support |
 
 ## Navigation Guards
-```dart
+```typescript
 // Deep link handler for OAuth callback
-GoRoute(
+Route segment (file-based)(
   path: '/auth/callback',
   builder: (context, state) {
     final code = state.uri.queryParameters['code'];
@@ -323,12 +323,18 @@ GoRoute(
 ),
 ```
 
-## Flutter Implementation Notes
-- **File**: lib/screens/auth/sign_in_screen.dart
+## Web Implementation Notes (Next.js 14)
+- **File**: src/app/auth/sign_in/page.tsx
 - **Widgets**: ElevatedButton, Column, SingleChildScrollView, LoadingOverlay
 - **State**: authServiceProvider, signInProvider
-- **Packages**: flutter_riverpod, http, url_launcher, flutter_secure_storage, crypto
-- **Route**: GoRouter path: '/sign-in', deep link: '/auth/callback'
+- **Packages**: @tanstack/react-query + zustand, http, url_launcher, next/headers cookies(), crypto
+- **Route**: Next.js App Router path: '/sign-in', deep link: '/auth/callback'
 - **Animation**: Button press → loading spinner, then fade transition
-- **PKCE**: Implement SHA256 code challenge, store code_verifier in SecureStorage
+- **PKCE**: Implement SHA256 code challenge, store code_verifier in httpOnly cookie
 - **Deep Link**: Configure on both iOS (custom scheme) and Android (app links)
+
+---
+
+> **Lưu ý v2.0 (Web)**: File này đã được chuyển từ spec Flutter sang **Next.js 14 (Web)**.
+> Một số tham chiếu tự động (widget names, file paths, package names) có thể chỉ là gợi ý gần đúng.
+> Khi implement, tham khảo bảng mapping chi tiết và quy ước chuẩn ở **[WEB_FRONTEND_DESIGN.md](../WEB_FRONTEND_DESIGN.md)** (mục 9 — Mapping Flutter → Next.js).

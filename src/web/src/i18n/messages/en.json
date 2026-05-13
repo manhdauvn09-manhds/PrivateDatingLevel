@@ -1,0 +1,75 @@
+{
+  "common": {
+    "appName": "PrivateLevelUp",
+    "loading": "Loading…",
+    "error": "Something went wrong",
+    "retry": "Retry",
+    "cancel": "Cancel",
+    "confirm": "Confirm",
+    "save": "Save",
+    "back": "Back"
+  },
+  "nav": {
+    "home": "Home",
+    "matches": "Matches",
+    "requests": "Requests",
+    "rooms": "Rooms",
+    "notifications": "Notifications",
+    "profile": "Profile",
+    "settings": "Settings",
+    "logout": "Sign out"
+  },
+  "theme": {
+    "label": "Theme",
+    "light": "Light",
+    "dark": "Dark",
+    "system": "System"
+  },
+  "auth": {
+    "signIn": "Sign in with company SSO",
+    "devLogin": "Sign in (dev)",
+    "emailRequired": "Please enter your email",
+    "error": "Sign-in failed"
+  },
+  "onboarding": {
+    "page1Title": "Find the right people",
+    "page1Description": "Connect with internally verified colleagues only.",
+    "page2Title": "Connect authentically",
+    "page2Description": "Anonymous profiles — names appear only when you both agree.",
+    "page3Title": "Level up together",
+    "page3Description": "Unlock 5 levels of room features as your relationship grows.",
+    "skip": "Skip",
+    "next": "Next",
+    "getStarted": "Get started"
+  },
+  "verification": {
+    "title": {
+      "pending": "Verification in review",
+      "verified": "You're verified",
+      "failed": "Verification failed",
+      "suspended": "Account suspended",
+      "deactivated": "Account deactivated"
+    },
+    "description": {
+      "pending": "We're cross-checking against HR records. Please wait a moment.",
+      "verified": "Taking you home…",
+      "failed": "Some details didn't match. You can resubmit.",
+      "suspended": "Please contact an admin to unlock your account.",
+      "deactivated": "Your account has been deactivated."
+    },
+    "action": {
+      "reverify": "Resubmit verification",
+      "openDeactivated": "Open details"
+    },
+    "reverify": {
+      "title": "Reverification due",
+      "description": "Last verification expired on {due}. Please update your details to continue.",
+      "cta": "Start reverification"
+    },
+    "contactSupport": "Need help? Contact admin@privatelevelup.dating"
+  },
+  "playground": {
+    "title": "Playground",
+    "subtitle": "Layout/components scratchpad — dev only"
+  }
+}

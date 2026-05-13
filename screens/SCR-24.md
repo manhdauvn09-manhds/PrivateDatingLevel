@@ -44,9 +44,9 @@ SCR-24Screen
 └── Button/Actions
 ```
 
-## Data Models (Dart)
+## Data Models (TypeScript)
 
-```dart
+```typescript
 class SCR24Data {
   final String id;
   final Map<String, dynamic> metadata;
@@ -64,10 +64,10 @@ class SCR24Data {
 }
 ```
 
-## Riverpod Providers
+## State Management (Zustand + TanStack Query)
 
-```dart
-final scr24Provider = FutureProvider.autoDispose<SCR24Data>((ref) async {
+```typescript
+final scr24Provider = useQuery hook.autoDispose<SCR24Data>((ref) async {
   final token = ref.read(authServiceProvider).getToken();
   final response = await http.get(
     Uri.parse('${ApiConfig.baseUrl}/api/v1/data'),
@@ -91,7 +91,7 @@ final scr24Provider = FutureProvider.autoDispose<SCR24Data>((ref) async {
 
 | Action | Trigger | Handler | API Call | Next Screen |
 |--------|---------|---------|----------|-------------|
-| Back | Tap back | GoRouter.pop() | - | Previous |
+| Back | Tap back | Next.js App Router.pop() | - | Previous |
 | Submit | Tap button | Send request | POST | Next |
 
 ## API Endpoints Table
@@ -118,12 +118,18 @@ final scr24Provider = FutureProvider.autoDispose<SCR24Data>((ref) async {
 |-------|---------|
 | Generic Error | "Có lỗi xảy ra. Thử lại?" |
 
-## Flutter Implementation Notes
+## Web Implementation Notes (Next.js 14)
 
-**File Path:** `lib/screens/scr_24_screen.dart`
+**File Path:** `src/app/scr_24/page.tsx`
 
-**Packages:** riverpod, http, go_router
+**Packages:** @tanstack/react-query, ky (HTTP), Next.js App Router
 
 **Route:** `'/scr_24'`
 
 ---
+
+---
+
+> **Lưu ý v2.0 (Web)**: File này đã được chuyển từ spec Flutter sang **Next.js 14 (Web)**.
+> Một số tham chiếu tự động (widget names, file paths, package names) có thể chỉ là gợi ý gần đúng.
+> Khi implement, tham khảo bảng mapping chi tiết và quy ước chuẩn ở **[WEB_FRONTEND_DESIGN.md](../WEB_FRONTEND_DESIGN.md)** (mục 9 — Mapping Flutter → Next.js).

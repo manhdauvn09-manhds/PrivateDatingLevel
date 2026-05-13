@@ -6,7 +6,7 @@
 | **Screen ID** | SCR-11 |
 | **Group** | Module C: Discovery |
 | **Module** | Module C: Discovery & Suggestions |
-| **Platform** | Mobile / Web |
+| **Platform** | Web (Responsive, PWA-ready) |
 | **Auth Required** | Yes |
 | **Service** | matching-svc, room-svc |
 | **Nav From** | SCR-01, SCR-03, SCR-04, SCR-10 |
@@ -57,10 +57,10 @@
 ## Component Tree
 ```
 HomeScreen
-├── SafeArea
-├── CustomScrollView
-│   └── SliverList
-│       ├── SliverAppBar
+├── div with safe-area-inset padding
+├── main element with overflow-y-auto
+│   └── div with grid/flex layout
+│       ├── TopBar component
 │       │   ├── Title ("Suggestions")
 │       │   ├── MenuButton (⚙️)
 │       │   └── FilterButton (🔍)
@@ -70,9 +70,9 @@ HomeScreen
 │       │       └── FriendChip[] (each: avatar + online indicator)
 │       └── SuggestionCards (vertical)
 │           └── SuggestionCard[]
-│               ├── GestureDetector
+│               ├── button / Link
 │               │   └── Container
-│               │       ├── CachedNetworkImage (avatar)
+│               │       ├── Image (next/image) (avatar)
 │               │       ├── Column
 │               │       │   ├── Text (nickname)
 │               │       │   ├── Text (compatibility %)
@@ -82,15 +82,15 @@ HomeScreen
 │               │           ├── IconButton (accept)
 │               │           └── IconButton (skip)
 │               └── onTap: navigateToProfile()
-└── BottomNavigationBar
+└── BottomNav component (md:hidden)
     ├── NavItem (Home)
     ├── NavItem (Friends)
     ├── NavItem (Notifications)
     └── NavItem (Profile)
 ```
 
-## Data Models (Dart)
-```dart
+## Data Models (TypeScript)
+```typescript
 class SuggestionCard {
   final String pseudoId;
   final String nickname;
@@ -156,15 +156,15 @@ class SuggestionsResponse {
 }
 ```
 
-## Riverpod Providers
-```dart
-final suggestionsProvider = FutureProvider<SuggestionsResponse>((ref) async {
-  final matchingService = ref.watch(matchingServiceProvider);
+## State Management (Zustand + TanStack Query)
+```typescript
+final suggestionsProvider = useQuery hook<SuggestionsResponse>((ref) async {
+  final matchingService = queryClient.getQueryData / useStore(matchingServiceProvider);
   return matchingService.getSuggestions(limit: 20);
 });
 
-final activeFriendsProvider = FutureProvider<List<ActiveFriend>>((ref) async {
-  final roomService = ref.watch(roomServiceProvider);
+final activeFriendsProvider = useQuery hook<List<ActiveFriend>>((ref) async {
+  final roomService = queryClient.getQueryData / useStore(roomServiceProvider);
   return roomService.getActiveFriends();
 });
 
@@ -174,9 +174,9 @@ final suggestionCacheProvider = Provider<SuggestionsResponse?>((ref) {
   return null;
 });
 
-final refreshSuggestionsProvider = FutureProvider<void>((ref) async {
+final refreshSuggestionsProvider = useQuery hook<void>((ref) async {
   // Manual refresh of suggestions
-  ref.invalidate(suggestionsProvider);
+  queryClient.invalidateQueries(suggestionsProvider);
 });
 ```
 
@@ -304,9 +304,9 @@ LIMIT 10;
 | Rate Limited | 429 | "Bạn xem quá nhiều. Chờ chút" | Disable refresh for 60s |
 
 ## Navigation Guards
-```dart
+```typescript
 // Check if user profile is complete
-GoRoute(
+Route segment (file-based)(
   path: '/home',
   builder: (context, state) => const HomeScreen(),
   redirect: (context, state) async {
@@ -322,12 +322,18 @@ GoRoute(
 ),
 ```
 
-## Flutter Implementation Notes
-- **File**: lib/screens/home/home_screen.dart
-- **Widgets**: SliverAppBar, GestureDetector, CachedNetworkImage, BottomNavigationBar, Card
+## Web Implementation Notes (Next.js 14)
+- **File**: src/app/home/home/page.tsx
+- **Widgets**: TopBar component, button / Link, Image (next/image), BottomNav component (md:hidden), Card
 - **State**: suggestionsProvider, activeFriendsProvider
-- **Packages**: flutter_riverpod, cached_network_image, smooth_page_indicator
-- **Route**: GoRouter path: '/home'
-- **Animation**: Card swipe using Dismissible widget, smooth transitions
-- **Caching**: Use flutter_cache_manager for images, Redis for suggestions
-- **Pull-to-Refresh**: RefreshIndicator widget wrapping CustomScrollView
+- **Packages**: @tanstack/react-query + zustand, next/image, smooth_page_indicator
+- **Route**: Next.js App Router path: '/home'
+- **Animation**: Card swipe using framer-motion drag widget, smooth transitions
+- **Caching**: Use next/image built-in cache for images, Redis for suggestions
+- **Pull-to-Refresh**: pull-to-refresh hook (mobile) / button (desktop) widget wrapping main element with overflow-y-auto
+
+---
+
+> **Lưu ý v2.0 (Web)**: File này đã được chuyển từ spec Flutter sang **Next.js 14 (Web)**.
+> Một số tham chiếu tự động (widget names, file paths, package names) có thể chỉ là gợi ý gần đúng.
+> Khi implement, tham khảo bảng mapping chi tiết và quy ước chuẩn ở **[WEB_FRONTEND_DESIGN.md](../WEB_FRONTEND_DESIGN.md)** (mục 9 — Mapping Flutter → Next.js).

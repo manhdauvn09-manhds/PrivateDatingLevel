@@ -4,6 +4,7 @@ import (
 	"fmt"
 	"os"
 	"strconv"
+	"strings"
 
 	"github.com/joho/godotenv"
 )
@@ -25,10 +26,11 @@ type Config struct {
 	JWTRefreshExpiryDays int
 
 	// OIDC / SSO
-	OIDCIssuer       string
-	OIDCClientID     string
-	OIDCClientSecret string
-	OIDCRedirectURI  string
+	OIDCIssuer        string
+	OIDCClientID      string
+	OIDCClientSecret  string
+	OIDCRedirectURI   string   // primary (back-compat)
+	OIDCRedirectURIs  []string // allowlist (PHASE-03)
 
 	// Security
 	ServerPepper string
@@ -37,6 +39,9 @@ type Config struct {
 	// App
 	AppPort string
 	AppEnv  string
+
+	// Dev login (PHASE-03 — only honoured when AppEnv != production)
+	DevLoginEnabled bool
 }
 
 // Load reads configuration from a .env file (if present) and then from the
@@ -76,6 +81,17 @@ func Load() (*Config, error) {
 	cfg.OIDCClientSecret = requireEnv("OIDC_CLIENT_SECRET")
 	cfg.OIDCRedirectURI = requireEnv("OIDC_REDIRECT_URI")
 
+	// Optional comma-separated allowlist; defaults to the single primary URI.
+	if raw := strings.TrimSpace(os.Getenv("OIDC_REDIRECT_URIS")); raw != "" {
+		for _, u := range strings.Split(raw, ",") {
+			if s := strings.TrimSpace(u); s != "" {
+				cfg.OIDCRedirectURIs = append(cfg.OIDCRedirectURIs, s)
+			}
+		}
+	} else {
+		cfg.OIDCRedirectURIs = []string{cfg.OIDCRedirectURI}
+	}
+
 	// Security
 	cfg.ServerPepper = requireEnv("SERVER_PEPPER")
 	cfg.AESKey = requireEnv("AES_KEY")
@@ -84,7 +100,24 @@ func Load() (*Config, error) {
 	cfg.AppPort = envOrDefault("APP_PORT", "8001")
 	cfg.AppEnv = envOrDefault("APP_ENV", "production")
 
+	// Dev login flag — fail-closed in production regardless of env value.
+	cfg.DevLoginEnabled = envOrDefault("ENABLE_DEV_LOGIN", "false") == "true" && cfg.AppEnv != "production"
+
 	return cfg, nil
+}
+
+// IsAllowedRedirectURI returns true when the supplied URI matches the
+// configured allowlist. Comparison is exact (no wildcard) per OIDC spec.
+func (c *Config) IsAllowedRedirectURI(uri string) bool {
+	if uri == "" {
+		return false
+	}
+	for _, a := range c.OIDCRedirectURIs {
+		if a == uri {
+			return true
+		}
+	}
+	return false
 }
 
 // requireEnv returns the value of the named environment variable. It panics

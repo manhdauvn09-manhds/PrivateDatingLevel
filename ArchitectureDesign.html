@@ -146,8 +146,8 @@ body{font-family:'Segoe UI',system-ui,-apple-system,sans-serif;background:#0a0e1
 <body>
 
 <div class="header">
-  <h1><span>&#9829;</span> Private LevelUp Dating — System Architecture Design</h1>
-  <p>Architecture Overview &bull; Technology Stack &bull; Data Flow &bull; Infrastructure &bull; Security Model</p>
+  <h1><span>&#9829;</span> Private LevelUp Dating — System Architecture Design <span style="font-size:13px;color:#7c6aef;font-weight:500">v2.0 (Web-first)</span></h1>
+  <p>Architecture Overview &bull; Technology Stack &bull; Data Flow &bull; Infrastructure &bull; Security Model &nbsp;|&nbsp; <span style="color:#7c6aef">Frontend: Next.js 14 (Web)</span> \u2014 Native mobile postponed. See <code style="background:#1a2236;padding:2px 6px;border-radius:4px">WEB_FRONTEND_DESIGN.md</code></p>
   <div class="controls">
     <button class="active" onclick="showAll()">All Layers</button>
     <button onclick="toggleLayer('client')">Client</button>
@@ -171,26 +171,26 @@ body{font-family:'Segoe UI',system-ui,-apple-system,sans-serif;background:#0a0e1
     <span class="badge">User-Facing Apps</span>
   </div>
   <div class="nodes-grid">
-    <div class="node node-client" onclick="showDetail('flutter')">
-      <div class="icon">&#128241;</div>
-      <div class="name">Flutter Mobile App</div>
-      <div class="tech">Flutter 3.x &bull; Dart</div>
-      <div class="desc">iOS + Android + Windows từ 1 codebase. Riverpod state management. Material Design 3.</div>
+    <div class="node node-client" onclick="showDetail('web-app')">
+      <div class="icon">&#127760;</div>
+      <div class="name">Web App (User)</div>
+      <div class="tech">Next.js 14 &bull; TypeScript</div>
+      <div class="desc">Ứng dụng chính cho end users — chạy trên mọi browser desktop/tablet/mobile. Responsive (mobile-first), dark mode mặc định, PWA-ready.</div>
     </div>
     <div class="node node-client" onclick="showDetail('admin-web')">
       <div class="icon">&#128187;</div>
       <div class="name">Admin Web Panel</div>
-      <div class="tech">React 18 &bull; TypeScript</div>
-      <div class="desc">Dashboard cho Ops Admin. Report queue, user moderation, analytics, level config.</div>
+      <div class="tech">Next.js 14 &bull; TypeScript</div>
+      <div class="desc">Phần admin trong cùng codebase Next.js (route group <code>/admin</code>). Report queue, user moderation, analytics, level config.</div>
     </div>
-    <div class="node node-client" onclick="showDetail('pwa')">
-      <div class="icon">&#127760;</div>
-      <div class="name">PWA (Future)</div>
-      <div class="tech">Next.js &bull; React</div>
-      <div class="desc">Progressive Web App cho trải nghiệm web. Roadmap phase 2.</div>
+    <div class="node node-client" onclick="showDetail('native-future')">
+      <div class="icon">&#128241;</div>
+      <div class="name">Native App (Future)</div>
+      <div class="tech">React Native / Flutter &bull; TBD</div>
+      <div class="desc">Native iOS/Android sẽ phát triển ở phase sau, dùng lại API contract REST/WSS đã ổn định và design tokens.</div>
     </div>
   </div>
-  <div class="sub-label">&#8594; Tất cả client giao tiếp qua HTTPS + WSS. Không lưu PII trên client. Token lưu trong SecureStorage.</div>
+  <div class="sub-label">&#8594; Tất cả client giao tiếp qua HTTPS + WSS. Không lưu PII trên client. JWT lưu trong <strong>httpOnly cookie</strong>, browser không thấy raw token.</div>
 </div>
 
 <!-- ============== LAYER 2: API GATEWAY ============== -->
@@ -380,9 +380,9 @@ body{font-family:'Segoe UI',system-ui,-apple-system,sans-serif;background:#0a0e1
     </div>
     <div class="node node-cache" onclick="showDetail('local-cache')">
       <div class="icon">&#128190;</div>
-      <div class="name">Local Cache (App)</div>
-      <div class="tech">Hive / SharedPreferences</div>
-      <div class="desc">Client-side: profile data, settings, onboarding state. Encrypted with SecureStorage.</div>
+      <div class="name">Browser Storage</div>
+      <div class="tech">httpOnly Cookie / IndexedDB / localStorage</div>
+      <div class="desc">JWT trong httpOnly cookie (server-set). UI prefs (theme, sidebar) trong localStorage. Draft messages + offline shell trong IndexedDB qua Service Worker.</div>
     </div>
   </div>
   <div class="sub-label">&#8594; Cache TTL: Sessions 24h, API responses 5min, Rate limit 1min sliding window. Redis cluster mode cho HA.</div>
@@ -448,7 +448,7 @@ body{font-family:'Segoe UI',system-ui,-apple-system,sans-serif;background:#0a0e1
       <div class="icon">&#128640;</div>
       <div class="name">CI/CD Pipeline</div>
       <div class="tech">GitHub Actions / GitLab CI</div>
-      <div class="desc">Auto build, test, deploy. Flutter build → app stores. Go build → K8s.</div>
+      <div class="desc">Auto build, test, deploy. Next.js build → Docker → K8s/CDN. Go build → K8s.</div>
     </div>
     <div class="node node-infra" onclick="showDetail('monitoring')">
       <div class="icon">&#128200;</div>
@@ -474,7 +474,7 @@ body{font-family:'Segoe UI',system-ui,-apple-system,sans-serif;background:#0a0e1
     <h3 style="color:#64b5f6;font-size:14px;margin-bottom:8px">Flow 1: User Authentication (SSO/OIDC)</h3>
     <div class="flow-diagram">
       <div class="flow-row">
-        <div class="flow-box fb-client">Flutter App<br><small>SCR-03</small></div>
+        <div class="flow-box fb-client">Web App<br><small>SCR-03</small></div>
         <div class="flow-arrow">&#8594; <small>PKCE auth_url</small></div>
         <div class="flow-box fb-gw">API Gateway<br><small>HTTPS</small></div>
         <div class="flow-arrow">&#8594; <small>redirect</small></div>
@@ -484,7 +484,7 @@ body{font-family:'Segoe UI',system-ui,-apple-system,sans-serif;background:#0a0e1
         <div class="flow-arrow">&#8594; <small>lookup</small></div>
         <div class="flow-box fb-db">identity_zone<br><small>HMAC check</small></div>
       </div>
-      <div class="flow-label">Kết quả: JWT token lưu SecureStorage. Session cached Redis 24h. HMAC fingerprint kiểm tra duplicate.</div>
+      <div class="flow-label">Kết quả: JWT token lưu trong <strong>httpOnly cookie</strong> do Next.js Route Handler set. Session cached Redis 24h. HMAC fingerprint kiểm tra duplicate.</div>
     </div>
   </div>
 
@@ -492,7 +492,7 @@ body{font-family:'Segoe UI',system-ui,-apple-system,sans-serif;background:#0a0e1
     <h3 style="color:#ffcc80;font-size:14px;margin-bottom:8px">Flow 2: Send Chat Message (Real-time)</h3>
     <div class="flow-diagram">
       <div class="flow-row">
-        <div class="flow-box fb-client">Flutter Chat<br><small>SCR-18</small></div>
+        <div class="flow-box fb-client">Web Chat<br><small>SCR-18</small></div>
         <div class="flow-arrow">&#8594; <small>WSS</small></div>
         <div class="flow-box fb-rt">WS Hub<br><small>authenticate</small></div>
         <div class="flow-arrow">&#8594; <small>filter</small></div>
@@ -507,7 +507,7 @@ body{font-family:'Segoe UI',system-ui,-apple-system,sans-serif;background:#0a0e1
         <div class="flow-arrow">&#8594; <small>deliver</small></div>
         <div class="flow-box fb-rt">WS Hub<br><small>target instance</small></div>
         <div class="flow-arrow">&#8594; <small>WSS</small></div>
-        <div class="flow-box fb-client">Partner App<br><small>decrypt + render</small></div>
+        <div class="flow-box fb-client">Partner Browser<br><small>decrypt + render</small></div>
       </div>
       <div class="flow-label">PII filter trước khi lưu. Messages mã hóa AES-GCM at rest. Redis Pub/Sub broadcast đến đúng WS server instance.</div>
     </div>
@@ -517,7 +517,7 @@ body{font-family:'Segoe UI',system-ui,-apple-system,sans-serif;background:#0a0e1
     <h3 style="color:#a5d6a7;font-size:14px;margin-bottom:8px">Flow 3: Level Up Vote Process</h3>
     <div class="flow-diagram">
       <div class="flow-row">
-        <div class="flow-box fb-client">User A Vote<br><small>SCR-22</small></div>
+        <div class="flow-box fb-client">User A Vote (Web)<br><small>SCR-22</small></div>
         <div class="flow-arrow">&#8594; <small>POST</small></div>
         <div class="flow-box fb-app">Room Service<br><small>validate</small></div>
         <div class="flow-arrow">&#8594; <small>store</small></div>
@@ -532,7 +532,7 @@ body{font-family:'Segoe UI',system-ui,-apple-system,sans-serif;background:#0a0e1
         <div class="flow-arrow">&#8594;</div>
         <div class="flow-box fb-rt">WS Hub<br><small>broadcast</small></div>
         <div class="flow-arrow">&#8594;</div>
-        <div class="flow-box fb-client">Both Users<br><small>SCR-23 &#127881;</small></div>
+        <div class="flow-box fb-client">Both Browsers<br><small>SCR-23 &#127881;</small></div>
       </div>
       <div class="flow-label">Vote atomic qua DB transaction. Kết quả xử lý server-side. Không reveal vote cá nhân. Level up → broadcast realtime.</div>
     </div>
@@ -542,20 +542,20 @@ body{font-family:'Segoe UI',system-ui,-apple-system,sans-serif;background:#0a0e1
     <h3 style="color:#ce93d8;font-size:14px;margin-bottom:8px">Flow 4: Voice Call (WebRTC + Pitch Masking)</h3>
     <div class="flow-diagram">
       <div class="flow-row">
-        <div class="flow-box fb-client">Caller<br><small>SCR-21</small></div>
+        <div class="flow-box fb-client">Caller (Web)<br><small>SCR-21</small></div>
         <div class="flow-arrow">&#8594; <small>SDP offer</small></div>
         <div class="flow-box fb-rt">Signaling Server<br><small>WebSocket</small></div>
         <div class="flow-arrow">&#8594; <small>relay</small></div>
-        <div class="flow-box fb-client">Callee<br><small>SCR-21</small></div>
+        <div class="flow-box fb-client">Callee (Web)<br><small>SCR-21</small></div>
         <div class="flow-arrow">&#8594; <small>SDP answer</small></div>
         <div class="flow-box fb-rt">Signaling Server<br><small>exchange ICE</small></div>
       </div>
       <div class="flow-row" style="margin-top:8px;margin-left:100px">
-        <div class="flow-box fb-client">Audio Stream<br><small>capture mic</small></div>
+        <div class="flow-box fb-client">getUserMedia<br><small>WebRTC capture</small></div>
         <div class="flow-arrow">&#8594; <small>RTP</small></div>
         <div class="flow-box fb-rt">Mediasoup SFU<br><small>pitch-shift</small></div>
         <div class="flow-arrow">&#8594; <small>modified audio</small></div>
-        <div class="flow-box fb-client">Partner<br><small>playback</small></div>
+        <div class="flow-box fb-client">Partner Browser<br><small>HTMLAudioElement</small></div>
       </div>
       <div class="flow-label">Audio qua Mediasoup SFU (không P2P trực tiếp) để enforce pitch masking. Pitch-shift server-side, client không thể bypass.</div>
     </div>
@@ -565,7 +565,7 @@ body{font-family:'Segoe UI',system-ui,-apple-system,sans-serif;background:#0a0e1
     <h3 style="color:#ef9a9a;font-size:14px;margin-bottom:8px">Flow 5: Admin Zero-Knowledge Model</h3>
     <div class="flow-diagram">
       <div class="flow-row">
-        <div class="flow-box fb-client">Admin Panel<br><small>React Web</small></div>
+        <div class="flow-box fb-client">Admin Panel<br><small>Next.js /admin</small></div>
         <div class="flow-arrow">&#8594; <small>API call</small></div>
         <div class="flow-box fb-app">Admin Service<br><small>authorized</small></div>
         <div class="flow-arrow">&#8594; <small>query</small></div>
@@ -581,12 +581,14 @@ body{font-family:'Segoe UI',system-ui,-apple-system,sans-serif;background:#0a0e1
 <!-- ============== EXPLANATION CARDS ============== -->
 <div class="explain">
   <div class="explain-card">
-    <h3 style="color:#42a5f5">&#128241; Tại sao chọn Flutter?</h3>
-    <p>Flutter cho phép viết <span class="highlight">1 codebase duy nhất</span> cho iOS, Android, và Windows — giảm 60% effort phát triển so với native riêng. Dart compile AOT cho performance gần native. Hot reload tăng tốc dev cycle.</p>
+    <h3 style="color:#42a5f5">&#127760; Tại sao chọn Web (Next.js 14)?</h3>
+    <p>Người dùng nội bộ doanh nghiệp đã quen browser/intranet. Web cho phép <span class="highlight">deploy bất kỳ lúc nào</span>, không cần qua app store, A/B test dễ. Dùng <span class="highlight">httpOnly cookie</span> nên token không bao giờ lộ ra JavaScript. Native iOS/Android sẽ làm sau dựa trên cùng API.</p>
     <ul>
-      <li><span class="highlight">Riverpod</span>: state management reactive, testable, không boilerplate</li>
-      <li><span class="highlight">SecureStorage</span>: Keychain (iOS), Keystore (Android), DPAPI (Windows)</li>
-      <li><span class="highlight">web_socket_channel</span>: WebSocket cross-platform</li>
+      <li><span class="highlight">Next.js App Router</span>: SSR/RSC, file-based routing, middleware auth</li>
+      <li><span class="highlight">TanStack Query + Zustand</span>: server state cache + client state nhẹ</li>
+      <li><span class="highlight">TailwindCSS + shadcn/ui</span>: design system nhất quán, a11y tốt</li>
+      <li><span class="highlight">SSE</span> cho notifications + <span class="highlight">WebSocket</span> cho chat + <span class="highlight">WebRTC</span> cho voice</li>
+      <li>Xem chi tiết: <code>WEB_FRONTEND_DESIGN.md</code></li>
     </ul>
   </div>
 
@@ -683,62 +685,76 @@ body{font-family:'Segoe UI',system-ui,-apple-system,sans-serif;background:#0a0e1
 
 <script>
 const details = {
-  'flutter': {
-    title: 'Flutter Mobile App',
-    tech: 'Flutter 3.x • Dart • Riverpod • Material Design 3',
+  'web-app': {
+    title: 'Web App (Next.js 14)',
+    tech: 'Next.js 14 • TypeScript • TailwindCSS • shadcn/ui • Zustand • TanStack Query',
     content: `
-      <div class="section"><h3>Mô tả</h3><p>Ứng dụng mobile chính cho end users. Single codebase biên dịch ra iOS (App Store), Android (Google Play), và Windows (Microsoft Store). Sử dụng Flutter 3.x với Dart language, cho phép hot reload trong quá trình phát triển và compile AOT cho production.</p></div>
+      <div class="section"><h3>Mô tả</h3><p>Frontend chính cho end users, chạy trên mọi browser. Single codebase Next.js phục vụ cả end-user app và admin panel (qua route groups). Mobile-first responsive, dark mode mặc định, PWA-ready. Native mobile sẽ phát triển sau dựa trên cùng API contract.</p></div>
       <div class="section"><h3>Technology Stack</h3>
-        <span class="tag tag-lang">Dart 3.x</span>
-        <span class="tag tag-framework">Flutter 3.x</span>
-        <span class="tag tag-framework">Riverpod 2.x</span>
-        <span class="tag tag-framework">GoRouter</span>
-        <span class="tag tag-tool">web_socket_channel</span>
-        <span class="tag tag-tool">flutter_secure_storage</span>
-        <span class="tag tag-tool">flutter_webrtc</span>
+        <span class="tag tag-lang">TypeScript 5.x</span>
+        <span class="tag tag-framework">Next.js 14 (App Router)</span>
+        <span class="tag tag-framework">React 18 + RSC</span>
+        <span class="tag tag-framework">TailwindCSS 3</span>
+        <span class="tag tag-framework">shadcn/ui</span>
+        <span class="tag tag-framework">Zustand 4</span>
+        <span class="tag tag-framework">TanStack Query 5</span>
+        <span class="tag tag-tool">react-hook-form + zod</span>
+        <span class="tag tag-tool">framer-motion</span>
+        <span class="tag tag-tool">next-intl</span>
         <span class="tag tag-protocol">OIDC/PKCE</span>
+        <span class="tag tag-protocol">WebSocket</span>
+        <span class="tag tag-protocol">SSE</span>
+        <span class="tag tag-protocol">WebRTC</span>
       </div>
       <div class="section"><h3>Responsibilities</h3><ul>
-        <li>Render 45 screens (SCR-01 → SCR-45 cho user role)</li>
-        <li>State management qua Riverpod (reactive, testable)</li>
-        <li>WebSocket connection cho real-time chat + events</li>
-        <li>WebRTC voice call qua flutter_webrtc package</li>
-        <li>Secure token storage (Keychain iOS / Keystore Android / DPAPI Windows)</li>
-        <li>Local caching qua Hive (offline-first patterns)</li>
-        <li>Push notification handling (FCM + APNS)</li>
-        <li>PII client-side pre-filter (regex check before send)</li>
+        <li>Render 45 screens (SCR-01 → SCR-45) qua file-based routing</li>
+        <li>BFF pattern — Route Handlers proxy mọi request tới backend Go, JWT trong httpOnly cookie</li>
+        <li>Server state cache qua TanStack Query (stale-while-revalidate)</li>
+        <li>Client state qua Zustand (UI, draft messages, presence)</li>
+        <li>Realtime: SSE cho notifications, WebSocket cho chat, WebRTC cho voice</li>
+        <li>Auth middleware bảo vệ route group <code>(app)</code> và <code>(admin)</code></li>
+        <li>i18n VN/EN qua next-intl</li>
+        <li>Service Worker (PWA) cho offline shell + install prompt</li>
       </ul></div>
-      <div class="section"><h3>Folder Structure</h3><p><code>lib/screens/</code> — 45 screen files<br><code>lib/providers/</code> — Riverpod providers<br><code>lib/services/</code> — API + WS services<br><code>lib/models/</code> — Data models<br><code>lib/widgets/</code> — Reusable components<br><code>lib/utils/</code> — Helpers, PII regex, encryption</p></div>
+      <div class="section"><h3>Folder Structure</h3><p><code>src/app/(public)/</code> — auth, onboarding<br><code>src/app/(app)/</code> — protected routes (45 screens)<br><code>src/app/(admin)/</code> — admin panel<br><code>src/app/api/</code> — Route Handlers (BFF)<br><code>src/components/{ui,feature,layout}/</code> — Components<br><code>src/lib/{api,stores,ws}/</code> — Services<br><code>src/middleware.ts</code> — Auth guard<br>Chi tiết: <code>WEB_FRONTEND_DESIGN.md</code></p></div>
+    `
+  },
+  'native-future': {
+    title: 'Native Mobile App (Future / Phase 11)',
+    tech: 'React Native hoặc Flutter — chưa quyết định',
+    content: `
+      <div class="section"><h3>Mô tả</h3><p>Native mobile app sẽ phát triển ở phase sau khi web đã ổn định. Tận dụng hoàn toàn API REST + WSS contract đã có, tái dùng design tokens từ Tailwind config. Quyết định stack (React Native vs Flutter) sẽ dựa trên team skill và yêu cầu performance lúc đó.</p></div>
+      <div class="section"><h3>Trạng thái</h3><p>Đang chờ. Phiên bản v1 (đã thiết kế bằng Flutter trước đây) được giữ trong tài liệu lưu trữ để tham khảo nếu chọn Flutter trở lại.</p></div>
     `
   },
   'admin-web': {
-    title: 'Admin Web Panel',
-    tech: 'React 18 • TypeScript • Vite • Recharts • shadcn/ui',
+    title: 'Admin Web Panel (cuốn trong Next.js)',
+    tech: 'Next.js 14 • TypeScript • TailwindCSS • shadcn/ui • Recharts • TanStack Query',
     content: `
-      <div class="section"><h3>Mô tả</h3><p>Web dashboard dành cho Ops Admin (HR team, moderators). Chạy trên browser, responsive design. Hiển thị report queue, user moderation tools, analytics dashboard, level configuration, và re-verify monitor.</p></div>
+      <div class="section"><h3>Mô tả</h3><p>Admin panel dùng <strong>chung codebase Next.js</strong> với end-user app, nằm trong route group <code>/admin/*</code>. Middleware kiểm tra claim <code>is_admin</code> trong JWT trước khi cho vào. Hiển thị report queue, user moderation tools, analytics dashboard, level configuration, và re-verify monitor.</p></div>
       <div class="section"><h3>Technology Stack</h3>
         <span class="tag tag-lang">TypeScript</span>
+        <span class="tag tag-framework">Next.js 14</span>
         <span class="tag tag-framework">React 18</span>
-        <span class="tag tag-framework">Vite</span>
-        <span class="tag tag-framework">React Router v6</span>
         <span class="tag tag-tool">Recharts</span>
         <span class="tag tag-tool">shadcn/ui</span>
         <span class="tag tag-tool">TanStack Query</span>
+        <span class="tag tag-tool">TanStack Table</span>
       </div>
       <div class="section"><h3>Screens</h3><ul>
-        <li>SCR-41: Report Queue — quản lý báo cáo vi phạm</li>
-        <li>SCR-42: User Moderation — suspend/unsuspend/deactivate</li>
-        <li>SCR-43: Level Config — cấu hình min_days, features per level</li>
-        <li>SCR-44: Analytics Dashboard — aggregate statistics, charts</li>
-        <li>SCR-45: Re-Verify Monitor — theo dõi HR verification cycle</li>
+        <li>SCR-41 Admin Sign-in — SSO + kiểm tra claim is_admin</li>
+        <li>SCR-42 Admin Dashboard — KPI, queue size, alerts</li>
+        <li>SCR-43 Reports Queue — quản lý báo cáo vi phạm</li>
+        <li>SCR-44 User Detail — timeline, strikes, suspend/unsuspend (không PII)</li>
+        <li>SCR-45 Audit Log — mọi hành động admin (immutable)</li>
       </ul></div>
       <div class="section"><h3>Nguyên tắc Zero-Knowledge</h3><p>Admin panel <strong>KHÔNG BAO GIỜ</strong> hiển thị: real name, email, phone, employee ID, department. Chỉ hiển thị pseudo_id và nickname. API endpoints cho admin không có route nào đến identity_zone.</p></div>
     `
   },
   'pwa': {
-    title: 'Progressive Web App (Roadmap)',
-    tech: 'Next.js 14 • React • Service Worker',
-    content: `<div class="section"><h3>Mô tả</h3><p>Phase 2 roadmap: PWA cho users muốn trải nghiệm qua browser mà không cần cài app. Share codebase logic với Admin Panel. Service Worker cho offline support + push notifications qua Web Push API.</p></div>`
+    title: 'PWA — đã gộp vào Web App chính',
+    tech: 'Next.js 14 • Service Worker • Web App Manifest',
+    content: `<div class="section"><h3>Mô tả</h3><p>PWA không còn là “phase 2 riêng” — tính năng PWA (manifest, service worker, install prompt, offline shell) được bật sẵn trong Web App Next.js ở phase 10. Xem <code>WEB_FRONTEND_DESIGN.md</code> mục 12.</p></div>`
   },
   'nginx': {
     title: 'API Gateway — Nginx / Kong',
@@ -1023,10 +1039,15 @@ const details = {
     `
   },
   'local-cache': {
-    title: 'Client Local Cache',
-    tech: 'Hive (Flutter) • SharedPreferences • SecureStorage',
+    title: 'Browser Storage',
+    tech: 'httpOnly Cookie • localStorage • IndexedDB • Service Worker Cache',
     content: `
-      <div class="section"><h3>Mô tả</h3><p>Client-side storage cho offline support và UX optimization. Sensitive data (JWT) trong SecureStorage. Non-sensitive (settings, cache) trong Hive/SharedPreferences.</p></div>
+      <div class="section"><h3>Mô tả</h3><p>Lưu trữ phía browser. JWT và refresh token ở <strong>httpOnly cookie</strong> (server-set, JS không đọc được). UI preferences (theme, locale) ở <code>localStorage</code>. Draft messages, offline message queue, asset cache ở <code>IndexedDB</code> qua Service Worker.</p></div>
+      <div class="section"><h3>Quy tắc</h3><ul>
+        <li><strong>Token</strong>: chỉ trong httpOnly cookie — không bao giờ vào localStorage</li>
+        <li><strong>PII</strong>: không lưu bất kỳ PII nào ở client</li>
+        <li><strong>Encryption at rest</strong>: không cần (browser sandbox), nhưng tránh lưu nick partner</li>
+      </ul></div>
     `
   },
   'identity-db': {
@@ -1119,11 +1140,11 @@ const details = {
     content: `
       <div class="section"><h3>Mô tả</h3><p>Automated build, test, deploy pipeline. PR → lint + test + build → staging deploy → manual approval → production deploy.</p></div>
       <div class="section"><h3>Pipeline Stages</h3><ul>
-        <li><strong>Build</strong>: Go compile, Flutter build, Docker image</li>
+        <li><strong>Build</strong>: Go compile, Next.js build (Turbopack/SWC), Docker image</li>
         <li><strong>Test</strong>: Unit tests, integration tests, security scan</li>
         <li><strong>Deploy Staging</strong>: auto-deploy to staging K8s</li>
         <li><strong>Deploy Production</strong>: manual approval → blue-green deploy</li>
-        <li><strong>Mobile Release</strong>: Flutter build → TestFlight/Play Store</li>
+        <li><strong>Web Release</strong>: deploy ngay khi merge — không cần app store, A/B qua feature flag</li>
       </ul></div>
     `
   },

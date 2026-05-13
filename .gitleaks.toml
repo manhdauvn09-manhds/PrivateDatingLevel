@@ -1,0 +1,24 @@
+# Gitleaks rules — extend defaults for repo-specific patterns
+title = "Private LevelUp gitleaks config"
+
+[extend]
+useDefault = true
+
+[[rules]]
+id = "pld-cookie-secret"
+description = "PrivateLevelUp cookie/JWT secret leak"
+regex = '''(?i)(COOKIE_SECRET|JWT_PRIVATE_KEY|OIDC_CLIENT_SECRET|MYSQL_ROOT_PASSWORD|REDIS_PASSWORD|MINIO_ROOT_PASSWORD)\s*=\s*["']?(?!change-me)[A-Za-z0-9+/=._-]{16,}'''
+tags = ["secret", "high"]
+
+[allowlist]
+description = "Allow placeholder values & docs"
+paths = [
+  '''.*\.example$''',
+  '''.*\.md$''',
+  '''.*\.html$''',
+  '''phase-reports/.*''',
+]
+regexes = [
+  '''change-me-in-prod''',
+  '''<.*>''',
+]

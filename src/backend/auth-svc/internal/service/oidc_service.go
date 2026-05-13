@@ -50,11 +50,15 @@ func NewOIDCService(cfg *config.Config) *OIDCService {
 }
 
 // ExchangeCodeForToken calls the SSO token endpoint performing a PKCE exchange.
+// The supplied redirectURI must be in the configured allowlist.
 func (s *OIDCService) ExchangeCodeForToken(ctx context.Context, authCode, codeVerifier, redirectURI string) (*OIDCTokenResponse, error) {
 	tokenEndpoint := s.cfg.OIDCIssuer + "/oauth2/token"
 
 	if redirectURI == "" {
 		redirectURI = s.cfg.OIDCRedirectURI
+	}
+	if !s.cfg.IsAllowedRedirectURI(redirectURI) {
+		return nil, fmt.Errorf("oidc: redirect_uri %q not in allowlist", redirectURI)
 	}
 
 	formData := url.Values{

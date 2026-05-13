@@ -6,7 +6,7 @@
 | **Screen ID** | SCR-01 |
 | **Group** | Module A: Onboarding |
 | **Module** | Module A: Onboarding & Auth |
-| **Platform** | Mobile / Web |
+| **Platform** | Web (Responsive, PWA-ready) |
 | **Auth Required** | No (but checks existing) |
 | **Service** | auth-svc |
 | **Nav From** | App Start |
@@ -40,16 +40,16 @@
 
 SplashScreen
 ├── Container (gradient background)
-│   ├── Logo (SVG/Image, 120x120, FadeTransition)
+│   ├── Logo (SVG/Image, 120x120, framer-motion AnimatePresence)
 │   ├── AppName (Text, bold, 24sp)
-│   ├── LoadingIndicator (CircularProgressIndicator)
+│   ├── LoadingIndicator (Spinner (lucide Loader2))
 │   └── StatusText (Text, 14sp, opacity 0.7)
 └── Timer (1.5s minimum before nav)
   
 ```
 
-## Data Models (Dart)
-```dart
+## Data Models (TypeScript)
+```typescript
 
 class SessionCheckResponse {
   final bool isAuthenticated;
@@ -81,16 +81,16 @@ class SessionCheckResponse {
   
 ```
 
-## Riverpod Providers
-```dart
+## State Management (Zustand + TanStack Query)
+```typescript
 
-final sessionCheckProvider = FutureProvider<SessionCheckResponse>((ref) async {
-  final authService = ref.watch(authServiceProvider);
+final sessionCheckProvider = useQuery hook<SessionCheckResponse>((ref) async {
+  final authService = queryClient.getQueryData / useStore(authServiceProvider);
   return authService.checkSession();
 });
 
-final splashNavigationProvider = FutureProvider<String>((ref) async {
-  final session = await ref.watch(sessionCheckProvider.future);
+final splashNavigationProvider = useQuery hook<String>((ref) async {
+  final session = await queryClient.getQueryData / useStore(sessionCheckProvider.future);
 
   // Minimum 1.5s display
   await Future.delayed(Duration(milliseconds: 1500));
@@ -111,7 +111,7 @@ final splashNavigationProvider = FutureProvider<String>((ref) async {
 
 | State | Condition | Behavior | UI Change |
 |-------|-----------|----------|-----------|
-| Initializing | App launched | Fetch auth token from SecureStorage, verify JWT | Logo fades in, loading spinner starts |
+| Initializing | App launched | Fetch auth token from httpOnly cookie, verify JWT | Logo fades in, loading spinner starts |
 | Checking Session | Token exists | POST /api/v1/auth/session, check expiry | Spinner spins, status text updates |
 | Routing | Check complete | Determine next screen based on user status | FadeOut transition to next screen |
 | TokenExpired | Token > 7 days old | Refresh token or logout | Navigate to sign-in |
@@ -121,7 +121,7 @@ final splashNavigationProvider = FutureProvider<String>((ref) async {
 
 | Action | Trigger | Handler | API Call | Next Screen | Error Handling |
 |--------|---------|---------|----------|-------------|----------------|
-| Check Auth | App launch | Validate JWT in SecureStorage | GET /api/v1/auth/session | SCR-02/03/05/11/06 | Timeout: retry 3x, then SCR-03 |
+| Check Auth | App launch | Validate JWT in httpOnly cookie | GET /api/v1/auth/session | SCR-02/03/05/11/06 | Timeout: retry 3x, then SCR-03 |
 | Timer Start | UI ready | Set 1.5s minimum display | - | - | - |
 | Route Decision | Check complete + timer | Navigate based on status | - | Dynamic | - |
   
@@ -183,7 +183,7 @@ WHERE user_id = ? LIMIT 1;
 3. Token phải được kiểm tra hạn sử dụng (expiry) trước khi định tuyến
 4. Nếu token đã hết hạn >7 ngày, yêu cầu đăng nhập lại
 5. Hạn chế thời gian timeout kiểm tra phiên là 5 giây, nếu không respond thì điều hướng đến SCR-03
-6. Mã JWT phải lưu an toàn trong SecureStorage (Keychain/Keystore)
+6. Mã JWT phải lưu an toàn trong httpOnly cookie (Keychain/Keystore)
   
 
 ## Error Handling
@@ -192,19 +192,19 @@ WHERE user_id = ? LIMIT 1;
 |-------|-----------|-------------------|--------|
 | Token Expired | 401 | "Vui lòng đăng nhập lại" | Navigate to SCR-03 |
 | Network Timeout | - | "Không thể kết nối. Thử lại?" | Retry 3 times, then SCR-03 |
-| Invalid Session | 401 | "Phiên hết hiệu lực" | Clear SecureStorage, go to SCR-03 |
+| Invalid Session | 401 | "Phiên hết hiệu lực" | Clear httpOnly cookie, go to SCR-03 |
 | Server Error | 502/503 | "Lỗi máy chủ. Vui lòng thử lại" | Retry after 2s delay |
   
 
 ## Navigation Guards
-```dart
+```typescript
 
-// Route guard in GoRouter config
-GoRoute(
+// Route guard in Next.js App Router config
+Route segment (file-based)(
   path: '/splash',
   builder: (context, state) => const SplashScreen(),
   redirect: (context, state) async {
-    final prefs = SharedPreferences.getInstance();
+    final prefs = localStorage.getInstance();
     final hasToken = await prefs.then((p) => p.getString('jwt_token') != null);
     if (hasToken && !state.fullPath?.contains('splash') ?? true) {
       return '/home';
@@ -215,13 +215,18 @@ GoRoute(
   
 ```
 
-## Flutter Implementation Notes
+## Web Implementation Notes (Next.js 14)
 
-- **File**: lib/screens/splash/splash_screen.dart
-- **Widgets**: FadeTransition, CircularProgressIndicator, GradientContainer
+- **File**: src/app/splash/splash/page.tsx
+- **Widgets**: framer-motion AnimatePresence, Spinner (lucide Loader2), GradientContainer
 - **State**: sessionCheckProvider, splashNavigationProvider
-- **Packages**: flutter_riverpod, go_router, flutter_secure_storage
-- **Route**: GoRouter path: '/splash', redirect logic
-- **Animation**: FadeTransition (duration: 300ms), then fade out on exit (duration: 400ms)
-- **SecureStorage**: Use flutter_secure_storage plugin for JWT token
-  
+- **Packages**: @tanstack/react-query + zustand, Next.js App Router, next/headers cookies()
+- **Route**: Next.js App Router path: '/splash', redirect logic
+- **Animation**: framer-motion AnimatePresence (duration: 300ms), then fade out on exit (duration: 400ms)
+- **httpOnly cookie**: Use next/headers cookies() plugin for JWT token
+
+---
+
+> **Lưu ý v2.0 (Web)**: File này đã được chuyển từ spec Flutter sang **Next.js 14 (Web)**.
+> Một số tham chiếu tự động (widget names, file paths, package names) có thể chỉ là gợi ý gần đúng.
+> Khi implement, tham khảo bảng mapping chi tiết và quy ước chuẩn ở **[WEB_FRONTEND_DESIGN.md](../WEB_FRONTEND_DESIGN.md)** (mục 9 — Mapping Flutter → Next.js).

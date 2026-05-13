@@ -52,9 +52,9 @@ VoiceCallScreen
 │   └── Button(EndCall)
 ```
 
-## Data Models (Dart)
+## Data Models (TypeScript)
 
-```dart
+```typescript
 class VoiceCallSession {
   final String callId;
   final String roomId;
@@ -76,10 +76,10 @@ class VoiceCallSession {
 }
 ```
 
-## Riverpod Providers
+## State Management (Zustand + TanStack Query)
 
-```dart
-final voiceCallProvider = StateNotifierProvider<VoiceCallNotifier, VoiceCallSession>((ref) {
+```typescript
+final voiceCallProvider = Zustand store<VoiceCallNotifier, VoiceCallSession>((ref) {
   return VoiceCallNotifier(ref);
 });
 
@@ -138,12 +138,18 @@ class VoiceCallNotifier extends StateNotifier<VoiceCallSession> {
 4. Call duration hiển thị real-time
 5. Mute toggles audio tracks (client-side only for UX, server still receives masked pitch)
 
-## Flutter Implementation Notes
+## Web Implementation Notes (Next.js 14)
 
-**File Path:** `lib/screens/chat/voice_call_screen.dart`
+**File Path:** `src/app/chat/voice_call/page.tsx`
 
-**Packages:** flutter_webrtc
+**Packages:** simple-peer (WebRTC)
 
 **Route:** `'/chat/:room_id/voice-call'`
 
 ---
+
+---
+
+> **Lưu ý v2.0 (Web)**: File này đã được chuyển từ spec Flutter sang **Next.js 14 (Web)**.
+> Một số tham chiếu tự động (widget names, file paths, package names) có thể chỉ là gợi ý gần đúng.
+> Khi implement, tham khảo bảng mapping chi tiết và quy ước chuẩn ở **[WEB_FRONTEND_DESIGN.md](../WEB_FRONTEND_DESIGN.md)** (mục 9 — Mapping Flutter → Next.js).

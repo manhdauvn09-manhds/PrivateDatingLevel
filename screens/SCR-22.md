@@ -56,9 +56,9 @@ VoteScreen
 │   └── Button(SubmitVote)
 ```
 
-## Data Models (Dart)
+## Data Models (TypeScript)
 
-```dart
+```typescript
 enum VoteValue { up, stay, end }
 
 class Vote {
@@ -89,12 +89,12 @@ class Vote {
 }
 ```
 
-## Riverpod Providers
+## State Management (Zustand + TanStack Query)
 
-```dart
+```typescript
 final voteStateProvider = StateProvider<VoteValue?>((ref) => null);
 
-final submitVoteProvider = FutureProvider.family<void, (String, VoteValue)>((ref, params) async {
+final submitVoteProvider = useQuery hook.family<void, (String, VoteValue)>((ref, params) async {
   final (roomId, voteValue) = params;
   final token = ref.read(authServiceProvider).getToken();
 
@@ -153,10 +153,16 @@ final submitVoteProvider = FutureProvider.family<void, (String, VoteValue)>((ref
 | Already voted | "Bạn đã bỏ phiếu rồi" |
 | Vote failed | "Lỗi bỏ phiếu. Thử lại?" |
 
-## Flutter Implementation Notes
+## Web Implementation Notes (Next.js 14)
 
-**File Path:** `lib/screens/level_system/vote_screen.dart`
+**File Path:** `src/app/level_system/vote/page.tsx`
 
 **Route:** `'/chat/:room_id/vote'`
 
 ---
+
+---
+
+> **Lưu ý v2.0 (Web)**: File này đã được chuyển từ spec Flutter sang **Next.js 14 (Web)**.
+> Một số tham chiếu tự động (widget names, file paths, package names) có thể chỉ là gợi ý gần đúng.
+> Khi implement, tham khảo bảng mapping chi tiết và quy ước chuẩn ở **[WEB_FRONTEND_DESIGN.md](../WEB_FRONTEND_DESIGN.md)** (mục 9 — Mapping Flutter → Next.js).

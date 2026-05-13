@@ -134,8 +134,12 @@ func buildRouter(
 	auth := v1.Group("/auth")
 	{
 		auth.POST("/callback", authHandler.Callback)
+		// Alias used by the Next.js BFF (PHASE-03).
+		auth.POST("/oidc/exchange", authHandler.Callback)
 		auth.POST("/refresh", authHandler.Refresh)
 		auth.POST("/logout", authHandler.Logout)
+		// Dev-only login (returns 404 unless ENABLE_DEV_LOGIN=true and APP_ENV != production).
+		auth.POST("/dev-login", authHandler.DevLogin)
 
 		// Protected route – requires a valid JWT.
 		protected := auth.Group("")

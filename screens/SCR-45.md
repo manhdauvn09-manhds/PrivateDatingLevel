@@ -7,7 +7,7 @@
 | Screen ID | SCR-45 |
 | Group | Module J: Admin |
 | Module | Module J: Admin |
-| Platform | Web (React) |
+| Platform | Web (Next.js 14, Responsive, PWA-ready) |
 | Auth Scheme | JWT RS256 (admin role) |
 | Backend Service | identity-svc |
 | Navigate From | Admin Dashboard |
@@ -19,8 +19,8 @@
 **Backend Service**: admin-svc (all admin endpoints)
 **Security**: JWT RS256 with admin role claim, ZERO-KNOWLEDGE enforced
 **State Management**: TanStack Query v5 (server state) + Zustand (UI state)
-**UI Framework**: React 18 + TypeScript, shadcn/ui components
-**Router**: React Router v6
+**UI Framework**: Next.js 14 + React 18 + TypeScript, shadcn/ui + TailwindCSS
+**Router**: Next.js App Router (file-based)
 **Charts**: Recharts (SCR-44 only)
 
 ## Wireframe
@@ -236,3 +236,9 @@ SELECT COUNT(*) as total FROM users WHERE status = ?;
 - Add analytics: track admin actions (heatmap)
 - Error boundary wrapper for safety
 - Implement request cancel on component unmount
+
+---
+
+> **Lưu ý v2.0 (Web)**: File này đã được chuyển từ spec Flutter sang **Next.js 14 (Web)**.
+> Một số tham chiếu tự động (widget names, file paths, package names) có thể chỉ là gợi ý gần đúng.
+> Khi implement, tham khảo bảng mapping chi tiết và quy ước chuẩn ở **[WEB_FRONTEND_DESIGN.md](../WEB_FRONTEND_DESIGN.md)** (mục 9 — Mapping Flutter → Next.js).

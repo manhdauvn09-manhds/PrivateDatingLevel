@@ -1,0 +1,9 @@
+Hãy lập plan thành nhiều phase nhỏ để thực hiện. Tôi muốn chia >=10 phase trở lên. Bạn hãy đề xuất plan công việc cho tôi với nhé.
+Plan mỗi phase cần làm đầy đủ step bên dưới, hãy cho thêm vào plan của bạn:
++ Review và đánh giá lại kết quả Phase vừa rồi -> Nếu có bug log chung vào 1 file buglist: time, phase nào, loại bug, tóm tắt bug, solution, trạng thái đã fix chưa?
++ Check xem source phase vừa rồi và phase trước (nếu có) có liên hệ và đảm bảo chạy tốt, không conflict và tối ưu chưa? -> Nếu có sửa thì log chung vào tài liệu ImproveDocument. Có thông tin: time, phase, đánh giá vấn đề, phương pháp đối ứng, trạng thái đã đối ứng chưa?
++ Thực hiện Unit test và Integration test (nếu có liên kết các module rồi). Nếu có bug(UT/IT) log chung vào 1 file buglist: time, phase nào, loại bug, tóm tắt bug, solution, trạng thái đã fix chưa?
++ Check source code đã đảm bảo tính Security chưa? -> Nếu có sửa thì log chung vào tài liệu ImproveSecurityDocument. Có thông tin: time, phase, đánh giá vấn đề, phương pháp đối ứng, trạng thái đã đối ứng chưa?
++ Check source code đã tuân thủ coding convention chuẩn của ngôn ngữ đó chưa? -> Nếu có sửa thì log chung vào tài liệu ImproveCoddingConventionDocument. Có thông tin: time, phase, đánh giá vấn đề, phương pháp đối ứng, trạng thái đã đối ứng chưa?
++ Thực hiện nén memory của bạn lại. Save output report các công việc vừa làm vào file output.md để phase sau có thể check và xem lại. Mỗi phase nên xem qua xem output phase trước là gì để đảm bảo phase này không cần phải đọc source lại nhiều lần
++ Báo cáo kết quả đã làm. Hỏi tôi xem OK chưa và có thực hiện step 2 không?

@@ -7,7 +7,7 @@
 | Screen ID | SCR-32 |
 | Group | Module H: Notifications |
 | Module | Module H: Notifications |
-| Platform | Mobile (Flutter) |
+| Platform | Web (Next.js 14, Responsive) |
 | Auth Scheme | JWT RS256 |
 | Backend Service | notification-svc |
 | Navigate From | SCR-01 (bottom nav tab) |
@@ -58,7 +58,7 @@
 └─────────────────────────────┘
 ```
 
-## Component Tree (Flutter)
+## Component Tree (React)
 
 ```
 NotificationCenterScreen
@@ -66,27 +66,27 @@ NotificationCenterScreen
 │   ├── AppBar ("Notifications")
 │   │   ├── Badge (unread count)
 │   │   └── MenuButton (sort/filter)
-│   ├── RefreshIndicator
+│   ├── pull-to-refresh hook (mobile) / button (desktop)
 │   │   └── ListView.builder
 │   │       ├── SliverStickyHeader (UNREAD)
 │   │       │   └── NotificationTile
 │   │       │       ├── Avatar (sender)
 │   │       │       ├── Column (title, body, time)
 │   │       │       ├── Indicator (unread dot)
-│   │       │       └── GestureDetector (onTap)
+│   │       │       └── button / Link (onTap)
 │   │       ├── SliverStickyHeader (READ)
 │   │       │   └── NotificationTile (dimmed)
 │   │       └── LoadMoreButton
-│   └── BottomNavigationBar
+│   └── BottomNav component (md:hidden)
 │       ├── Item (Home)
 │       ├── Item (Notifications) [ACTIVE]
 │       └── Item (Profile)
 ```
 
-## Data Models (Dart)
+## Data Models (TypeScript)
 
-```dart
-// notification.dart
+```typescript
+// notification.ts
 class Notification {
   final String id;
   final String userId;
@@ -142,21 +142,21 @@ class Notification {
 }
 ```
 
-## State Management (Riverpod)
+## State Management (TanStack Query / Zustand)
 
-```dart
-// notification_provider.dart
+```typescript
+// notification.store.ts
 final notificationRepositoryProvider = Provider((ref) => NotificationRepository());
 
-final notificationsProvider = StateNotifierProvider<
+final notificationsProvider = Zustand store<
     NotificationNotifier,
     AsyncValue<List<Notification>>>((ref) {
-  final repository = ref.watch(notificationRepositoryProvider);
+  final repository = queryClient.getQueryData / useStore(notificationRepositoryProvider);
   return NotificationNotifier(repository);
 });
 
 final unreadCountProvider = Provider<int>((ref) {
-  final notifications = ref.watch(notificationsProvider);
+  final notifications = queryClient.getQueryData / useStore(notificationsProvider);
   return notifications.whenData((list) =>
       list.where((n) => !n.isRead).length).value ?? 0;
 });
@@ -300,26 +300,32 @@ ZCARD notifications:unread:{user_id}
 
 | Error | HTTP Code | Message | Action |
 |-------|-----------|---------|--------|
-| Unauthorized | 401 | "Token expired or invalid" | Clear SecureStorage, navigate to login |
+| Unauthorized | 401 | "Token expired or invalid" | Clear httpOnly cookie, navigate to login |
 | Rate Limited | 429 | "Too many requests" | Show toast, retry after 60s |
 | Server Error | 500 | "Failed to load notifications" | Show retry button |
 | Network Error | - | "No internet connection" | Show offline mode |
 
 ## Navigation Guards
 
-- Require auth token in SecureStorage
+- Require auth token in httpOnly cookie
 - If suspended (users.status = 'suspended') → force to SCR-39
 - If no notifications → show empty state
 - Deep link handlers: friend_request→SCR-15, message→SCR-18, etc.
 
-## Implementation Notes (Flutter)
+## Web Implementation Notes (Next.js 14)
 
-- Use Riverpod FutureProvider for async loading
+- Use TanStack Query / Zustand useQuery hook for async loading
 - Implement cursor-based pagination with ListView.builder
 - Use BlocListener to react to mark-read completion
 - Badge count provider: subscribe to unreadCountProvider on bottom nav
 - Add haptic feedback on tap (vibrate)
-- Cache notifications in device localStorage (shared_preferences)
+- Cache notifications in device localStorage (localStorage)
 - Implement connection lost indicator using Connectivity plugin
 - Real-time updates: listen to notification-svc WebSocket channel
 - Swipe to dismiss: mark as read on swipe left
+
+---
+
+> **Lưu ý v2.0 (Web)**: File này đã được chuyển từ spec Flutter sang **Next.js 14 (Web)**.
+> Một số tham chiếu tự động (widget names, file paths, package names) có thể chỉ là gợi ý gần đúng.
+> Khi implement, tham khảo bảng mapping chi tiết và quy ước chuẩn ở **[WEB_FRONTEND_DESIGN.md](../WEB_FRONTEND_DESIGN.md)** (mục 9 — Mapping Flutter → Next.js).

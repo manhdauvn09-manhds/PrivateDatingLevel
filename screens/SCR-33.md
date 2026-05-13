@@ -7,7 +7,7 @@
 | Screen ID | SCR-33 |
 | Group | Module H: Settings |
 | Module | Module H: Settings |
-| Platform | Mobile (Flutter) |
+| Platform | Web (Next.js 14, Responsive) |
 | Auth Scheme | JWT RS256 |
 | Backend Service | profile-svc |
 | Navigate From | SCR-01 (bottom nav tab) |
@@ -18,9 +18,9 @@
 **API Gateway**: Kong (port 8000)
 **Backend Service**: profile-svc (user settings), auth-svc (logout)
 **Cache Layer**: Redis 7.x for user settings cache
-**Security**: JWT RS256, SecureStorage for token persistence
+**Security**: JWT RS256, httpOnly cookie for token persistence
 **Database**: dating_zone schema — users, notification_settings tables
-**Local Storage**: FlutterSecureStorage for device credentials
+**Local Storage**: httpOnly cookie for device credentials
 
 ## Wireframe
 
@@ -50,7 +50,7 @@
 └─────────────────────────────┘
 ```
 
-## Component Tree (Flutter)
+## Component Tree (React)
 
 ```
 SettingsScreen
@@ -75,13 +75,13 @@ SettingsScreen
 │   │       │   ├── SettingTile (Logout, red)
 │   │       │   └── SettingTile (Delete Account, red)
 │   │       └── VersionText
-│   └── BottomNavigationBar
+│   └── BottomNav component (md:hidden)
 ```
 
-## Data Models (Dart)
+## Data Models (TypeScript)
 
-```dart
-// user_settings.dart
+```typescript
+// user_settings.ts
 class UserSettings {
   final String userId;
   final bool profileVisible;
@@ -121,14 +121,14 @@ class UserSettings {
 }
 ```
 
-## State Management (Riverpod)
+## State Management (TanStack Query / Zustand)
 
-```dart
-// settings_provider.dart
-final userSettingsProvider = StateNotifierProvider<
+```typescript
+// settings.store.ts
+final userSettingsProvider = Zustand store<
     UserSettingsNotifier,
     AsyncValue<UserSettings>>((ref) {
-  final repository = ref.watch(userRepositoryProvider);
+  final repository = queryClient.getQueryData / useStore(userRepositoryProvider);
   return UserSettingsNotifier(repository);
 });
 
@@ -151,8 +151,8 @@ class UserSettingsNotifier extends StateNotifier<AsyncValue<UserSettings>> {
   Future<void> logout() async {
     try {
       await _repository.logout();
-      // Clear SecureStorage
-      final storage = FlutterSecureStorage();
+      // Clear httpOnly cookie
+      final storage = cookies() // Next.js next/headers;
       await storage.deleteAll();
     } catch (e) {
       rethrow;
@@ -238,7 +238,7 @@ DELETE FROM users WHERE id = ? AND status = 'deactivating' AND deleted_at < NOW(
 ## Business Rules (Vietnamese)
 
 - Cài đặt được lưu cache trên Redis 1 giờ
-- Logout: xóa token từ SecureStorage, đóng tất cả phiên
+- Logout: xóa token từ httpOnly cookie, đóng tất cả phiên
 - Xóa tài khoản: yêu cầu xác nhận 2 lần, có thời gian chờ 30 ngày (soft delete)
 - Không thể hủy xóa sau khi đã xác nhận lần thứ 2
 - Khi xóa: tất cả message, friend request bị xóa; avatar/photo được giữ trong backup
@@ -259,11 +259,17 @@ DELETE FROM users WHERE id = ? AND status = 'deactivating' AND deleted_at < NOW(
 - If account marked for deletion → SCR-39 (suspended)
 - After logout → clear all provider state → SCR-03
 
-## Implementation Notes (Flutter)
+## Web Implementation Notes (Next.js 14)
 
-- Use SettingsProvider (Riverpod) for user settings state
+- Use SettingsProvider (TanStack Query / Zustand) for user settings state
 - Implement logout confirmation dialog (2-button)
 - Implement delete confirmation dialog (text field: "CONFIRM_DELETE" entry)
-- Use FlutterSecureStorage for token storage (not SharedPreferences)
+- Use httpOnly cookie for token storage (not localStorage)
 - Add analytics tracking for settings changes
 - Graceful offline handling with connectivity_plus
+
+---
+
+> **Lưu ý v2.0 (Web)**: File này đã được chuyển từ spec Flutter sang **Next.js 14 (Web)**.
+> Một số tham chiếu tự động (widget names, file paths, package names) có thể chỉ là gợi ý gần đúng.
+> Khi implement, tham khảo bảng mapping chi tiết và quy ước chuẩn ở **[WEB_FRONTEND_DESIGN.md](../WEB_FRONTEND_DESIGN.md)** (mục 9 — Mapping Flutter → Next.js).

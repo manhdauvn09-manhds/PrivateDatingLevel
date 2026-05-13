@@ -1,0 +1,16 @@
+#!/bin/sh
+# Run web tests before commit; works from repo root or src/web/.
+# On Windows, pnpm is typically installed in %APPDATA%\npm; extend PATH
+# (converting to POSIX path via cygpath so MSYS shell can resolve it).
+if [ -n "$APPDATA" ]; then
+  if command -v cygpath >/dev/null 2>&1; then
+    NPM_BIN=$(cygpath -u "$APPDATA")/npm
+  else
+    NPM_BIN="$APPDATA/npm"
+  fi
+  if [ -d "$NPM_BIN" ]; then
+    PATH="$NPM_BIN:$PATH"
+  fi
+fi
+cd "$(dirname "$0")/.." || exit 1
+exec pnpm test

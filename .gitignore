@@ -7,6 +7,11 @@ secrets/
 *.key
 *.p12
 *.pfx
+# Admin obscured path — must never be committed (rotate-able secret)
+src/web/ADMIN_SECRET_PATH.txt
+
+# ─── Local IDE / Tooling ──────────────────────────────────────────────────────
+.claude/settings.local.json
 
 # ─── Go ───────────────────────────────────────────────────────────────────────
 # Binaries

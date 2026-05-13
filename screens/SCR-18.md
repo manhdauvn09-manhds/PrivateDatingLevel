@@ -17,7 +17,7 @@
 
 **Real-time WebSocket Flow:**
 ```
-Client (Flutter) → WebSocket → chat-svc (Gorilla WS)
+Browser (Web App) → WebSocket → chat-svc (Gorilla WS)
                     ↓
                  Redis Pub/Sub (room:{room_id})
                     ↓
@@ -96,9 +96,9 @@ ChatScreen
     └── Row([MutualReveal, DateSchedule, Commit])
 ```
 
-## Data Models (Dart)
+## Data Models (TypeScript)
 
-```dart
+```typescript
 class Message {
   final String messageId;
   final String roomId;
@@ -207,14 +207,14 @@ class ChatRoomState {
 }
 ```
 
-## Riverpod Providers
+## State Management (Zustand + TanStack Query)
 
-```dart
+```typescript
 final wsConnectionProvider = StateProvider.family<WebSocketChannel?, String>((ref, roomId) {
   return null;
 });
 
-final chatMessagesProvider = StateNotifierProvider.autoDispose.family<
+final chatMessagesProvider = Zustand store.autoDispose.family<
   ChatMessagesNotifier,
   List<Message>,
   String
@@ -371,7 +371,7 @@ class ChatMessagesNotifier extends StateNotifier<List<Message>> {
 
 final partnerTypingProvider = StateProvider.autoDispose<bool>((ref) => false);
 
-final voteEligibilityProvider = FutureProvider.autoDispose.family<VoteEligibility, String>((ref, roomId) async {
+final voteEligibilityProvider = useQuery hook.autoDispose.family<VoteEligibility, String>((ref, roomId) async {
   final token = ref.read(authServiceProvider).getToken();
   final response = await http.get(
     Uri.parse('${ApiConfig.baseUrl}/api/v1/rooms/$roomId/vote-eligibility'),
@@ -405,10 +405,10 @@ final chatScreenStateProvider = StateProvider<String>((ref) => 'active'); // 'ac
 | Send Message | Tap send | chatMessagesNotifier.sendMessage() | WS: send_message | - | Retry queue |
 | Typing | Input change | sendTypingNotification(true/false) | WS: typing | - | Debounce |
 | Mark Read | Message visible | markAsRead() | WS: message_seen | - | - |
-| Back | Back button | GoRouter.pop() | - | SCR-17 | - |
-| Open Info | Tap icon | GoRouter.push | - | SCR-19 | - |
-| Voice Call | Phone icon (L3+) | GoRouter.push | - | SCR-21 | Check L3 |
-| Open Vote | Tap vote btn | GoRouter.push | - | SCR-22 | Check eligible |
+| Back | Back button | Next.js App Router.pop() | - | SCR-17 | - |
+| Open Info | Tap icon | Next.js App Router.push | - | SCR-19 | - |
+| Voice Call | Phone icon (L3+) | Next.js App Router.push | - | SCR-21 | Check L3 |
+| Open Vote | Tap vote btn | Next.js App Router.push | - | SCR-22 | Check eligible |
 | Report User | Menu > Report | POST | /api/v1/reports | Dialog | - |
 | Block User | Menu > Block | POST | /api/v1/blocks | SCR-17 | - |
 
@@ -626,8 +626,8 @@ ORDER BY created_at DESC;
 
 ## Navigation Guards
 
-```dart
-final chatScreenGuard = GoRouterProvider(
+```typescript
+final chatScreenGuard = Next.js App RouterProvider(
   redirects: [
     (context, state) {
       final roomId = state.pathParameters['room_id'];
@@ -646,9 +646,9 @@ final chatScreenGuard = GoRouterProvider(
 );
 ```
 
-## Flutter Implementation Notes
+## Web Implementation Notes (Next.js 14)
 
-**File Path:** `lib/screens/chat/chat_room_screen.dart`
+**File Path:** `src/app/chat/chat_room/page.tsx`
 
 **Widgets:**
 - ChatRoomScreen (StatelessWidget)
@@ -658,15 +658,15 @@ final chatScreenGuard = GoRouterProvider(
 - ChatInputBar (StatefulWidget)
 - VoteBanner (StatelessWidget)
 
-**State Management:** Riverpod (StateNotifierProvider for messages, WebSocket)
+**State Management:** TanStack Query / Zustand (Zustand store for messages, WebSocket)
 
 **Packages:**
 - `web_socket_channel`: WebSocket communication
-- `riverpod`: State management
+- `zustand` + `@tanstack/react-query`: State management
 - `http`: HTTP requests
-- `flutter_riverpod`: Riverpod integration
+- `@tanstack/react-query + zustand`: TanStack Query / Zustand integration
 - `pointycastle`: AES-256-GCM encryption
-- `flutter_animations`: Confetti, typing animation
+- `framer-motion`: Confetti, typing animation
 - `visibility_detector`: Detect message visibility for mark-as-read
 
 **Route:** `'/chat/:room_id'`
@@ -677,3 +677,9 @@ final chatScreenGuard = GoRouterProvider(
 - Vote button pulsing (when eligible)
 
 ---
+
+---
+
+> **Lưu ý v2.0 (Web)**: File này đã được chuyển từ spec Flutter sang **Next.js 14 (Web)**.
+> Một số tham chiếu tự động (widget names, file paths, package names) có thể chỉ là gợi ý gần đúng.
+> Khi implement, tham khảo bảng mapping chi tiết và quy ước chuẩn ở **[WEB_FRONTEND_DESIGN.md](../WEB_FRONTEND_DESIGN.md)** (mục 9 — Mapping Flutter → Next.js).

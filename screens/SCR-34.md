@@ -7,7 +7,7 @@
 | Screen ID | SCR-34 |
 | Group | Module H: Settings |
 | Module | Module H: Settings |
-| Platform | Mobile (Flutter) |
+| Platform | Web (Next.js 14, Responsive) |
 | Auth Scheme | JWT RS256 |
 | Backend Service | profile-svc |
 | Navigate From | SCR-33 |
@@ -51,7 +51,7 @@
 └─────────────────────────────┘
 ```
 
-## Component Tree (Flutter)
+## Component Tree (React)
 
 ```
 SettingsPrivacyScreen
@@ -66,13 +66,13 @@ SettingsPrivacyScreen
 │   │       ├── SwitchListTile (DM Requests)
 │   │       ├── Divider
 │   │       └── ElevatedButton (Save)
-│   └── BottomNavigationBar
+│   └── BottomNav component (md:hidden)
 ```
 
-## Data Models (Dart)
+## Data Models (TypeScript)
 
-```dart
-// privacy_settings.dart
+```typescript
+// privacy_settings.ts
 class PrivacySettings {
   final String userId;
   final bool profileVisible;
@@ -104,14 +104,14 @@ class PrivacySettings {
 }
 ```
 
-## State Management (Riverpod)
+## State Management (TanStack Query / Zustand)
 
-```dart
-// privacy_settings_provider.dart
-final privacySettingsProvider = StateNotifierProvider<
+```typescript
+// privacy_settings.store.ts
+final privacySettingsProvider = Zustand store<
     PrivacySettingsNotifier,
     AsyncValue<PrivacySettings>>((ref) {
-  final repository = ref.watch(userRepositoryProvider);
+  final repository = queryClient.getQueryData / useStore(userRepositoryProvider);
   return PrivacySettingsNotifier(repository);
 });
 
@@ -221,10 +221,16 @@ SELECT profile_visible FROM users WHERE id = ? AND status = 'active';
 - If suspended → SCR-39
 - Back button → SCR-33
 
-## Implementation Notes (Flutter)
+## Web Implementation Notes (Next.js 14)
 
 - Use StateNotifier for local state of toggles before save
 - Implement "Save Changes" button (not auto-save) to batch requests
 - Show confirmation toast on successful save
 - Add analytics for privacy setting changes
-- Implement offline caching with SharedPreferences backup
+- Implement offline caching with localStorage backup
+
+---
+
+> **Lưu ý v2.0 (Web)**: File này đã được chuyển từ spec Flutter sang **Next.js 14 (Web)**.
+> Một số tham chiếu tự động (widget names, file paths, package names) có thể chỉ là gợi ý gần đúng.
+> Khi implement, tham khảo bảng mapping chi tiết và quy ước chuẩn ở **[WEB_FRONTEND_DESIGN.md](../WEB_FRONTEND_DESIGN.md)** (mục 9 — Mapping Flutter → Next.js).

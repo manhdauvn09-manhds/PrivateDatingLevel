@@ -1,0 +1,83 @@
+// Pure decision helper used by the Edge middleware. Kept side-effect free so it
+// can be unit tested without spinning up a Next.js runtime.
+
+export type UserStatus = "new" | "verified" | "pending" | "deactivated";
+
+export interface RedirectInput {
+  pathname: string;
+  hasSession: boolean;
+  status: UserStatus | null;
+}
+
+/** Public routes that never require an authenticated session. */
+export const PUBLIC_PATHS = new Set<string>([
+  "/", // splash
+  "/sign-in",
+  "/onboarding",
+]);
+
+/** Path prefixes (BFF + Next internals + static) that the middleware ignores. */
+export const PUBLIC_PREFIXES = ["/api/auth", "/_next", "/favicon", "/fonts", "/images"];
+
+/** Routes a user is allowed to reach while their account is in a special state. */
+const STATE_ROUTES = {
+  pending: "/verification",
+  deactivated: "/account/deactivated",
+} as const;
+
+/**
+ * State pages that an authenticated user can navigate to regardless of their
+ * status (so e.g. a verified user can still review their verification screen
+ * or trigger a manual reverify).
+ */
+const STATE_NEUTRAL_PATHS = new Set<string>([
+  "/verification",
+  "/verification/reverify",
+  "/account/deactivated",
+]);
+
+export function isPublicPrefix(pathname: string): boolean {
+  return PUBLIC_PREFIXES.some((p) => pathname.startsWith(p));
+}
+
+/**
+ * Returns the absolute path to redirect to, or `null` when the request is fine.
+ * The caller (`middleware.ts`) is responsible for converting that to a `NextResponse`.
+ */
+export function decideRedirect(input: RedirectInput): string | null {
+  const { pathname, hasSession, status } = input;
+
+  if (isPublicPrefix(pathname)) return null;
+
+  // Unauthenticated user → only the splash/sign-in/onboarding pages are reachable.
+  if (!hasSession) {
+    return PUBLIC_PATHS.has(pathname) ? null : "/sign-in";
+  }
+
+  // Authenticated but in a special state → force them to the matching screen.
+  if (status === "deactivated" && pathname !== STATE_ROUTES.deactivated) {
+    return STATE_ROUTES.deactivated;
+  }
+  if (status === "pending" && !STATE_NEUTRAL_PATHS.has(pathname)) {
+    return STATE_ROUTES.pending;
+  }
+
+  // Already-signed-in users hitting public auth routes go to /home.
+  if (status === "verified" && (pathname === "/sign-in" || pathname === "/onboarding" || pathname === "/")) {
+    return "/home";
+  }
+  if (status === "new" && (pathname === "/sign-in" || pathname === "/")) {
+    return "/profile/setup/1";
+  }
+  // PHASE-08: incomplete profile — keep `new` users locked into the wizard.
+  if (
+    status === "new" &&
+    !pathname.startsWith("/profile/setup") &&
+    !STATE_NEUTRAL_PATHS.has(pathname) &&
+    !PUBLIC_PATHS.has(pathname)
+  ) {
+    return "/profile/setup/1";
+  }
+
+  return null;
+}

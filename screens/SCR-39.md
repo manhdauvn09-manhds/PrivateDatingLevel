@@ -7,7 +7,7 @@
 | Screen ID | SCR-39 |
 | Group | Module I: Safety |
 | Module | Module I: Safety |
-| Platform | Mobile (Flutter) |
+| Platform | Web (Next.js 14, Responsive) |
 | Auth Scheme | JWT RS256 (limited) |
 | Backend Service | profile-svc |
 | Navigate From | Any (system forced) |
@@ -51,11 +51,11 @@
 └─────────────────────────────┘
 ```
 
-## Component Tree (Flutter)
+## Component Tree (React)
 
 ```
 SuspendedScreen
-├── Scaffold (no BottomNavigationBar)
+├── Scaffold (no BottomNav component (md:hidden))
 │   ├── AppBar (disabled back button)
 │   ├── Center
 │   │   └── Column
@@ -70,10 +70,10 @@ SuspendedScreen
 │   │       └── TextButton (Logout)
 ```
 
-## Data Models (Dart)
+## Data Models (TypeScript)
 
-```dart
-// suspension_info.dart
+```typescript
+// suspension_info.ts
 class SuspensionInfo {
   final String userId;
   final String status; // "suspended"
@@ -108,18 +108,18 @@ class SuspensionInfo {
 }
 ```
 
-## State Management (Riverpod)
+## State Management (TanStack Query / Zustand)
 
-```dart
-// suspension_provider.dart
-final suspensionInfoProvider = FutureProvider<SuspensionInfo>((ref) async {
-  final repository = ref.watch(userRepositoryProvider);
+```typescript
+// suspension.store.ts
+final suspensionInfoProvider = useQuery hook<SuspensionInfo>((ref) async {
+  final repository = queryClient.getQueryData / useStore(userRepositoryProvider);
   return repository.getSuspensionInfo();
 });
 
-final countdownProvider = StreamProvider<Duration>((ref) {
+final countdownProvider = useEffect + WebSocket/SSE hook<Duration>((ref) {
   return Stream.periodic(const Duration(seconds: 1)).asyncMap((_) async {
-    final suspension = await ref.watch(suspensionInfoProvider.future);
+    final suspension = await queryClient.getQueryData / useStore(suspensionInfoProvider.future);
     return suspension.timeRemaining;
   });
 });
@@ -209,7 +209,7 @@ WHERE status = 'suspended' AND suspended_until < NOW();
 - No access to bottom nav
 - Only buttons: Appeal, Logout
 
-## Implementation Notes (Flutter)
+## Web Implementation Notes (Next.js 14)
 
 - Check suspension status on app launch (before showing main nav)
 - Implement countdown timer (Stream-based, updates each second)
@@ -218,3 +218,9 @@ WHERE status = 'suspended' AND suspended_until < NOW();
 - Implement auto-redirect when countdown expires
 - Use WidgetsBindingObserver to refresh status on resume
 - Add notification for suspension details (one-time)
+
+---
+
+> **Lưu ý v2.0 (Web)**: File này đã được chuyển từ spec Flutter sang **Next.js 14 (Web)**.
+> Một số tham chiếu tự động (widget names, file paths, package names) có thể chỉ là gợi ý gần đúng.
+> Khi implement, tham khảo bảng mapping chi tiết và quy ước chuẩn ở **[WEB_FRONTEND_DESIGN.md](../WEB_FRONTEND_DESIGN.md)** (mục 9 — Mapping Flutter → Next.js).

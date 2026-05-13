@@ -6,7 +6,7 @@
 | **Screen ID** | SCR-02 |
 | **Group** | Module A: Onboarding |
 | **Module** | Module A: Onboarding & Auth |
-| **Platform** | Mobile / Web |
+| **Platform** | Web (Responsive, PWA-ready) |
 | **Auth Required** | No |
 | **Service** | profile-svc |
 | **Nav From** | SCR-01 |
@@ -59,8 +59,8 @@ OnboardingScreen
   
 ```
 
-## Data Models (Dart)
-```dart
+## Data Models (TypeScript)
+```typescript
 
 class OnboardingPage {
   final int pageIndex;
@@ -90,10 +90,10 @@ class OnboardingState {
   
 ```
 
-## Riverpod Providers
-```dart
+## State Management (Zustand + TanStack Query)
+```typescript
 
-final onboardingStateProvider = StateNotifierProvider<OnboardingNotifier, OnboardingState>(
+final onboardingStateProvider = Zustand store<OnboardingNotifier, OnboardingState>(
   (ref) => OnboardingNotifier(ref),
 );
 
@@ -108,7 +108,7 @@ class OnboardingNotifier extends StateNotifier<OnboardingState> {
   }
 
   Future<void> completeOnboarding() async {
-    final prefs = await SharedPreferences.getInstance();
+    final prefs = await localStorage.getInstance();
     await prefs.setBool('onboarding_completed', true);
     state = state.copyWith(onboardingCompleted: true);
   }
@@ -150,7 +150,7 @@ class OnboardingNotifier extends StateNotifier<OnboardingState> {
 ```json
 
 // No API calls for onboarding
-// All data stored locally in SharedPreferences
+// All data stored locally in localStorage
 // Key: 'onboarding_completed' = true (boolean)
   
 ```
@@ -166,7 +166,7 @@ class OnboardingNotifier extends StateNotifier<OnboardingState> {
 ```sql
 
 -- No database queries for onboarding walkthrough
--- SharedPreferences used instead: onboarding_completed (boolean)
+-- localStorage used instead: onboarding_completed (boolean)
   
 ```
 
@@ -176,7 +176,7 @@ class OnboardingNotifier extends StateNotifier<OnboardingState> {
 2. Chỉ hiển thị nút "Skip" trên các trang 0-2, không hiển thị trên trang cuối cùng
 3. Nút "Get Started" chỉ xuất hiện trên trang cuối cùng
 4. Không được gọi bất kỳ API nào trong màn hình walkthrough
-5. Cất flag 'onboarding_completed' vào SharedPreferences ngay sau khi hoàn thành
+5. Cất flag 'onboarding_completed' vào localStorage ngay sau khi hoàn thành
 6. Không bao giờ hiển thị PII trong nội dung onboarding
 7. Hỗ trợ i18n (đa ngôn ngữ) cho tất cả tiêu đề và mô tả
   
@@ -189,14 +189,14 @@ class OnboardingNotifier extends StateNotifier<OnboardingState> {
   
 
 ## Navigation Guards
-```dart
+```typescript
 
 // Check if onboarding already completed
-GoRoute(
+Route segment (file-based)(
   path: '/onboarding',
   builder: (context, state) => const OnboardingScreen(),
   redirect: (context, state) async {
-    final prefs = await SharedPreferences.getInstance();
+    final prefs = await localStorage.getInstance();
     final completed = prefs.getBool('onboarding_completed') ?? false;
     if (completed) return '/sign-in';
     return null;
@@ -205,13 +205,18 @@ GoRoute(
   
 ```
 
-## Flutter Implementation Notes
+## Web Implementation Notes (Next.js 14)
 
-- **File**: lib/screens/onboarding/onboarding_screen.dart
-- **Widgets**: PageView, DotsIndicator, GestureDetector, ElevatedButton, Image
+- **File**: src/app/onboarding/onboarding/page.tsx
+- **Widgets**: PageView, DotsIndicator, button / Link, ElevatedButton, Image
 - **State**: onboardingStateProvider
-- **Packages**: flutter_riverpod, shared_preferences, flutter_localizations
-- **Route**: GoRouter path: '/onboarding'
+- **Packages**: @tanstack/react-query + zustand, localStorage, next-intl
+- **Route**: Next.js App Router path: '/onboarding'
 - **Animation**: PageView smooth scroll, dot fade animation
-- **i18n**: Use flutter_localizations with intl package
-  
+- **i18n**: Use next-intl with intl package
+
+---
+
+> **Lưu ý v2.0 (Web)**: File này đã được chuyển từ spec Flutter sang **Next.js 14 (Web)**.
+> Một số tham chiếu tự động (widget names, file paths, package names) có thể chỉ là gợi ý gần đúng.
+> Khi implement, tham khảo bảng mapping chi tiết và quy ước chuẩn ở **[WEB_FRONTEND_DESIGN.md](../WEB_FRONTEND_DESIGN.md)** (mục 9 — Mapping Flutter → Next.js).

@@ -12,7 +12,8 @@ CYAN   := \033[36m
 RESET  := \033[0m
 
 .PHONY: help build up down dev logs migrate seed test clean \
-        gen-jwt-keys flutter-build flutter-run \
+        gen-jwt-keys web-dev web-build web-lint web-test web-typecheck \
+        web-format web-e2e web-docker \
         ps shell-auth shell-identity shell-profile \
         shell-matching shell-room shell-admin
 
@@ -35,9 +36,15 @@ help:
 	@printf "  $(CYAN)test$(RESET)             Run all Go unit + integration tests\n\n"
 	@printf "Security:\n"
 	@printf "  $(CYAN)gen-jwt-keys$(RESET)     Generate RSA-4096 key pair for JWT signing\n\n"
-	@printf "Flutter:\n"
-	@printf "  $(CYAN)flutter-build$(RESET)    Build Flutter mobile app (release APK + iOS)\n"
-	@printf "  $(CYAN)flutter-run$(RESET)      Run Flutter app in debug mode\n\n"
+	@printf "Web (Next.js):\n"
+	@printf "  $(CYAN)web-dev$(RESET)          Run Next.js dev server (pnpm dev)\n"
+	@printf "  $(CYAN)web-build$(RESET)        Build production bundle (pnpm build)\n"
+	@printf "  $(CYAN)web-lint$(RESET)         ESLint check (pnpm lint)\n"
+	@printf "  $(CYAN)web-typecheck$(RESET)    TypeScript check (pnpm typecheck)\n"
+	@printf "  $(CYAN)web-test$(RESET)         Vitest unit tests (pnpm test)\n"
+	@printf "  $(CYAN)web-e2e$(RESET)          Playwright E2E (pnpm test:e2e)\n"
+	@printf "  $(CYAN)web-format$(RESET)       Prettier write (pnpm format)\n"
+	@printf "  $(CYAN)web-docker$(RESET)       Build web Docker image\n\n"
 	@printf "Shells:\n"
 	@printf "  $(CYAN)shell-<svc>$(RESET)      Open a shell inside a running service container\n"
 
@@ -156,18 +163,34 @@ gen-jwt-keys:
 	@printf "$(CYAN)[security]$(RESET) Keys saved to secrets/\n"
 
 # -----------------------------------------------------------------------------
-# Flutter
+# Web (Next.js)
 # -----------------------------------------------------------------------------
-flutter-build:
-	@printf "$(CYAN)[flutter]$(RESET) Building release APK...\n"
-	@cd mobile && flutter build apk --release
-	@printf "$(CYAN)[flutter]$(RESET) Building iOS archive...\n"
-	@cd mobile && flutter build ios --release --no-codesign
-	@printf "$(CYAN)[flutter]$(RESET) Builds complete.\n"
+web-dev:
+	@printf "$(CYAN)[web]$(RESET) Starting Next.js dev server on :3000...\n"
+	@cd web && pnpm dev
 
-flutter-run:
-	@printf "$(CYAN)[flutter]$(RESET) Running Flutter app in debug mode...\n"
-	@cd mobile && flutter run
+web-build:
+	@printf "$(CYAN)[web]$(RESET) Building production bundle...\n"
+	@cd web && pnpm build
+
+web-lint:
+	@cd web && pnpm lint
+
+web-typecheck:
+	@cd web && pnpm typecheck
+
+web-test:
+	@cd web && pnpm test
+
+web-format:
+	@cd web && pnpm format
+
+web-e2e:
+	@cd web && pnpm test:e2e
+
+web-docker:
+	@printf "$(CYAN)[web]$(RESET) Building web Docker image...\n"
+	@docker build -t private-dating/web:latest -f web/Dockerfile web
 
 # -----------------------------------------------------------------------------
 # Shell helpers

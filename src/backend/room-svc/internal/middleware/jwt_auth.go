@@ -26,19 +26,12 @@ func NewJWTMiddleware(publicKeyPath string) *JWTMiddleware {
 	return &JWTMiddleware{publicKey: key}
 }
 
+// CookieName is the httpOnly session cookie name set by the Next.js BFF
+// (see WEB_FRONTEND_DESIGN.md §6).
+const CookieName = "pld_session"
+
 func (m *JWTMiddleware) Authenticate(c *fiber.Ctx) error {
-	authHeader := c.Get("Authorization")
-	// Also support token in query param for WebSocket
-	tokenStr := ""
-	if authHeader != "" {
-		parts := strings.SplitN(authHeader, " ", 2)
-		if len(parts) == 2 && parts[0] == "Bearer" {
-			tokenStr = parts[1]
-		}
-	}
-	if tokenStr == "" {
-		tokenStr = c.Query("token")
-	}
+	tokenStr := extractToken(c)
 	if tokenStr == "" {
 		return c.Status(fiber.StatusUnauthorized).JSON(fiber.Map{
 			"error": "missing_token", "message": "Authorization required",
@@ -55,25 +48,39 @@ func (m *JWTMiddleware) Authenticate(c *fiber.Ctx) error {
 	return c.Next()
 }
 
-// WSUpgradeMiddleware upgrades HTTP to WebSocket if JWT is valid
+// WSUpgradeMiddleware upgrades HTTP to WebSocket if JWT is valid.
+// Accepts the token from (in order): Authorization header, ?token= query, pld_session cookie.
 func (m *JWTMiddleware) WSUpgradeMiddleware(c *fiber.Ctx) error {
 	if !fws.IsWebSocketUpgrade(c) {
 		return fiber.ErrUpgradeRequired
 	}
-	tokenStr := c.Query("token")
-	if tokenStr == "" {
-		authHeader := c.Get("Authorization")
-		parts := strings.SplitN(authHeader, " ", 2)
-		if len(parts) == 2 {
-			tokenStr = parts[1]
-		}
-	}
+	tokenStr := extractToken(c)
 	userID, err := m.parseToken(tokenStr)
 	if err != nil {
 		return c.Status(fiber.StatusUnauthorized).JSON(fiber.Map{"error": "invalid_token"})
 	}
 	c.Locals("user_id", userID)
 	return c.Next()
+}
+
+// extractToken inspects the request for a JWT in (priority order):
+//  1. Authorization: Bearer <token> header
+//  2. ?token= query parameter (legacy mobile + WebSocket)
+//  3. pld_session httpOnly cookie set by the Next.js BFF (PHASE-03)
+func extractToken(c *fiber.Ctx) string {
+	if h := c.Get("Authorization"); h != "" {
+		parts := strings.SplitN(h, " ", 2)
+		if len(parts) == 2 && parts[0] == "Bearer" && parts[1] != "" {
+			return parts[1]
+		}
+	}
+	if q := c.Query("token"); q != "" {
+		return q
+	}
+	if ck := c.Cookies(CookieName); ck != "" {
+		return ck
+	}
+	return ""
 }
 
 func (m *JWTMiddleware) parseToken(tokenStr string) (string, error) {

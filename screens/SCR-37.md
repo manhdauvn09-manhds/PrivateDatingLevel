@@ -7,7 +7,7 @@
 | Screen ID | SCR-37 |
 | Group | Module H: Settings |
 | Module | Module H: Settings |
-| Platform | Mobile (Flutter) |
+| Platform | Web (Next.js 14, Responsive) |
 | Auth Scheme | JWT RS256 |
 | Backend Service | profile-svc |
 | Navigate From | SCR-33 |
@@ -15,8 +15,8 @@
 
 ## Architecture Context
 
-**Local Storage**: FlutterSecureStorage (biometric keys, PIN hashes)
-**Biometric API**: Flutter local_auth package (Face ID / Fingerprint)
+**Local Storage**: httpOnly cookie (biometric keys, PIN hashes)
+**Biometric API**: WebAuthn / Credential Management API (passkeys, biometric)
 **No Backend API**: All processing client-side
 **Security**: AES-256-GCM encryption for PIN storage
 **Lock Trigger**: On app background → foreground transition
@@ -52,7 +52,7 @@
 └─────────────────────────────┘
 ```
 
-## Component Tree (Flutter)
+## Component Tree (React)
 
 ```
 AppLockScreen
@@ -70,13 +70,13 @@ AppLockScreen
 │   │       ├── ListTile (Lock Duration)
 │   │       ├── Divider
 │   │       └── ElevatedButton (Disable All)
-│   └── BottomNavigationBar
+│   └── BottomNav component (md:hidden)
 ```
 
-## Data Models (Dart)
+## Data Models (TypeScript)
 
-```dart
-// app_lock_config.dart
+```typescript
+// app_lock_config.ts
 class AppLockConfig {
   final bool biometricEnabled;
   final bool pinEnabled;
@@ -112,14 +112,14 @@ class AppLockConfig {
 }
 ```
 
-## State Management (Riverpod)
+## State Management (TanStack Query / Zustand)
 
-```dart
-// app_lock_provider.dart
-final appLockConfigProvider = StateNotifierProvider<
+```typescript
+// app_lock.store.ts
+final appLockConfigProvider = Zustand store<
     AppLockConfigNotifier,
     AsyncValue<AppLockConfig>>((ref) {
-  final repository = ref.watch(appLockRepositoryProvider);
+  final repository = queryClient.getQueryData / useStore(appLockRepositoryProvider);
   return AppLockConfigNotifier(repository);
 });
 
@@ -191,7 +191,7 @@ class AppLockConfigNotifier extends StateNotifier<AsyncValue<AppLockConfig>> {
 
 | State | Condition | Behavior | UI Change |
 |-------|-----------|----------|-----------|
-| Loading | Init | Load config from SecureStorage | Skeleton loaders |
+| Loading | Init | Load config from httpOnly cookie | Skeleton loaders |
 | Loaded | Success | Display toggles & settings | All UI visible |
 | Enabling | User enables | Biometric check + save | Toggle loading |
 | Enabled | Success | Lock active on background | Toast "Enabled" |
@@ -211,12 +211,12 @@ class AppLockConfigNotifier extends StateNotifier<AsyncValue<AppLockConfig>> {
 
 | Method | Endpoint | Storage | Request | Response | Notes |
 |--------|----------|---------|---------|----------|-------|
-| - | FlutterSecureStorage | local | Config object | Config object | All client-side |
+| - | httpOnly cookie | local | Config object | Config object | All client-side |
 
 ## API Request/Response Examples
 
 ```json
-// Local storage (FlutterSecureStorage key: "app_lock_config")
+// Local storage (httpOnly cookie key: "app_lock_config")
 {
   "biometric_enabled": true,
   "pin_enabled": false,
@@ -230,13 +230,13 @@ class AppLockConfigNotifier extends StateNotifier<AsyncValue<AppLockConfig>> {
 
 | Table | Storage | Fields Used | Purpose |
 |-------|---------|-------------|---------|
-| FlutterSecureStorage | Local Device | app_lock_config | Client-side lock settings |
+| httpOnly cookie | Local Device | app_lock_config | Client-side lock settings |
 
 ## DB Query Patterns
 
 ```
 // No server-side DB queries
-// All logic is client-side using FlutterSecureStorage
+// All logic is client-side using httpOnly cookie
 ```
 
 ## Business Rules (Vietnamese)
@@ -247,7 +247,7 @@ class AppLockConfigNotifier extends StateNotifier<AsyncValue<AppLockConfig>> {
 - Không thể lock ngay lập tức (lockTimeoutSeconds = 0) nếu chỉ PIN (để user thoát gracefully)
 - Biometric + PIN: user chọn phương thức nào trước
 - Nếu biometric fail 3 lần → fallback to PIN
-- Disable all locks: xóa SecureStorage key
+- Disable all locks: xóa httpOnly cookie key
 
 ## Error Handling
 
@@ -256,7 +256,7 @@ class AppLockConfigNotifier extends StateNotifier<AsyncValue<AppLockConfig>> {
 | Biometric Not Available | Device doesn't support | "Biometric not available" | Show PIN only |
 | Invalid PIN | Failed auth | "PIN incorrect" | Retry (3 attempts) |
 | Auth Failed | Biometric fail | "Authentication failed" | Fallback to PIN |
-| Storage Error | SecureStorage fail | "Failed to save settings" | Retry |
+| Storage Error | httpOnly cookie fail | "Failed to save settings" | Retry |
 
 ## Navigation Guards
 
@@ -264,14 +264,20 @@ class AppLockConfigNotifier extends StateNotifier<AsyncValue<AppLockConfig>> {
 - Lock screen shown before any navigation (if enabled)
 - Back button → SCR-33
 
-## Implementation Notes (Flutter)
+## Web Implementation Notes (Next.js 14)
 
 - Use local_auth package for biometric authentication
 - Implement PIN entry dialog with numeric keypad UI
 - Hash PIN using crypto package (SHA256)
-- Store config in FlutterSecureStorage (encrypted by OS)
+- Store config in httpOnly cookie (encrypted by OS)
 - Implement app lifecycle listener (AppLifecycleListener) to trigger lock
 - On lock screen: show timeout countdown
 - Add haptic feedback for PIN entry
 - Test with both Face ID and Fingerprint emulators
 - Fallback to PIN if biometric fails 3 times (increment counter)
+
+---
+
+> **Lưu ý v2.0 (Web)**: File này đã được chuyển từ spec Flutter sang **Next.js 14 (Web)**.
+> Một số tham chiếu tự động (widget names, file paths, package names) có thể chỉ là gợi ý gần đúng.
+> Khi implement, tham khảo bảng mapping chi tiết và quy ước chuẩn ở **[WEB_FRONTEND_DESIGN.md](../WEB_FRONTEND_DESIGN.md)** (mục 9 — Mapping Flutter → Next.js).

@@ -12,6 +12,7 @@ version: "3.9"
 #   - All service ports are exposed directly on the host (8001-8006)
 #   - Nginx is disabled; clients talk directly to each service
 #   - MinIO console is accessible at localhost:9001
+#   - Mock OIDC server at localhost:8080 (replaces real enterprise SSO)
 # =============================================================================
 
 services:
@@ -23,33 +24,78 @@ services:
       - prod-only   # never started unless profile explicitly requested
 
   # ---------------------------------------------------------------------------
+  # Mock OIDC / OAuth2 server (replaces company SSO in dev)
+  # Endpoint: http://mock-oidc:8080/default
+  # Well-known: http://mock-oidc:8080/default/.well-known/openid-configuration
+  # ---------------------------------------------------------------------------
+  mock-oidc:
+    image: ghcr.io/navikt/mock-oauth2-server:2.1.10
+    container_name: dating_mock_oidc
+    ports:
+      - "8080:8080"
+    environment:
+      SERVER_PORT: "8080"
+      JSON_CONFIG: |
+        {
+          "interactiveLogin": true,
+          "httpServer": "NettyWrapper",
+          "tokenCallbacks": [
+            {
+              "issuerId": "default",
+              "tokenExpiry": 3600,
+              "requestMappings": [
+                {
+                  "requestParam": "grant_type",
+                  "match": "client_credentials",
+                  "claims": {
+                    "sub": "dev-user-001",
+                    "email": "dev@privatedating.local",
+                    "name": "Dev User"
+                  }
+                }
+              ]
+            }
+          ]
+        }
+    networks:
+      - private-dating-network
+
+  # ---------------------------------------------------------------------------
   # auth-svc (Gin, port 8001) — hot reload via Air
   # ---------------------------------------------------------------------------
   auth-svc:
     build:
+      context: ./backend/auth-svc
       target: development
     container_name: dating_auth_svc_dev
     ports:
       - "8001:8001"
     volumes:
-      - ./auth-svc:/app:cached
-      - /app/vendor         # anonymous volume so host vendor doesn't shadow
+      - ./backend/auth-svc:/app:cached
+      - /app/vendor
     environment:
       APP_ENV: development
       AIR_WD: /app
+      OIDC_ISSUER: http://mock-oidc:8080/default
+      OIDC_CLIENT_ID: dev-client
+      OIDC_CLIENT_SECRET: dev-secret
+      OIDC_REDIRECT_URI: http://localhost:8001/api/v1/auth/callback
     command: ["air", "-c", ".air.toml"]
+    depends_on:
+      - mock-oidc
 
   # ---------------------------------------------------------------------------
   # identity-svc (Fiber, port 8002) — hot reload via Air
   # ---------------------------------------------------------------------------
   identity-svc:
     build:
+      context: ./backend/identity-svc
       target: development
     container_name: dating_identity_svc_dev
     ports:
       - "8002:8002"
     volumes:
-      - ./identity-svc:/app:cached
+      - ./backend/identity-svc:/app:cached
       - /app/vendor
     environment:
       APP_ENV: development
@@ -61,12 +107,13 @@ services:
   # ---------------------------------------------------------------------------
   profile-svc:
     build:
+      context: ./backend/profile-svc
       target: development
     container_name: dating_profile_svc_dev
     ports:
       - "8003:8003"
     volumes:
-      - ./profile-svc:/app:cached
+      - ./backend/profile-svc:/app:cached
       - /app/vendor
     environment:
       APP_ENV: development
@@ -78,12 +125,13 @@ services:
   # ---------------------------------------------------------------------------
   matching-svc:
     build:
+      context: ./backend/matching-svc
       target: development
     container_name: dating_matching_svc_dev
     ports:
       - "8004:8004"
     volumes:
-      - ./matching-svc:/app:cached
+      - ./backend/matching-svc:/app:cached
       - /app/vendor
     environment:
       APP_ENV: development
@@ -95,12 +143,13 @@ services:
   # ---------------------------------------------------------------------------
   room-svc:
     build:
+      context: ./backend/room-svc
       target: development
     container_name: dating_room_svc_dev
     ports:
       - "8005:8005"
     volumes:
-      - ./room-svc:/app:cached
+      - ./backend/room-svc:/app:cached
       - /app/vendor
     environment:
       APP_ENV: development
@@ -112,12 +161,13 @@ services:
   # ---------------------------------------------------------------------------
   admin-svc:
     build:
+      context: ./backend/admin-svc
       target: development
     container_name: dating_admin_svc_dev
     ports:
       - "8006:8006"
     volumes:
-      - ./admin-svc:/app:cached
+      - ./backend/admin-svc:/app:cached
       - /app/vendor
     environment:
       APP_ENV: development
