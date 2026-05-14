@@ -20,10 +20,13 @@ COPY . .
 RUN CGO_ENABLED=0 GOOS=linux go build -trimpath -ldflags="-s -w" -o profile-svc ./cmd/server/main.go
 
 FROM alpine:3.19 AS production
-RUN apk --no-cache add ca-certificates tzdata
+# PHASE-19-sec4: nonroot user 10001.
+RUN apk --no-cache add ca-certificates tzdata wget && \
+    addgroup -S -g 10001 app && adduser -S -u 10001 -G app app
 WORKDIR /app
-COPY --from=builder /app/profile-svc .
-RUN mkdir -p /secrets
+COPY --from=builder --chown=app:app /app/profile-svc .
+RUN mkdir -p /secrets && chown -R app:app /secrets /app
+USER 10001:10001
 EXPOSE 8003
 HEALTHCHECK --interval=15s --timeout=5s --start-period=10s \
   CMD wget -qO- http://localhost:8003/health || exit 1

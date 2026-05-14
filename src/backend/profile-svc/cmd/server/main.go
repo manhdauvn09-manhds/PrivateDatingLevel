@@ -70,7 +70,10 @@ func main() {
 	if err != nil {
 		log.Fatalf("failed to init MinIO client: %v", err)
 	}
-	// Ensure bucket exists
+	// Ensure bucket exists with explicit PRIVATE policy.
+	// PHASE-19-sec4: MakeBucket default may leave the bucket reachable via direct
+	// MinIO endpoint if MINIO_BROWSER or anon policies are on. Force-set an
+	// empty (deny-all) bucket policy so reads MUST go through presigned URLs.
 	bucketExists, err := minioClient.BucketExists(context.Background(), cfg.MinioBucket)
 	if err != nil || !bucketExists {
 		if mkErr := minioClient.MakeBucket(context.Background(), cfg.MinioBucket, minio.MakeBucketOptions{}); mkErr != nil {
@@ -78,6 +81,12 @@ func main() {
 		} else {
 			log.Printf("Created MinIO bucket: %s", cfg.MinioBucket)
 		}
+	}
+	// Explicit deny-all bucket policy. Anonymous reads MUST fail; only presigned
+	// URLs (signed by app-tier service key) can fetch objects.
+	denyAllPolicy := fmt.Sprintf(`{"Version":"2012-10-17","Statement":[{"Effect":"Deny","Principal":{"AWS":["*"]},"Action":["s3:GetObject","s3:PutObject"],"Resource":["arn:aws:s3:::%s/*"]}]}`, cfg.MinioBucket)
+	if err := minioClient.SetBucketPolicy(context.Background(), cfg.MinioBucket, denyAllPolicy); err != nil {
+		log.Printf("warning: could not set deny-all bucket policy: %v", err)
 	}
 	log.Println("Connected to MinIO")
 
@@ -96,7 +105,10 @@ func main() {
 		BodyLimit:    10 * 1024 * 1024, // 10MB for avatar upload
 	})
 	app.Use(recover.New())
-	app.Use(logger.New())
+	// PHASE-19-sec4: log format excludes query string + body.
+	app.Use(logger.New(logger.Config{
+		Format: "[profile-svc] ${time} | ${status} | ${latency} | ${method} ${path}\n",
+	}))
 	allowedOrigins := cfg.AllowedOrigins
 	if allowedOrigins == "" {
 		if cfg.AppEnv == "development" {

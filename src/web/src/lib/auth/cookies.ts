@@ -46,7 +46,9 @@ export function setSessionCookies(res: NextResponse, input: SetSessionInput): vo
     value: input.refreshToken,
     httpOnly: true,
     secure: COOKIE_SECURE,
-    sameSite: "lax",
+    // PHASE-19-sec4: Strict — refresh token never rides cross-site requests.
+    // BFF refresh is same-origin only, so Strict has no UX cost.
+    sameSite: "strict",
     // Scope the refresh token to BFF auth routes only — it never needs to
     // travel anywhere else.
     path: "/api/auth",

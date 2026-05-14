@@ -56,7 +56,10 @@ func main() {
 		BodyLimit:    1 * 1024 * 1024, // PHASE-19-sec round-2.
 	})
 	app.Use(recover.New())
-	app.Use(logger.New())
+	// PHASE-19-sec4: log format excludes query string + body.
+	app.Use(logger.New(logger.Config{
+		Format: "[admin-svc] ${time} | ${status} | ${latency} | ${method} ${path}\n",
+	}))
 
 	// Configure CORS from env; never allow '*' in production.
 	allowedOrigins := cfg.AllowedOrigins

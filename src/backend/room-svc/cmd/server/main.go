@@ -81,7 +81,11 @@ func main() {
 		BodyLimit:    1 * 1024 * 1024, // PHASE-19-sec round-2: 1MB cap chat payload
 	})
 	app.Use(recover.New())
-	app.Use(logger.New())
+	// PHASE-19-sec4: explicit log format excludes query string + body — avoids
+	// accidentally logging tokens / passwords / PII appended as query params.
+	app.Use(logger.New(logger.Config{
+		Format: "[room-svc] ${time} | ${status} | ${latency} | ${method} ${path}\n",
+	}))
 	allowedOrigins := cfg.AllowedOrigins
 	if allowedOrigins == "" {
 		if cfg.AppEnv == "development" {

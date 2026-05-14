@@ -26,10 +26,13 @@ RUN CGO_ENABLED=0 GOOS=linux go build -trimpath -ldflags="-s -w" -o auth-svc ./c
 
 # ── Stage: production (minimal runtime image) ────────────────────────────────
 FROM alpine:3.19 AS production
-RUN apk --no-cache add ca-certificates tzdata
+# PHASE-19-sec4: nonroot user 10001 (drop CAP_NET_BIND_SERVICE etc).
+RUN apk --no-cache add ca-certificates tzdata wget && \
+    addgroup -S -g 10001 app && adduser -S -u 10001 -G app app
 WORKDIR /app
-COPY --from=builder /app/auth-svc .
-RUN mkdir -p /secrets
+COPY --from=builder --chown=app:app /app/auth-svc .
+RUN mkdir -p /secrets && chown -R app:app /secrets /app
+USER 10001:10001
 EXPOSE 8001
 HEALTHCHECK --interval=15s --timeout=5s --start-period=10s \
   CMD wget -qO- http://localhost:8001/health || exit 1

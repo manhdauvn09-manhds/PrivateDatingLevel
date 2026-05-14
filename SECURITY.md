@@ -61,3 +61,28 @@ Production deploy MUST set `BACKEND_BASE_URL` and `WS_BASE_URL` so the build-tim
 ## Incident response
 
 See [RUNBOOK.md](RUNBOOK.md) §Incident.
+
+## PHASE-19-sec4 hardening notes
+
+### Cloudflare WAF rules (apply in CF dashboard)
+
+- **Page Rule** `app.privatelevelup.dating/api/v1/auth/*` — WAF: bot fight mode "Super Bot Fight" + Rate limiting 5 req/min/IP.
+- **Page Rule** `*/api/v1/admin/*` — Country-allowlist (VN + ops office IPs); WAF Managed Ruleset on; bot challenge "Managed".
+- **Firewall Rule**: block requests where `cf.threat_score > 20` on auth endpoints.
+- **Always Use HTTPS** + **HSTS Preload** on.
+- **Cache rule**: bypass cache for `/api/*`, `/_next/data/*`.
+
+### Docker secrets
+
+Sensitive env vars must NOT be in `.env` files for production:
+- `MYSQL_ROOT_PASSWORD`, `MYSQL_PASSWORD`
+- `JWT_PRIVATE_KEY` (mount as `/run/secrets/jwt_private.pem` instead)
+- `OIDC_CLIENT_SECRET`
+- `REDIS_PASSWORD`
+- `MINIO_ROOT_PASSWORD` / `MINIO_SECRET_KEY`
+
+Use either Docker Swarm `secrets:` or a vault sidecar; pass into the container as a mounted file, not env. Update each service config to prefer `*_FILE` env (read file content) over the plain env value.
+
+### Production compose
+
+In `src/docker-compose.yml`, the `ports:` mapping on `mysql`, `redis`, `minio` services exposes them to the host. This is fine for development but **MUST be removed in production**: only the internal `private-dating-network` should reach them. Use `src/docker-compose.dev.yml` override for local port exposure.

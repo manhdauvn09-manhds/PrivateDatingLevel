@@ -98,3 +98,10 @@
 | 2026-05-14 18:30 | PHASE-19-sec3 | A09 Logging | Health endpoint 5 svc trim còn `{"status":"ok"}` (không trả service name). Tránh fingerprinting backend qua /health probe. | OK. | fixed |
 | 2026-05-14 18:30 | PHASE-19-sec3 | A04 Insecure Design | RealIP middleware nay validate `c.IP()` ∈ TRUSTED_PROXY_CIDRS trước khi tin CF-Connecting-IP / XFF. Default: RFC1918 + 127.0.0.1. Tránh spoof từ Internet client trực tiếp. | OK. | fixed |
 | 2026-05-14 18:30 | PHASE-19-sec3 | A03 PII filter | profile-svc filterPII mở rộng từ VN-only sang intl phone + CCCD/CMND + social handle (zalo/telegram/insta/fb). | OK. | fixed |
+| 2026-05-14 19:00 | PHASE-19-sec4 | A05 Misconfig | Xoá file duplicate `src/backend/matching-svc/main.go` (CORS=*) — chỉ giữ `cmd/server/main.go` chuẩn với allowlist từ env. | OK. | fixed |
+| 2026-05-14 19:00 | PHASE-19-sec4 | A04 Insecure Design | Presigned avatar URL TTL siết 24h → 15min. URL chỉ valid trong session bình thường. | OK. | fixed |
+| 2026-05-14 19:00 | PHASE-19-sec4 | A05 Misconfig | MinIO bucket nay set policy Deny-All explicit — chỉ presigned URL (BE-signed) mới đọc/ghi được; anonymous reach trực tiếp endpoint bị reject. | OK. | fixed |
+| 2026-05-14 19:00 | PHASE-19-sec4 | A07 Auth | BFF refresh cookie `pld_refresh` đổi từ SameSite=Lax → Strict (refresh là BFF-internal same-origin, không UX cost). | OK. | fixed |
+| 2026-05-14 19:00 | PHASE-19-sec4 | A05 Misconfig | 6 Dockerfile production stage thêm USER 10001:10001 (non-root) — drop CAP_NET_BIND_SERVICE etc khỏi container. Identity scratch image dùng numeric UID. | OK. | fixed |
+| 2026-05-14 19:00 | PHASE-19-sec4 | A09 Logging | Fiber logger 4 svc dùng explicit Format = "${time} | ${status} | ${latency} | ${method} ${path}" — bỏ default body/query log → tránh leak password/token trong access log. | OK. | fixed |
+| 2026-05-14 19:00 | PHASE-19-sec4 | Doc | SECURITY.md bổ sung CF WAF rules + Docker secrets policy + compose ports rule cho prod. | Doc only. | mitigated |

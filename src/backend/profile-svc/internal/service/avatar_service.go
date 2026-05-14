@@ -11,6 +11,11 @@ import (
 	"github.com/minio/minio-go/v7"
 )
 
+// PHASE-19-sec4: presigned URL TTL siết từ 24h → 15min.
+// 24h cho phép URL bị share/cache công khai dài hạn; 15min đủ cho client tải
+// avatar trong session bình thường, BFF/FE phải re-fetch khi cần làm mới.
+const presignedAvatarTTL = 15 * time.Minute
+
 type AvatarService struct {
 	client   *minio.Client
 	bucket   string
@@ -35,7 +40,7 @@ func (s *AvatarService) GetPresignedURL(ctx context.Context, objectKey string) (
 	if objectKey == "" {
 		return "", nil
 	}
-	u, err := s.client.PresignedGetObject(ctx, s.bucket, objectKey, 24*time.Hour, url.Values{})
+	u, err := s.client.PresignedGetObject(ctx, s.bucket, objectKey, presignedAvatarTTL, url.Values{})
 	if err != nil {
 		return "", fmt.Errorf("presign avatar URL: %w", err)
 	}

@@ -22,8 +22,10 @@ RUN CGO_ENABLED=0 GOOS=linux GOARCH=amd64 \
     go build -trimpath -ldflags="-w -s" -o /identity-svc ./cmd/server/main.go
 
 FROM scratch AS production
+# PHASE-19-sec4: scratch image — run as numeric UID 10001 (no /etc/passwd needed).
 COPY --from=builder /usr/share/zoneinfo /usr/share/zoneinfo
 COPY --from=builder /etc/ssl/certs/ca-certificates.crt /etc/ssl/certs/
 COPY --from=builder /identity-svc /identity-svc
+USER 10001:10001
 EXPOSE 8002
 ENTRYPOINT ["/identity-svc"]

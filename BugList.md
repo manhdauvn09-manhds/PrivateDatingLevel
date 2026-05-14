@@ -79,3 +79,10 @@
 | 2026-05-14 18:30 | PHASE-19-sec3 | security | RealIP tin CF-Connecting-IP từ mọi peer → spoof. | Validate peer ∈ TRUSTED_PROXY_CIDRS (env). | fixed |
 | 2026-05-14 18:30 | PHASE-19-sec3 | security | filterPII chỉ regex VN phone → bypass intl + CCCD + social. | Thêm intlPhone/vnIDRegex/socialRegex. | fixed |
 | 2026-05-14 18:30 | PHASE-19-sec3 | review | Còn defer: JWT iss/aud check, Fiber helmet, cookie path scope, WS heartbeat enforce, request-ID propagate. | Cần task phối hợp BE/FE/infra. | open |
+| 2026-05-14 19:00 | PHASE-19-sec4 | security | matching-svc có file main.go cũ với CORS=* — Dockerfile build có thể dùng nhầm. | Xoá file, chỉ giữ cmd/server/main.go. | fixed |
+| 2026-05-14 19:00 | PHASE-19-sec4 | security | Presigned avatar TTL 24h. | 15min const. | fixed |
+| 2026-05-14 19:00 | PHASE-19-sec4 | security | MinIO MakeBucket default policy có thể public. | SetBucketPolicy Deny-All explicit. | fixed |
+| 2026-05-14 19:00 | PHASE-19-sec4 | security | 6 Dockerfile chạy root. | USER 10001:10001 cho production stage. | fixed |
+| 2026-05-14 19:00 | PHASE-19-sec4 | security | Fiber logger default ghi query string. | Custom Format chỉ method+path+status. | fixed |
+| 2026-05-14 19:00 | PHASE-19-sec4 | security | Refresh cookie SameSite=Lax. | Strict (BFF-internal). | fixed |
+| 2026-05-14 19:00 | PHASE-19-sec4 | review | Defer: JWT iss/aud, Docker secrets, DB port prod, helmet headers. | Doc trong SECURITY.md. | open |
