@@ -119,3 +119,4 @@
 | 2026-05-14 21:30 | PHASE-19-sec6 | A09 Logging | 4 svc Fiber (room/profile/matching/admin) thêm ErrorHandler trả `{"error":"internal_error"}` thay vì err string. Identity-svc đã có từ trước. | OK. | fixed |
 | 2026-05-14 21:30 | PHASE-19-sec6 | A05 Misconfig | 5 svc RealIP log WARNING stderr nếu APP_ENV=production và TRUSTED_PROXY_CIDRS không set. Ops không thể ship sót config. | OK. | fixed |
 | 2026-05-14 21:30 | PHASE-19-sec6 | confirmed | ENABLE_DEV_LOGIN default = "false" + AppEnv != "production" guard (auth-svc/config). Không cần fix thêm. | Already mitigated. | confirmed |
+| 2026-05-15 00:30 | PHASE-19-fe-sec2 | A05 / Storage | profile-draft-store nay dùng custom localStorage wrapper với cap 50KB. Payload vượt cap → console.warn + skip persist (memory state vẫn OK). Tránh quota DoS + paste-bomb. | OK. | fixed |

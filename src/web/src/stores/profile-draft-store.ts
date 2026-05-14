@@ -3,7 +3,7 @@
 "use client";
 
 import { create } from "zustand";
-import { persist } from "zustand/middleware";
+import { createJSONStorage, persist } from "zustand/middleware";
 
 import {
   EMPTY_DRAFT,
@@ -21,6 +21,46 @@ interface ProfileDraftState {
   reset: () => void;
 }
 
+// PHASE-19-fe-sec2: cap draft size at 50KB to prevent localStorage quota abuse.
+// A reasonable profile draft is ~2-5KB; 50KB leaves headroom while rejecting
+// pathological writes (paste-bomb / XSS-injected payload / quota DoS).
+const MAX_DRAFT_BYTES = 50 * 1024;
+
+const safeStorage = {
+  getItem: (name: string): string | null => {
+    if (typeof window === "undefined") return null;
+    try {
+      return window.localStorage.getItem(name);
+    } catch {
+      return null;
+    }
+  },
+  setItem: (name: string, value: string): void => {
+    if (typeof window === "undefined") return;
+    // Reject oversized payloads silently — store stays in memory, UI keeps working.
+    if (value.length > MAX_DRAFT_BYTES) {
+      // eslint-disable-next-line no-console
+      console.warn(
+        `[profile-draft] payload ${value.length}B exceeds ${MAX_DRAFT_BYTES}B cap, skipping persist`,
+      );
+      return;
+    }
+    try {
+      window.localStorage.setItem(name, value);
+    } catch {
+      /* quota exceeded / private mode — drop silently */
+    }
+  },
+  removeItem: (name: string): void => {
+    if (typeof window === "undefined") return;
+    try {
+      window.localStorage.removeItem(name);
+    } catch {
+      /* ignore */
+    }
+  },
+};
+
 export const useProfileDraftStore = create<ProfileDraftState>()(
   persist(
     (set) => ({
@@ -33,6 +73,9 @@ export const useProfileDraftStore = create<ProfileDraftState>()(
         set((s) => ({ draft: { ...s.draft, step3: { ...s.draft.step3, ...v } } })),
       reset: () => set({ draft: EMPTY_DRAFT }),
     }),
-    { name: "pld_profile_draft" },
+    {
+      name: "pld_profile_draft",
+      storage: createJSONStorage(() => safeStorage),
+    },
   ),
 );
