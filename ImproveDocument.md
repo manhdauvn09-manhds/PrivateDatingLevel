@@ -93,3 +93,7 @@
 | 2026-05-14 23:30 | PHASE-19-seo4 | seo / share | layout.tsx openGraph + twitter thêm `/og-image.png` (1200×630), Twitter card `summary_large_image`. Apple touch icon 180×180 canonical. | OK; file image cần asset team tạo. | partial |
 | 2026-05-14 23:30 | PHASE-19-seo4 | seo | not-found.tsx explicit `robots: { index: false, follow: false }` defense-in-depth. | OK. | done |
 | 2026-05-14 23:30 | PHASE-19-seo4 | doc | public/icons/README.md liệt kê thêm `apple-touch-icon.png` + `og-image.png` cho asset team. | OK. | done |
+| 2026-05-15 00:00 | PHASE-19-seo5 | perf | layout.tsx html thêm `dir="ltr"` explicit + `<link rel="dns-prefetch">` + `<link rel="preconnect" crossorigin>` cho `NEXT_PUBLIC_BACKEND_ORIGIN` (no-op nếu env trống). Prewarm TLS+DNS trước first API call. | OK. | done |
+| 2026-05-15 00:00 | PHASE-19-seo5 | UX | globals.css `html { -webkit-text-size-adjust: 100% }` — iOS Safari không auto-zoom text khi xoay landscape. | OK. | done |
+| 2026-05-15 00:00 | PHASE-19-seo5 | perf | nginx.conf thêm block brotli commented (image alpine default không build brotli). Uncomment sau khi swap sang custom image có `ngx_brotli`. Brotli ~20% nhỏ hơn gzip cho JS/CSS. | Doc only — cần infra. | partial |
+| 2026-05-15 00:00 | PHASE-19-seo5 | summary | SEO audit cho internal noindex app **completed** — round 5 chủ yếu marginal a11y/perf hint. Recommend stop SEO audit cycles. | N/A. | done |

@@ -53,6 +53,11 @@
   * {
     @apply border-border;
   }
+  html {
+    /* PHASE-19-seo5: iOS Safari auto-zooms text in landscape — disable. */
+    -webkit-text-size-adjust: 100%;
+    text-size-adjust: 100%;
+  }
   body {
     @apply bg-background text-foreground;
     font-feature-settings:

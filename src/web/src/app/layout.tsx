@@ -97,7 +97,17 @@ export default async function RootLayout({
   const messages = await getMessages();
 
   return (
-    <html lang={locale} className="dark" suppressHydrationWarning>
+    <html lang={locale} dir="ltr" className="dark" suppressHydrationWarning>
+      <head>
+        {/* PHASE-19-seo5: prewarm backend connection — TLS handshake + DNS
+            resolve start before the first API call. No-op nếu env trống. */}
+        {process.env.NEXT_PUBLIC_BACKEND_ORIGIN ? (
+          <>
+            <link rel="dns-prefetch" href={process.env.NEXT_PUBLIC_BACKEND_ORIGIN} />
+            <link rel="preconnect" href={process.env.NEXT_PUBLIC_BACKEND_ORIGIN} crossOrigin="anonymous" />
+          </>
+        ) : null}
+      </head>
       <body
         className={`${inter.variable} min-h-screen bg-background font-sans text-foreground antialiased`}
       >
