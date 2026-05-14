@@ -3,27 +3,31 @@
 "use client";
 
 import { useQueryClient } from "@tanstack/react-query";
-import { ArrowLeft, Mic, Phone, Send } from "lucide-react";
+import { ArrowLeft, CalendarPlus, HeartHandshake, Mic, Phone, Send } from "lucide-react";
 import Link from "next/link";
 import { useParams, useRouter } from "next/navigation";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { toast } from "sonner";
 
+import { CommitRequestDialog } from "@/components/shared/commit-request-dialog";
+import { DissolvedPartnershipDialog } from "@/components/shared/dissolved-partnership-dialog";
 import { EmptyState } from "@/components/shared/empty-state";
 import { IcebreakerDrawer } from "@/components/shared/icebreaker-drawer";
 import { LevelProgressBanner } from "@/components/shared/level-progress-banner";
 import { LevelUpReveal } from "@/components/shared/level-up-reveal";
 import { LoadingPage } from "@/components/shared/loading-page";
+import { PartnerUnavailableDialog } from "@/components/shared/partner-unavailable-dialog";
+import { PartnershipStatusDialog } from "@/components/shared/partnership-status-dialog";
 import { PrivateAvatar } from "@/components/shared/private-avatar";
+import { ScheduleDateDialog } from "@/components/shared/schedule-date-dialog";
 import { VoiceNoteBubble } from "@/components/shared/voice-note-bubble";
 import { VoiceNoteRecorder } from "@/components/shared/voice-note-recorder";
 import { VoteDialog } from "@/components/shared/vote-dialog";
-import { PartnershipStatusDialog } from "@/components/shared/partnership-status-dialog";
-import { DissolvedPartnershipDialog } from "@/components/shared/dissolved-partnership-dialog";
 import { ReportFlowScreen } from "@/components/report/report-flow-screen";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
+import { useDissolvePartnership } from "@/hooks/use-partnership";
 import { useRoomWebSocket, type WsMessage } from "@/hooks/use-room-ws";
 import {
   appendIncomingMessage,
@@ -57,6 +61,7 @@ export default function ChatRoomPage() {
   const messages = useRoomMessages(roomId);
   const send = useSendMessage(roomId);
   const submitVote = useSubmitVote(roomId);
+  const dissolve = useDissolvePartnership(roomId);
   const draft = useChatDraftStore((s) => s.drafts[roomId] ?? "");
   const setDraft = useChatDraftStore((s) => s.setDraft);
   const clearDraft = useChatDraftStore((s) => s.clearDraft);
@@ -69,6 +74,9 @@ export default function ChatRoomPage() {
   const [dissolvedOpen, setDissolvedOpen] = useState(false);
   const [dissolvedAt, setDissolvedAt] = useState<string | null>(null);
   const [reportOpen, setReportOpen] = useState(false);
+  const [scheduleOpen, setScheduleOpen] = useState(false);
+  const [commitOpen, setCommitOpen] = useState(false);
+  const [partnerUnavailableOpen, setPartnerUnavailableOpen] = useState(false);
 
   // Send helper used by both composer + icebreaker drawer.
   const sendMessage = useCallback(
@@ -113,6 +121,13 @@ export default function ChatRoomPage() {
           if (!p || p.room_id !== roomId) return;
           setLevelUpTo(p.new_level ?? null);
           void qc.invalidateQueries({ queryKey: ["rooms", "friend-rooms", roomId] });
+          return;
+        }
+        if (msg.type === "partnership_created") {
+          const p = msg.payload as { room_id?: string } | undefined;
+          if (!p || p.room_id !== roomId) return;
+          toast.success("Đã ghép đôi! Mở trang ghép đôi để xem chi tiết.");
+          void qc.invalidateQueries({ queryKey: ["partnership"] });
           return;
         }
         if (msg.type === "room_closed") {
@@ -160,15 +175,34 @@ export default function ChatRoomPage() {
   }
 
   const items = messages.data?.messages ?? [];
+  const isLevel5 = room.data.current_level >= 5;
 
   const onSubmit = (e: React.FormEvent) => {
     e.preventDefault();
     sendMessage(draft.trim(), "text");
   };
 
+  const handlePartnerUnavailable = () => {
+    setPartnershipOpen(false);
+    setPartnerUnavailableOpen(true);
+  };
+
+  const handleDissolveFromUnavailable = () => {
+    dissolve.mutate(undefined, {
+      onSuccess: (res) => {
+        toast.success("Đã huỷ ghép đôi.");
+        setDissolvedAt(res.dissolved_at);
+        setDissolvedOpen(true);
+        setPartnerUnavailableOpen(false);
+      },
+      onError: (err) =>
+        toast.error(err instanceof Error ? err.message : "Huỷ ghép đôi thất bại"),
+    });
+  };
+
   return (
     <main className="mx-auto flex h-[calc(100vh-7rem)] w-full max-w-2xl flex-col gap-3 p-4 sm:p-6">
-      <header className="flex items-center gap-3 border-b border-border pb-3">
+      <header className="flex flex-wrap items-center gap-2 border-b border-border pb-3">
         <Button asChild variant="ghost" size="icon" aria-label="Quay lại">
           <Link href="/rooms">
             <ArrowLeft className="h-4 w-4" aria-hidden />
@@ -190,22 +224,42 @@ export default function ChatRoomPage() {
         <Badge variant="secondary" className="text-xs">
           Cấp {room.data.current_level}
         </Badge>
-        {room.data.current_level >= 5 ? (
-          <Button
-            type="button"
-            variant="outline"
-            size="sm"
-            className="ml-2"
-            onClick={() => setPartnershipOpen(true)}
-          >
-            Trạng thái ghép đôi
-          </Button>
+        {isLevel5 ? (
+          <>
+            <Button
+              type="button"
+              variant="outline"
+              size="sm"
+              onClick={() => setScheduleOpen(true)}
+              aria-label="Hẹn gặp"
+            >
+              <CalendarPlus className="mr-1 h-4 w-4" aria-hidden />
+              Hẹn gặp
+            </Button>
+            <Button
+              type="button"
+              variant="outline"
+              size="sm"
+              onClick={() => setCommitOpen(true)}
+              aria-label="Cam kết"
+            >
+              <HeartHandshake className="mr-1 h-4 w-4" aria-hidden />
+              Cam kết
+            </Button>
+            <Button
+              type="button"
+              variant="outline"
+              size="sm"
+              onClick={() => setPartnershipOpen(true)}
+            >
+              Trạng thái
+            </Button>
+          </>
         ) : null}
         <Button
           type="button"
           variant="outline"
           size="sm"
-          className="ml-2"
           onClick={() => setReportOpen(true)}
         >
           Báo cáo
@@ -309,13 +363,8 @@ export default function ChatRoomPage() {
         </Button>
       </form>
 
+      {/* Sibling dialogs — NOT nested in each other's JSX. */}
       <VoteDialog
-              {reportOpen && (
-                <ReportFlowScreen
-                  reportedUser={room.data.partner_id}
-                  onDone={() => setReportOpen(false)}
-                />
-              )}
         open={voteOpen}
         onOpenChange={setVoteOpen}
         level={room.data.current_level}
@@ -336,16 +385,47 @@ export default function ChatRoomPage() {
         }}
       />
 
+      {reportOpen ? (
+        <ReportFlowScreen
+          reportedUser={room.data.partner_id}
+          onDone={() => setReportOpen(false)}
+        />
+      ) : null}
+
+      <ScheduleDateDialog
+        open={scheduleOpen}
+        onOpenChange={setScheduleOpen}
+        roomId={roomId}
+      />
+
+      <CommitRequestDialog
+        open={commitOpen}
+        onOpenChange={setCommitOpen}
+        roomId={roomId}
+        onPartnershipCreated={() => router.push("/partnership")}
+      />
+
       <PartnershipStatusDialog
         roomId={roomId}
         open={partnershipOpen}
         onClose={() => setPartnershipOpen(false)}
-        // Khi dissolve thành công, mở dialog dissolved
-        // Để đơn giản, sẽ dùng toast và hướng dẫn user reload lại trạng thái
+        onDissolved={(at) => {
+          setDissolvedAt(at);
+          setDissolvedOpen(true);
+        }}
+        onPartnerUnavailable={handlePartnerUnavailable}
       />
+
+      <PartnerUnavailableDialog
+        open={partnerUnavailableOpen}
+        onOpenChange={setPartnerUnavailableOpen}
+        onDissolve={handleDissolveFromUnavailable}
+        pending={dissolve.isPending}
+      />
+
       <DissolvedPartnershipDialog
         open={dissolvedOpen}
-        dissolvedAt={dissolvedAt ?? ''}
+        dissolvedAt={dissolvedAt ?? ""}
         onClose={() => setDissolvedOpen(false)}
       />
 
