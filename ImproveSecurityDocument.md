@@ -124,3 +124,5 @@
 | 2026-05-15 01:00 | PHASE-19-sec7 | A04 Insecure Design | admin-svc CreateReport weekly-count query nay fail-closed: DB lỗi → trả 503, không silently bypass rate limit. | OK. | fixed |
 | 2026-05-15 01:00 | PHASE-19-sec7 | A02 Crypto | auth-svc config: ServerPepper + AESKey nay reject `< 32 byte` ở startup (log.Fatalf). HMAC-SHA256 + AES-256 cần key ≥ 256-bit. | OK. | fixed |
 | 2026-05-15 01:00 | PHASE-19-sec7 | A03 Validation | auth-svc service.IsValidEmail() regex; auth_handler + dev_login validate email TRƯỚC khi GenerateEmailFingerprint. Tránh fingerprint pollution từ rác IdP. | OK. | fixed |
+| 2026-05-15 01:30 | PHASE-19-sec8 | A04 Insecure Design | room-svc/middleware/idempotency.go: Idempotency-Key middleware (opt-in header). SETNX Redis key `idem:{user}:{path}:{key}` TTL 60s. Duplicate trong window → 409. Wire vào POST /friend-requests + POST /friend-rooms/:id/messages. | OK. | fixed |
+| 2026-05-15 01:30 | PHASE-19-sec8 | confirmed | PKCE callback đã clear cookies COOKIE_PKCE + COOKIE_OIDC_STATE sau exchange (success path) hoặc clearAuthCookies (failure). SSO code single-use per OIDC spec. | Already correct. | confirmed |

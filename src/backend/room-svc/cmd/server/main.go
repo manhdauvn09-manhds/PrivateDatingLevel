@@ -151,7 +151,8 @@ func main() {
 	api.Get("/sse/notifications", sseHandler.Stream)
 
 	// Friend requests
-	api.Post("/friend-requests", roomHandler.SendRequest)
+	// PHASE-19-sec8: idempotency dedup for the create endpoint (most-spammed mutation).
+	api.Post("/friend-requests", middleware.IdempotencyKey(rdb), roomHandler.SendRequest)
 	api.Get("/friend-requests/incoming", roomHandler.GetIncomingRequests)
 	api.Get("/friend-requests/sent", roomHandler.GetSentRequests)
 	api.Put("/friend-requests/:requestID/accept", roomHandler.AcceptRequest)
@@ -164,7 +165,9 @@ func main() {
 	api.Get("/friend-rooms/:roomID", roomHandler.GetRoom)
 	api.Get("/friend-rooms/:roomID/messages", roomHandler.GetMessages)
 	// PHASE-19-sec: tighter cap on write paths to slow spam / brute commit.
+	// PHASE-19-sec8: + idempotency dedup so retried requests don't duplicate msgs.
 	api.Post("/friend-rooms/:roomID/messages",
+		middleware.IdempotencyKey(rdb),
 		middleware.RateLimit(rdb, 5, time.Second), roomHandler.SendMessage)
 	api.Post("/friend-rooms/:roomID/vote",
 		middleware.RateLimit(rdb, 2, 10*time.Second), roomHandler.SubmitLevelVote)
