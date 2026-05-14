@@ -77,3 +77,8 @@
 | 2026-05-14 22:00 | PHASE-19-seo | seo | `public/robots.txt` explicit Disallow: / + chặn GPTBot/CCBot/anthropic-ai/ClaudeBot/Google-Extended/PerplexityBot/Bytespider. Reinforce noindex meta. | OK. | done |
 | 2026-05-14 22:00 | PHASE-19-seo | seo | layout.tsx metadata.title chuyển sang template `{default, template}` để page set unique tab title qua `metadata.title = "..."`. Robots thêm `nocache: true`. | OK. | done |
 | 2026-05-14 22:00 | PHASE-19-seo | skip | hreflang / sitemap / OG / Twitter Card / JSON-LD — không apply do internal noindex app. Chỉ enable khi mở public marketing site. | N/A. | accepted |
+| 2026-05-14 22:30 | PHASE-19-seo2 | seo | layout.tsx: thêm `metadataBase` (env NEXT_PUBLIC_SITE_URL hoặc prod default), `alternates.canonical`+`languages.{vi,en}`, OG + Twitter Card block (share preview Slack/Zalo). | OK. | done |
+| 2026-05-14 22:30 | PHASE-19-seo2 | UX | `app/not-found.tsx` custom 404 brand-aware tiếng Việt + nút về trang chính. | OK. | done |
+| 2026-05-14 22:30 | PHASE-19-seo2 | UX | `app/error.tsx` global error boundary — không render `error.message` (A09 PII guard), hiện digest code + nút Thử lại. | OK. | done |
+| 2026-05-14 22:30 | PHASE-19-seo2 | seo | Lighthouse CI SEO threshold: từ "off" → warn ≥ 0.85. Catch regression khi accidentally bỏ noindex / lỗi meta. | OK. | done |
+| 2026-05-14 22:30 | PHASE-19-seo2 | defer | Per-route metadata: hầu hết page Next App Router là `"use client"` (state + hooks), không export static metadata được. Cần refactor wrap server component. | Defer. | open |

@@ -17,7 +17,12 @@ const inter = Inter({
   preload: true,
 });
 
+// PHASE-19-seo2: site URL drives canonical + OG. Defaults to prod domain;
+// override via NEXT_PUBLIC_SITE_URL in dev/staging.
+const siteUrl = process.env.NEXT_PUBLIC_SITE_URL ?? "https://app.privatelevelup.dating";
+
 export const metadata: Metadata = {
+  metadataBase: new URL(siteUrl),
   // PHASE-19-seo: title template — per-page metadata can set unique tab title.
   title: {
     default: "PrivateLevelUp",
@@ -27,6 +32,28 @@ export const metadata: Metadata = {
   applicationName: "PrivateLevelUp",
   robots: { index: false, follow: false, nocache: true },
   manifest: "/manifest.json",
+  // PHASE-19-seo2: canonical + vi/en alternates for share-target preview.
+  alternates: {
+    canonical: "/",
+    languages: {
+      vi: "/",
+      en: "/",
+    },
+  },
+  // OG/Twitter for in-org share previews (Slack/Zalo). robots=noindex still
+  // applies; this only affects how rich-previews render the share card.
+  openGraph: {
+    type: "website",
+    siteName: "PrivateLevelUp",
+    title: "PrivateLevelUp",
+    description: "Internal anonymous dating platform — web v2",
+    locale: "vi_VN",
+  },
+  twitter: {
+    card: "summary",
+    title: "PrivateLevelUp",
+    description: "Internal anonymous dating platform — web v2",
+  },
   icons: {
     icon: [
       { url: "/favicon.ico" },
