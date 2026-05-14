@@ -71,3 +71,6 @@
 | 2026-05-14 19:30 | PHASE-19-db | optimize | Health endpoint 4 svc Fiber (room/profile/matching/admin) thêm `db.PingContext` 1s timeout → trả 503 nếu DB down, k8s readiness chính xác. | identity-svc handler-level health defer. | done |
 | 2026-05-14 19:30 | PHASE-19-db | optimize | 4 svc Fiber `ratelimit.go` propagate `c.UserContext()` thay `context.Background()` — Redis pipeline cancel khi client disconnect. | OK. | done |
 | 2026-05-14 19:30 | PHASE-19-db | defer | Còn: prepared statement caching, hub Redis ctx propagate, avatar upload streaming (io.Copy), N+1 reports JOIN, MySQL DSN readTimeout. Cần refactor lớn. | open. | pending |
+| 2026-05-14 20:00 | PHASE-19-db2 | optimize | room-svc/websocket/hub.go: thêm `MaxClients = 10_000` const + check trong Register; reject + close conn nếu hub đầy. Single-session-per-user policy (đóng session cũ trước khi mở mới). | OK. | done |
+| 2026-05-14 20:00 | PHASE-19-db2 | optimize | 5 Dockerfile HEALTHCHECK interval 15s → 30s — giảm 50% conn ping/health endpoint. | OK. | done |
+| 2026-05-14 20:00 | PHASE-19-db2 | defer | Còn: Tx defer rollback (12 chỗ), LIMIT/OFFSET → cursor pagination, COUNT(*) Redis cache, SSE ctx propagate, Redis Pub/Sub Unsubscribe pattern, BeginTx explicit isolation, SELECT cột thay vì *, DSN maxAllowedPacket. | Cần refactor lớn. | open |

@@ -27,6 +27,6 @@ WORKDIR /app
 COPY --from=builder --chown=app:app /app/admin-svc .
 USER 10001:10001
 EXPOSE 8006
-HEALTHCHECK --interval=15s --timeout=5s --start-period=10s \
+HEALTHCHECK --interval=30s --timeout=5s --start-period=10s \
   CMD wget -qO- http://localhost:8006/health || exit 1
 CMD ["./admin-svc"]

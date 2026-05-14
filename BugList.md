@@ -91,3 +91,6 @@
 | 2026-05-14 19:30 | PHASE-19-db | optimize | /health chưa ping DB → k8s không biết DB down. | Add PingContext 1s timeout, 4 svc. | fixed |
 | 2026-05-14 19:30 | PHASE-19-db | optimize | ratelimit dùng context.Background → request cancel không huỷ Redis call. | Propagate c.UserContext(). | fixed |
 | 2026-05-14 19:30 | PHASE-19-db | defer | Prepared stmt, hub Redis ctx, avatar stream, N+1, DSN timeouts. | Cần task riêng. | open |
+| 2026-05-14 20:00 | PHASE-19-db2 | optimize | WS hub map unbounded → OOM khi nhiều client. | MaxClients=10k cap + reject + single-session-per-user. | fixed |
+| 2026-05-14 20:00 | PHASE-19-db2 | optimize | Dockerfile HEALTHCHECK 15s tạo conn liên tục. | Bump 30s, 5 Dockerfile. | fixed |
+| 2026-05-14 20:00 | PHASE-19-db2 | defer | Tx rollback, cursor pagination, COUNT cache, Pub/Sub unsub, isolation, SELECT cột, DSN tweak. | Cần task riêng. | open |

@@ -19,6 +19,10 @@ type Client struct {
 	Hub    *Hub
 }
 
+// PHASE-19-db2: cap concurrent WS clients to avoid unbounded map → OOM.
+// 10k is generous for a single-node deploy; multi-node scales via Redis Pub/Sub fanout.
+const MaxClients = 10_000
+
 type Hub struct {
 	mu      sync.RWMutex
 	clients map[string]*Client // userID -> Client
@@ -37,14 +41,26 @@ func NewHub(rdb *redis.Client) *Hub {
 	}
 }
 
+// Register returns nil + false when the hub has reached MaxClients capacity;
+// caller must close the conn cleanly in that case.
 func (h *Hub) Register(userID string, conn *websocket.Conn) *Client {
+	h.mu.Lock()
+	// Replace existing session for same user (single-session-per-user policy).
+	if existing, ok := h.clients[userID]; ok {
+		close(existing.Send)
+		delete(h.clients, userID)
+	}
+	if len(h.clients) >= MaxClients {
+		h.mu.Unlock()
+		log.Printf("WS: hub at capacity (%d) — rejecting user %s", MaxClients, userID)
+		return nil
+	}
 	client := &Client{
 		UserID: userID,
 		Conn:   conn,
 		Send:   make(chan []byte, 256),
 		Hub:    h,
 	}
-	h.mu.Lock()
 	h.clients[userID] = client
 	h.mu.Unlock()
 
@@ -98,6 +114,12 @@ func (h *Hub) IsOnline(userID string) bool {
 // HandleClient manages a single WebSocket connection's read/write
 func (h *Hub) HandleClient(c *websocket.Conn, userID string) {
 	client := h.Register(userID, c)
+	if client == nil {
+		// Hub at capacity — close cleanly.
+		_ = c.WriteMessage(websocket.CloseMessage, []byte{})
+		_ = c.Close()
+		return
+	}
 	defer h.Unregister(userID)
 
 	// Keep online status refreshed

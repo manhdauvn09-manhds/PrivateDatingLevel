@@ -28,6 +28,6 @@ COPY --from=builder --chown=app:app /app/matching-svc .
 RUN mkdir -p /secrets && chown -R app:app /secrets /app
 USER 10001:10001
 EXPOSE 8004
-HEALTHCHECK --interval=15s --timeout=5s --start-period=10s \
+HEALTHCHECK --interval=30s --timeout=5s --start-period=10s \
   CMD wget -qO- http://localhost:8004/health || exit 1
 CMD ["./matching-svc"]
