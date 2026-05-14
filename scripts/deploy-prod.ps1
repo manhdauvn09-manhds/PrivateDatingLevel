@@ -35,6 +35,12 @@ param(
 
 $ErrorActionPreference = "Stop"
 
+# ─── Auto-cd to repo root ────────────────────────────────────────────────────
+$repoRoot = Split-Path -Parent $PSScriptRoot
+Set-Location $repoRoot
+Write-Host ""
+Write-Host "→ cd $repoRoot" -ForegroundColor DarkGray
+
 function Write-Step {
     param([string]$Msg)
     Write-Host ""

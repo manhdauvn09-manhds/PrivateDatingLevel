@@ -33,6 +33,15 @@ param(
 
 $ErrorActionPreference = "Stop"
 
+# ─── Auto-cd to repo root ────────────────────────────────────────────────────
+# Script này nằm ở <repo>/scripts/. Tự chuyển vào repo root để
+# các đường dẫn tương đối (src/docker-compose.prod.yml…) hoạt động dù
+# user gọi từ bất kỳ thư mục nào.
+$repoRoot = Split-Path -Parent $PSScriptRoot
+Set-Location $repoRoot
+Write-Host ""
+Write-Host "→ cd $repoRoot" -ForegroundColor DarkGray
+
 # ─── Helpers ─────────────────────────────────────────────────────────────────
 function Write-Step {
     param([string]$Msg)
