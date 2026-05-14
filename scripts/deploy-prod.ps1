@@ -1,54 +1,43 @@
 # =============================================================================
-# deploy-prod.ps1 — Push PLD images to remote VPS (77.42.35.9) and start stack
+# deploy-prod.ps1 - Push PLD images to remote VPS (77.42.35.9) and start stack
 # =============================================================================
-# Two transfer modes:
-#   1. Registry  (-Mode registry, requires docker login + REGISTRY env)
-#   2. Save/load (-Mode save, default, no registry needed)
-#
-# Usage:
+# Usage (from anywhere; script auto-cd to repo root):
 #   powershell -ExecutionPolicy Bypass -File .\scripts\deploy-prod.ps1
-#   powershell -ExecutionPolicy Bypass -File .\scripts\deploy-prod.ps1 -Server 77.42.35.9 -User root
-#
-# Flags:
-#   -Server   <ip>     Target host (default 77.42.35.9)
-#   -User     <name>   SSH user (default root)
-#   -KeyPath  <path>   SSH private key (default $HOME\.ssh\id_rsa)
-#   -Mode     save|registry
-#   -RemoteDir <path>  Remote workdir (default /opt/apps/pld)
-#   -DryRun           Show commands without executing
+#   .\scripts\deploy-prod.ps1 -Server 77.42.35.9 -User root
 # =============================================================================
 
 #Requires -Version 5.1
 
 [CmdletBinding()]
 param(
-    [string]$Server     = "77.42.35.9",
-    [string]$User       = "root",
-    [string]$KeyPath    = "$HOME\.ssh\id_rsa",
+    [string]$Server      = "77.42.35.9",
+    [string]$User        = "root",
+    [string]$KeyPath     = "$HOME\.ssh\id_rsa",
     [ValidateSet("save","registry")]
-    [string]$Mode       = "save",
-    [string]$RemoteDir  = "/opt/apps/pld",
-    [string]$Tag        = "prod",
+    [string]$Mode        = "save",
+    [string]$RemoteDir   = "/opt/apps/pld",
+    [string]$Tag         = "prod",
     [string]$ComposeFile = "src/docker-compose.prod.yml",
     [switch]$DryRun
 )
 
 $ErrorActionPreference = "Stop"
 
-# ─── Auto-cd to repo root ────────────────────────────────────────────────────
+# Auto-cd to repo root.
 $repoRoot = Split-Path -Parent $PSScriptRoot
 Set-Location $repoRoot
-Write-Host ""
-Write-Host "→ cd $repoRoot" -ForegroundColor DarkGray
+
+$OutputEncoding = [System.Text.Encoding]::UTF8
+[Console]::OutputEncoding = [System.Text.Encoding]::UTF8
 
 function Write-Step {
     param([string]$Msg)
     Write-Host ""
-    Write-Host "▶ $Msg" -ForegroundColor Cyan
+    Write-Host "[STEP] $Msg" -ForegroundColor Cyan
 }
-function Write-Ok   { param([string]$Msg) Write-Host "  ✓ $Msg" -ForegroundColor Green }
-function Write-Warn { param([string]$Msg) Write-Host "  ⚠ $Msg" -ForegroundColor Yellow }
-function Write-Err  { param([string]$Msg) Write-Host "  ✗ $Msg" -ForegroundColor Red }
+function Write-Ok   { param([string]$Msg) Write-Host "  [OK]   $Msg" -ForegroundColor Green }
+function Write-Warn { param([string]$Msg) Write-Host "  [WARN] $Msg" -ForegroundColor Yellow }
+function Write-Err  { param([string]$Msg) Write-Host "  [FAIL] $Msg" -ForegroundColor Red }
 
 function Invoke-Ssh {
     param([string]$Cmd)
@@ -75,18 +64,19 @@ function Invoke-Scp {
 $totalSw = [System.Diagnostics.Stopwatch]::StartNew()
 
 Write-Host ""
-Write-Host "═══════════════════════════════════════════════════════════════════" -ForegroundColor White
-Write-Host " PLD Deploy → ${User}@${Server}:${RemoteDir}" -ForegroundColor White
-Write-Host "═══════════════════════════════════════════════════════════════════" -ForegroundColor White
+Write-Host "===================================================================" -ForegroundColor White
+Write-Host " PLD Deploy -> ${User}@${Server}:${RemoteDir}" -ForegroundColor White
+Write-Host "===================================================================" -ForegroundColor White
+Write-Host " repo: $repoRoot" -ForegroundColor DarkGray
 if ($DryRun) {
-    Write-Host " ⚠ DRY RUN — no changes will be applied" -ForegroundColor Yellow
+    Write-Host " [WARN] DRY RUN -- no changes will be applied" -ForegroundColor Yellow
 }
 
-# ─── Step 1: Local checks ───────────────────────────────────────────────────
-Write-Step "Step 1/6 — Local prerequisites"
+# --- Step 1: Local checks ---------------------------------------------------
+Write-Step "Step 1/6 - Local prerequisites"
 
 if (-not (Get-Command ssh -ErrorAction SilentlyContinue)) {
-    Write-Err "ssh not on PATH. Install OpenSSH client (Windows Settings → Optional Features)."
+    Write-Err "ssh not on PATH. Install OpenSSH client (Windows Settings -> Optional Features)."
     exit 1
 }
 Write-Ok "ssh found"
@@ -98,8 +88,8 @@ if (-not (Test-Path $KeyPath)) {
 }
 Write-Ok "SSH key: $KeyPath"
 
-# ─── Step 2: Remote reachability ────────────────────────────────────────────
-Write-Step "Step 2/6 — Probe remote host"
+# --- Step 2: Remote reachability --------------------------------------------
+Write-Step "Step 2/6 - Probe remote host"
 $rc = Invoke-Ssh "echo READY"
 if ($rc -ne 0) {
     Write-Err "Cannot ssh to ${User}@${Server}. Check firewall + key auth."
@@ -107,8 +97,8 @@ if ($rc -ne 0) {
 }
 Write-Ok "SSH reachable"
 
-# ─── Step 3: Image list ─────────────────────────────────────────────────────
-Write-Step "Step 3/6 — Local images"
+# --- Step 3: Image list -----------------------------------------------------
+Write-Step "Step 3/6 - Local images"
 $services = @("web", "auth-svc", "identity-svc", "profile-svc", "matching-svc", "room-svc", "admin-svc")
 $missing = @()
 foreach ($svc in $services) {
@@ -125,8 +115,8 @@ if ($missing.Count -gt 0) {
 }
 Write-Ok "All $($services.Count) images present locally"
 
-# ─── Step 4: Transfer images ────────────────────────────────────────────────
-Write-Step "Step 4/6 — Transferring images (mode: $Mode)"
+# --- Step 4: Transfer images ------------------------------------------------
+Write-Step "Step 4/6 - Transferring images (mode: $Mode)"
 
 if ($Mode -eq "save") {
     $tmpDir = Join-Path $env:TEMP "pld-deploy-$(Get-Date -Format 'yyyyMMddHHmmss')"
@@ -137,11 +127,11 @@ if ($Mode -eq "save") {
         $img = "pld/${svc}:${Tag}"
         $tarPath = Join-Path $tmpDir "${svc}.tar"
         $tarGz   = "${tarPath}.gz"
-        Write-Host "  → save $img → ${svc}.tar.gz" -ForegroundColor White
+        Write-Host "  -> save $img -> ${svc}.tar.gz" -ForegroundColor White
         if (-not $DryRun) {
             docker save -o $tarPath $img
             if ($LASTEXITCODE -ne 0) { Write-Err "docker save failed for $img"; exit 1 }
-            # Gzip via .NET (avoids needing 7zip)
+            # Gzip via .NET (no 7zip dep)
             $inStream  = [System.IO.File]::OpenRead($tarPath)
             $outStream = [System.IO.File]::Create($tarGz)
             $gz        = New-Object System.IO.Compression.GZipStream($outStream, [System.IO.Compression.CompressionLevel]::Fastest)
@@ -154,7 +144,7 @@ if ($Mode -eq "save") {
         $rc = Invoke-Scp $tarGz "${RemoteDir}/images/"
         if ($rc -ne 0) { Write-Err "scp failed for ${svc}.tar.gz"; exit 1 }
 
-        Write-Host "  → loading on remote..." -ForegroundColor White
+        Write-Host "  -> loading on remote..." -ForegroundColor White
         $rc = Invoke-Ssh "gunzip -c ${RemoteDir}/images/${svc}.tar.gz | docker load"
         if ($rc -ne 0) { Write-Err "docker load failed for ${svc}"; exit 1 }
         Write-Ok "$svc loaded on remote"
@@ -162,20 +152,19 @@ if ($Mode -eq "save") {
 
     if (-not $DryRun) { Remove-Item -Recurse -Force $tmpDir }
 } else {
-    Write-Warn "Registry mode — assumes you've already done 'docker push' for all pld/*:${Tag}"
+    Write-Warn "Registry mode -- assumes you've already done 'docker push' for all pld/*:${Tag}"
     Write-Host "    Remote will pull on 'compose up'." -ForegroundColor DarkGray
 }
 
-# ─── Step 5: Sync config + start stack ──────────────────────────────────────
-Write-Step "Step 5/6 — Sync compose config + restart stack"
+# --- Step 5: Sync config + start stack --------------------------------------
+Write-Step "Step 5/6 - Sync compose config + restart stack"
 
-# Send the compose file + nginx dir (assumes .env.prod already on server).
 Invoke-Ssh "mkdir -p ${RemoteDir}/src/nginx" | Out-Null
 Invoke-Scp "src/docker-compose.prod.yml" "${RemoteDir}/src/docker-compose.prod.yml" | Out-Null
 Invoke-Scp "src/nginx/nginx.conf" "${RemoteDir}/src/nginx/nginx.conf" | Out-Null
 Write-Ok "Config synced"
 
-# Hot-swap app containers (no -v so volumes survive).
+# Hot-swap app containers only; KEEP redis/minio for data persistence.
 $composeUp = "cd ${RemoteDir}/src && docker compose -f docker-compose.prod.yml --env-file .env.prod up -d --no-deps web auth-svc identity-svc profile-svc matching-svc room-svc admin-svc nginx"
 $rc = Invoke-Ssh $composeUp
 if ($rc -ne 0) {
@@ -184,10 +173,10 @@ if ($rc -ne 0) {
 }
 Write-Ok "Stack restarted"
 
-# ─── Step 6: Smoke check ────────────────────────────────────────────────────
-Write-Step "Step 6/6 — Smoke check"
+# --- Step 6: Smoke check ----------------------------------------------------
+Write-Step "Step 6/6 - Smoke check"
 
-$rc = Invoke-Ssh "cd ${RemoteDir}/src && docker compose -f docker-compose.prod.yml ps --format json | head -100"
+$rc = Invoke-Ssh "cd ${RemoteDir}/src && docker compose -f docker-compose.prod.yml ps"
 if ($rc -ne 0) {
     Write-Warn "Could not query 'ps'; smoke check skipped."
 } else {
@@ -196,16 +185,16 @@ if ($rc -ne 0) {
 
 $rc = Invoke-Ssh "curl -fsS http://127.0.0.1:18080/healthz 2>&1 | head -5"
 if ($rc -ne 0) {
-    Write-Warn "Healthz probe failed on remote :18080 — verify nginx + web ready."
+    Write-Warn "Healthz probe failed on remote :18080 -- verify nginx + web ready."
 } else {
     Write-Ok "Local healthz on remote responds"
 }
 
 $totalSw.Stop()
 Write-Host ""
-Write-Host "═══════════════════════════════════════════════════════════════════" -ForegroundColor White
-Write-Host " ✓ DEPLOY COMPLETE — $($totalSw.Elapsed.ToString("mm\:ss")) elapsed" -ForegroundColor Green
-Write-Host "═══════════════════════════════════════════════════════════════════" -ForegroundColor White
+Write-Host "===================================================================" -ForegroundColor White
+Write-Host " [OK] DEPLOY COMPLETE -- $($totalSw.Elapsed.ToString('mm\:ss')) elapsed" -ForegroundColor Green
+Write-Host "===================================================================" -ForegroundColor White
 Write-Host ""
 Write-Host " Verify externally:" -ForegroundColor White
 Write-Host "   https://privatedatinglevelup.allin1site.com/healthz" -ForegroundColor DarkGray
