@@ -1,0 +1,28 @@
+# Private LevelUp Dating — internal invite-only app, NOT for public indexing.
+# Reinforces the `<meta name="robots" content="noindex, nofollow">` set by Next.js metadata.
+User-agent: *
+Disallow: /
+
+# Explicitly disallow common crawlers + AI bots from training on internal data.
+User-agent: GPTBot
+Disallow: /
+
+User-agent: CCBot
+Disallow: /
+
+User-agent: anthropic-ai
+Disallow: /
+
+User-agent: ClaudeBot
+Disallow: /
+
+User-agent: Google-Extended
+Disallow: /
+
+User-agent: PerplexityBot
+Disallow: /
+
+User-agent: Bytespider
+Disallow: /
+
+# No sitemap on purpose — site is not meant to be indexed.

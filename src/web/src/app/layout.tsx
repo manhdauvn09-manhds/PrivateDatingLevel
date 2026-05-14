@@ -18,10 +18,14 @@ const inter = Inter({
 });
 
 export const metadata: Metadata = {
-  title: "PrivateLevelUp",
+  // PHASE-19-seo: title template — per-page metadata can set unique tab title.
+  title: {
+    default: "PrivateLevelUp",
+    template: "%s · PrivateLevelUp",
+  },
   description: "Internal anonymous dating platform — web v2",
   applicationName: "PrivateLevelUp",
-  robots: { index: false, follow: false },
+  robots: { index: false, follow: false, nocache: true },
   manifest: "/manifest.json",
   icons: {
     icon: [

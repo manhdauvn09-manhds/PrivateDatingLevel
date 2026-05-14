@@ -74,3 +74,6 @@
 | 2026-05-14 20:00 | PHASE-19-db2 | optimize | room-svc/websocket/hub.go: thêm `MaxClients = 10_000` const + check trong Register; reject + close conn nếu hub đầy. Single-session-per-user policy (đóng session cũ trước khi mở mới). | OK. | done |
 | 2026-05-14 20:00 | PHASE-19-db2 | optimize | 5 Dockerfile HEALTHCHECK interval 15s → 30s — giảm 50% conn ping/health endpoint. | OK. | done |
 | 2026-05-14 20:00 | PHASE-19-db2 | defer | Còn: Tx defer rollback (12 chỗ), LIMIT/OFFSET → cursor pagination, COUNT(*) Redis cache, SSE ctx propagate, Redis Pub/Sub Unsubscribe pattern, BeginTx explicit isolation, SELECT cột thay vì *, DSN maxAllowedPacket. | Cần refactor lớn. | open |
+| 2026-05-14 22:00 | PHASE-19-seo | seo | `public/robots.txt` explicit Disallow: / + chặn GPTBot/CCBot/anthropic-ai/ClaudeBot/Google-Extended/PerplexityBot/Bytespider. Reinforce noindex meta. | OK. | done |
+| 2026-05-14 22:00 | PHASE-19-seo | seo | layout.tsx metadata.title chuyển sang template `{default, template}` để page set unique tab title qua `metadata.title = "..."`. Robots thêm `nocache: true`. | OK. | done |
+| 2026-05-14 22:00 | PHASE-19-seo | skip | hreflang / sitemap / OG / Twitter Card / JSON-LD — không apply do internal noindex app. Chỉ enable khi mở public marketing site. | N/A. | accepted |
