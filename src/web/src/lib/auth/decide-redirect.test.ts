@@ -77,4 +77,55 @@ describe("decideRedirect", () => {
       decideRedirect({ pathname: "/profile/setup/2", hasSession: true, status: "new" }),
     ).toBeNull();
   });
+
+  // PHASE-17c admin gate
+  it("/admin/sign-in is reachable to non-admins (so they can authenticate)", () => {
+    expect(
+      decideRedirect({
+        pathname: "/admin/sign-in",
+        hasSession: false,
+        status: null,
+      }),
+    ).toBe("/sign-in");
+    expect(
+      decideRedirect({
+        pathname: "/admin/sign-in",
+        hasSession: true,
+        status: "verified",
+        isAdmin: false,
+      }),
+    ).toBeNull();
+  });
+
+  it("non-admin authenticated users get bounced from /admin pages to /home", () => {
+    expect(
+      decideRedirect({
+        pathname: "/admin/reports",
+        hasSession: true,
+        status: "verified",
+        isAdmin: false,
+      }),
+    ).toBe("/home");
+  });
+
+  it("admin user can open /admin/* freely", () => {
+    expect(
+      decideRedirect({
+        pathname: "/admin/reports",
+        hasSession: true,
+        status: "verified",
+        isAdmin: true,
+      }),
+    ).toBeNull();
+  });
+
+  it("admin pages redirect to /admin/sign-in when no session", () => {
+    expect(
+      decideRedirect({
+        pathname: "/admin/reports",
+        hasSession: false,
+        status: null,
+      }),
+    ).toBe("/admin/sign-in");
+  });
 });

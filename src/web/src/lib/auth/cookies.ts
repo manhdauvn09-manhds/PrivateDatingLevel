@@ -10,6 +10,8 @@ export const COOKIE_REFRESH = "pld_refresh";
 export const COOKIE_STATUS = "pld_status";
 export const COOKIE_PKCE = "pld_pkce";
 export const COOKIE_OIDC_STATE = "pld_oidc_state";
+/** JS-readable flag synced from BE on /api/auth/me so middleware can gate /admin/* in Edge runtime. */
+export const COOKIE_ADMIN = "pld_admin";
 
 const isProd = process.env.APP_ENV === "production";
 export const COOKIE_SECURE = process.env.COOKIE_SECURE === "true" || isProd;
@@ -64,7 +66,7 @@ export function setSessionCookies(res: NextResponse, input: SetSessionInput): vo
 /** Wipe every auth cookie (logout / 401 fallback). */
 export function clearAuthCookies(res: NextResponse): void {
   const cookies = res.cookies as unknown as ResponseCookies;
-  for (const name of [COOKIE_SESSION, COOKIE_REFRESH, COOKIE_STATUS, COOKIE_PKCE, COOKIE_OIDC_STATE]) {
+  for (const name of [COOKIE_SESSION, COOKIE_REFRESH, COOKIE_STATUS, COOKIE_PKCE, COOKIE_OIDC_STATE, COOKIE_ADMIN]) {
     cookies.set({
       name,
       value: "",

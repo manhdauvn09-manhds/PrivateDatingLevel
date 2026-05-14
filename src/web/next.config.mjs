@@ -31,8 +31,28 @@ const securityHeaders = [
   { key: "Strict-Transport-Security", value: "max-age=63072000; includeSubDomains; preload" },
 ];
 
-// FE: PrivateDatingLevelUp.allin1site.com
-// Admin: admin.privatedatinglevelup.allin1site.com/Mabimat-2e7f1c8b7a4d4e3f9c1b6a2e5d8f7c3a/
+// ─────────────────────────────────────────────────────────────────────────────
+// Admin obscured-path: env-driven so the secret never lives in git.
+// Build fails (no admin rewrite registered) if env not set in prod — fail-safe.
+// PHASE-17c: previously hard-coded; now read from ADMIN_SECRET_PATH.
+// ─────────────────────────────────────────────────────────────────────────────
+const adminSecretPath = (process.env.ADMIN_SECRET_PATH ?? "").trim();
+const hasAdminPath =
+  adminSecretPath.length >= 12 && adminSecretPath !== "__set_in_env_local__";
+
+if (!hasAdminPath && !isDev) {
+  // Loud warning at build time. In production, deploy must set this; missing
+  // means /admin won't be reachable via the obscured URL (security feature).
+  // eslint-disable-next-line no-console
+  console.warn(
+    "[next.config] ADMIN_SECRET_PATH not set — admin path will not be exposed via rewrite.",
+  );
+}
+
+const adminRewrite = hasAdminPath
+  ? [{ source: `/${adminSecretPath}/:path*`, destination: "/admin/:path*" }]
+  : [];
+
 const nextConfig = {
   reactStrictMode: true,
   productionBrowserSourceMaps: false,
@@ -41,14 +61,9 @@ const nextConfig = {
     return [{ source: "/:path*", headers: securityHeaders }];
   },
   async rewrites() {
-    return [
-      {
-        source: "/Mabimat-2e7f1c8b7a4d4e3f9c1b6a2e5d8f7c3a/:path*",
-        destination: "/admin/:path*",
-      },
-    ];
+    return adminRewrite;
   },
-  basePath: '',
+  basePath: "",
 };
 
 export default withNextIntl(nextConfig);

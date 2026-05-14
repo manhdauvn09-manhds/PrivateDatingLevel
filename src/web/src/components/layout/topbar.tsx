@@ -6,6 +6,7 @@ import { useTranslations } from "next-intl";
 import { useUIStore } from "@/stores/ui-store";
 
 import { IncomingRequestsBadge } from "./incoming-requests-badge";
+import { NotificationsBadge } from "./notifications-badge";
 
 export function Topbar() {
   const t = useTranslations("nav");
@@ -22,6 +23,7 @@ export function Topbar() {
       </div>
       <div className="flex items-center gap-2 text-xs text-muted-foreground">
         <IncomingRequestsBadge />
+        <NotificationsBadge />
         <button
           type="button"
           onClick={() => setTheme(next)}

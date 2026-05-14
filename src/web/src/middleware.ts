@@ -1,6 +1,6 @@
 import { NextResponse, type NextRequest } from "next/server";
 
-import { COOKIE_SESSION, COOKIE_STATUS, type UserStatusValue } from "@/lib/auth/cookies";
+import { COOKIE_ADMIN, COOKIE_SESSION, COOKIE_STATUS, type UserStatusValue } from "@/lib/auth/cookies";
 import { decideRedirect, type UserStatus } from "@/lib/auth/decide-redirect";
 
 export function middleware(request: NextRequest) {
@@ -8,12 +8,14 @@ export function middleware(request: NextRequest) {
 
   const session = request.cookies.get(COOKIE_SESSION)?.value;
   const statusRaw = request.cookies.get(COOKIE_STATUS)?.value as UserStatusValue | undefined;
+  const adminFlag = request.cookies.get(COOKIE_ADMIN)?.value === "1";
 
   const status: UserStatus | null = statusRaw ?? null;
   const target = decideRedirect({
     pathname,
     hasSession: Boolean(session),
     status,
+    isAdmin: adminFlag,
   });
 
   if (!target || target === pathname) return NextResponse.next();

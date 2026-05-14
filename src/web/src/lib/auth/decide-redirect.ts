@@ -7,6 +7,8 @@ export interface RedirectInput {
   pathname: string;
   hasSession: boolean;
   status: UserStatus | null;
+  /** PHASE-17c: gate /admin/* — true when `pld_admin === "1"`. */
+  isAdmin?: boolean;
 }
 
 /** Public routes that never require an authenticated session. */
@@ -45,9 +47,18 @@ export function isPublicPrefix(pathname: string): boolean {
  * The caller (`middleware.ts`) is responsible for converting that to a `NextResponse`.
  */
 export function decideRedirect(input: RedirectInput): string | null {
-  const { pathname, hasSession, status } = input;
+  const { pathname, hasSession, status, isAdmin = false } = input;
 
   if (isPublicPrefix(pathname)) return null;
+
+  // PHASE-17c: admin gate. /admin/sign-in is reachable to non-admins so they can
+  // authenticate. Other /admin/* paths require pld_admin=1, else redirect home
+  // (deliberately not 404 — middleware can't render arbitrary status without a
+  // page; redirect keeps it consistent with the rest of the app).
+  if (pathname.startsWith("/admin") && pathname !== "/admin/sign-in") {
+    if (!hasSession) return "/admin/sign-in";
+    if (!isAdmin) return "/home";
+  }
 
   // Unauthenticated user → only the splash/sign-in/onboarding pages are reachable.
   if (!hasSession) {
