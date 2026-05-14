@@ -1,0 +1,251 @@
+# =============================================================================
+# Private LevelUp Dating — PRODUCTION compose
+# =============================================================================
+# Differs from docker-compose.yml (dev):
+#   1. NO MySQL container — uses Cloud-managed DB via DSN env.
+#   2. Redis + MinIO OPTIONAL — comment out & use cloud equivalents (CF Workers
+#      KV, AWS ElastiCache, S3/R2/B2) for HA. Keep self-hosted only for MVP.
+#   3. Bind volumes to /var/data/pld/* on host (predictable backup path).
+#   4. Nginx binds 127.0.0.1:18080 (host-localhost only). A HOST-level reverse
+#      proxy / Cloudflare Tunnel forwards `app.privatedatinglevelup...` → :18080.
+#   5. Resource limits per container so one runaway doesn't starve Aetheria
+#      (which lives next to us on the same host).
+#   6. restart: unless-stopped — survives reboot but not manual stop.
+#
+# Apply: docker compose -f docker-compose.prod.yml --env-file .env.prod up -d
+# =============================================================================
+
+name: pld-prod
+
+x-go-defaults: &go-defaults
+  restart: unless-stopped
+  networks:
+    - pld-internal
+  env_file:
+    - .env.prod
+  deploy:
+    resources:
+      limits:
+        cpus: "0.5"
+        memory: 256M
+      reservations:
+        memory: 64M
+  logging:
+    driver: "json-file"
+    options:
+      max-size: "10m"
+      max-file: "3"
+
+services:
+  # ── Edge nginx (binds host localhost only; real edge = Cloudflare/Traefik) ──
+  nginx:
+    image: nginx:1.25-alpine
+    container_name: pld_nginx
+    restart: unless-stopped
+    ports:
+      # IMPORTANT: bind to 127.0.0.1 ONLY — host-level reverse proxy or
+      # Cloudflare Tunnel routes `privatedatinglevelup.allin1site.com` → :18080.
+      - "127.0.0.1:18080:80"
+    volumes:
+      - ./nginx/nginx.conf:/etc/nginx/nginx.conf:ro
+      - /var/data/pld/nginx/logs:/var/log/nginx
+    networks:
+      - pld-internal
+    depends_on:
+      - web
+      - auth-svc
+      - identity-svc
+      - profile-svc
+      - matching-svc
+      - room-svc
+      - admin-svc
+    deploy:
+      resources:
+        limits:
+          cpus: "0.3"
+          memory: 64M
+    logging:
+      driver: "json-file"
+      options:
+        max-size: "10m"
+        max-file: "3"
+
+  # ── Next.js web (BFF + UI) ─────────────────────────────────────────────────
+  web:
+    <<: *go-defaults
+    build:
+      context: ./web
+      target: production
+    image: pld/web:prod
+    container_name: pld_web
+    expose:
+      - "3000"
+    environment:
+      NODE_ENV: production
+      APP_ENV: production
+      PORT: "3000"
+
+  # ── Go microservices ───────────────────────────────────────────────────────
+  auth-svc:
+    <<: *go-defaults
+    build:
+      context: ./backend/auth-svc
+      target: production
+    image: pld/auth-svc:prod
+    container_name: pld_auth
+    expose:
+      - "8001"
+    volumes:
+      - /var/data/pld/secrets:/secrets:ro
+
+  identity-svc:
+    <<: *go-defaults
+    build:
+      context: ./backend/identity-svc
+      target: production
+    image: pld/identity-svc:prod
+    container_name: pld_identity
+    expose:
+      - "8002"
+    volumes:
+      - /var/data/pld/secrets:/secrets:ro
+
+  profile-svc:
+    <<: *go-defaults
+    build:
+      context: ./backend/profile-svc
+      target: production
+    image: pld/profile-svc:prod
+    container_name: pld_profile
+    expose:
+      - "8003"
+    volumes:
+      - /var/data/pld/secrets:/secrets:ro
+    deploy:
+      resources:
+        limits:
+          cpus: "0.7"
+          memory: 384M
+        reservations:
+          memory: 96M
+
+  matching-svc:
+    <<: *go-defaults
+    build:
+      context: ./backend/matching-svc
+      target: production
+    image: pld/matching-svc:prod
+    container_name: pld_matching
+    expose:
+      - "8004"
+    volumes:
+      - /var/data/pld/secrets:/secrets:ro
+
+  room-svc:
+    <<: *go-defaults
+    build:
+      context: ./backend/room-svc
+      target: production
+    image: pld/room-svc:prod
+    container_name: pld_room
+    expose:
+      - "8005"
+    volumes:
+      - /var/data/pld/secrets:/secrets:ro
+    deploy:
+      resources:
+        limits:
+          cpus: "1.0"   # WS hub holds long-lived conns
+          memory: 512M
+        reservations:
+          memory: 128M
+
+  admin-svc:
+    <<: *go-defaults
+    build:
+      context: ./backend/admin-svc
+      target: production
+    image: pld/admin-svc:prod
+    container_name: pld_admin
+    expose:
+      - "8006"
+    volumes:
+      - /var/data/pld/secrets:/secrets:ro
+
+  # ── Optional self-hosted Redis (skip if using cloud Redis) ─────────────────
+  redis:
+    image: redis:7-alpine
+    container_name: pld_redis
+    restart: unless-stopped
+    # PHASE-19-sec: requirepass + maxmemory eviction policy + protected mode on.
+    command: >
+      redis-server
+      --requirepass ${REDIS_PASSWORD:?REDIS_PASSWORD must be set}
+      --maxmemory 256mb
+      --maxmemory-policy allkeys-lru
+      --protected-mode yes
+      --appendonly yes
+      --appendfsync everysec
+    volumes:
+      - /var/data/pld/redis:/data
+    networks:
+      - pld-internal
+    deploy:
+      resources:
+        limits:
+          cpus: "0.3"
+          memory: 320M
+    logging:
+      driver: "json-file"
+      options:
+        max-size: "10m"
+        max-file: "3"
+    healthcheck:
+      test: ["CMD", "redis-cli", "-a", "${REDIS_PASSWORD}", "ping"]
+      interval: 30s
+      timeout: 3s
+      retries: 5
+
+  # ── Optional self-hosted MinIO (skip if using S3/R2) ───────────────────────
+  minio:
+    image: minio/minio:latest
+    container_name: pld_minio
+    restart: unless-stopped
+    command: server /data --console-address ":9001"
+    environment:
+      MINIO_ROOT_USER: ${MINIO_ROOT_USER:?MINIO_ROOT_USER must be set}
+      MINIO_ROOT_PASSWORD: ${MINIO_ROOT_PASSWORD:?MINIO_ROOT_PASSWORD must be set}
+      MINIO_BROWSER: "off"  # console disabled in prod (admin via mc CLI only)
+    expose:
+      - "9000"
+    volumes:
+      - /var/data/pld/minio:/data
+    networks:
+      - pld-internal
+    deploy:
+      resources:
+        limits:
+          cpus: "0.5"
+          memory: 512M
+    logging:
+      driver: "json-file"
+      options:
+        max-size: "10m"
+        max-file: "3"
+    healthcheck:
+      test: ["CMD", "curl", "-fsS", "http://localhost:9000/minio/health/live"]
+      interval: 30s
+      timeout: 5s
+      retries: 5
+
+networks:
+  # Isolated bridge — does NOT share with Aetheria network on the same host.
+  # Both apps coexist by being on separate Docker networks + binding nginx to
+  # different host ports (127.0.0.1:18080 vs e.g. 127.0.0.1:18081).
+  pld-internal:
+    name: pld-internal
+    driver: bridge
+
+# Volumes are bind-mounted to /var/data/pld/* for predictable backup paths.
+# (Docker named volumes would also survive `down` but live under /var/lib/docker
+#  which is harder to backup with rsync.)

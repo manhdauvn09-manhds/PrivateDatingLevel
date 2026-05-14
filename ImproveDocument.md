@@ -97,3 +97,6 @@
 | 2026-05-15 00:00 | PHASE-19-seo5 | UX | globals.css `html { -webkit-text-size-adjust: 100% }` — iOS Safari không auto-zoom text khi xoay landscape. | OK. | done |
 | 2026-05-15 00:00 | PHASE-19-seo5 | perf | nginx.conf thêm block brotli commented (image alpine default không build brotli). Uncomment sau khi swap sang custom image có `ngx_brotli`. Brotli ~20% nhỏ hơn gzip cho JS/CSS. | Doc only — cần infra. | partial |
 | 2026-05-15 00:00 | PHASE-19-seo5 | summary | SEO audit cho internal noindex app **completed** — round 5 chủ yếu marginal a11y/perf hint. Recommend stop SEO audit cycles. | N/A. | done |
+| 2026-05-15 02:00 | PHASE-19-deploy | infra | Tạo `src/docker-compose.prod.yml` cho multi-app deploy: bỏ MySQL (cloud), bind nginx 127.0.0.1:18080, resource limits per container, bind mount `/var/data/pld/*` để data persist. | OK. | done |
+| 2026-05-15 02:00 | PHASE-19-deploy | infra | `src/.env.prod.example` template: 2 DSN cloud, OIDC, JWT keys mount path, ADMIN_SECRET_PATH, trusted CIDR, BACKEND_*_READY env flags. | OK. | done |
+| 2026-05-15 02:00 | PHASE-19-deploy | doc | `MULTI_APP_DEPLOY.md`: architecture diagram, folder layout `/opt/apps`, cloud DB GRANTS, secret gen, host nginx route, backup cron + restore, redeploy zero-data-loss procedure, resource forecast. | OK. | done |
