@@ -42,8 +42,18 @@ export async function GET(request: NextRequest) {
   url.searchParams.set("code_challenge_method", "S256");
   url.searchParams.set("state", state);
 
+  // PHASE-19-fe-sec: open-redirect hardening. Only accept same-origin paths.
+  //  - reject "//evil.com" (protocol-relative)
+  //  - reject "/\evil.com" / backslash trick (some browsers normalise)
+  //  - reject anything that decodes to "://" after URL-decode
   const next = request.nextUrl.searchParams.get("next");
-  if (next && next.startsWith("/")) {
+  if (
+    next &&
+    next.startsWith("/") &&
+    !next.startsWith("//") &&
+    !next.startsWith("/\\") &&
+    !decodeURIComponent(next).includes("://")
+  ) {
     // Stash post-login destination in the state cookie payload.
     url.searchParams.set("state", `${state}.${encodeURIComponent(next)}`);
   }

@@ -19,6 +19,24 @@ export function useLogout() {
     // stale PII in localStorage.
     resetDraft();
     clearAuth();
+    // PHASE-19-fe-sec: nuke ALL pld_* localStorage keys + sessionStorage so no
+    // stale UI / draft / cache survives logout (defense-in-depth for XSS replay).
+    if (typeof window !== "undefined") {
+      try {
+        const ls = window.localStorage;
+        const toRemove: string[] = [];
+        for (let i = 0; i < ls.length; i++) {
+          const k = ls.key(i);
+          if (k && (k.startsWith("pld_") || k.startsWith("pld-") || k.startsWith("auth-") || k.includes("draft"))) {
+            toRemove.push(k);
+          }
+        }
+        toRemove.forEach((k) => ls.removeItem(k));
+        window.sessionStorage.clear();
+      } catch {
+        /* localStorage unavailable in private mode */
+      }
+    }
     try {
       await fetch("/api/auth/logout", { method: "POST", credentials: "include" });
     } catch {

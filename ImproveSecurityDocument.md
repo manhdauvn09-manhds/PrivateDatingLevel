@@ -105,3 +105,8 @@
 | 2026-05-14 19:00 | PHASE-19-sec4 | A05 Misconfig | 6 Dockerfile production stage thêm USER 10001:10001 (non-root) — drop CAP_NET_BIND_SERVICE etc khỏi container. Identity scratch image dùng numeric UID. | OK. | fixed |
 | 2026-05-14 19:00 | PHASE-19-sec4 | A09 Logging | Fiber logger 4 svc dùng explicit Format = "${time} | ${status} | ${latency} | ${method} ${path}" — bỏ default body/query log → tránh leak password/token trong access log. | OK. | fixed |
 | 2026-05-14 19:00 | PHASE-19-sec4 | Doc | SECURITY.md bổ sung CF WAF rules + Docker secrets policy + compose ports rule cho prod. | Doc only. | mitigated |
+| 2026-05-14 20:30 | PHASE-19-fe-sec | A01 Open Redirect | api/auth/start `?next=` nay reject `//` (protocol-relative), `/\`, và `://` sau decode. Chỉ accept same-origin path. | OK. | fixed |
+| 2026-05-14 20:30 | PHASE-19-fe-sec | A02 Sensitive Data | use-logout nay nuke toàn bộ key localStorage `pld_*` + `pld-*` + `auth-*` + chứa "draft" + sessionStorage.clear(). Defense vs XSS replay sau logout. | OK. | fixed |
+| 2026-05-14 20:30 | PHASE-19-fe-sec | A05 Misconfig | Onboarding flag versioned `pld_onboarding_done_v2` — bump version sẽ force re-show khi revise UI/copy. | OK. | fixed |
+| 2026-05-14 20:30 | PHASE-19-fe-sec | A09 Logging | SW register silent fallback (bỏ console.warn) — không leak init trace + không pollute browser console end user. | OK. | fixed |
+| 2026-05-14 20:30 | PHASE-19-fe-sec | accept | pld_status cookie JS-readable: cần thiết cho middleware Edge runtime check status nhanh. XSS đọc được chỉ là status enum, không phải token. | Accepted. | accepted |

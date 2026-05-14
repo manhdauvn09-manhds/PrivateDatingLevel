@@ -94,3 +94,8 @@
 | 2026-05-14 20:00 | PHASE-19-db2 | optimize | WS hub map unbounded → OOM khi nhiều client. | MaxClients=10k cap + reject + single-session-per-user. | fixed |
 | 2026-05-14 20:00 | PHASE-19-db2 | optimize | Dockerfile HEALTHCHECK 15s tạo conn liên tục. | Bump 30s, 5 Dockerfile. | fixed |
 | 2026-05-14 20:00 | PHASE-19-db2 | defer | Tx rollback, cursor pagination, COUNT cache, Pub/Sub unsub, isolation, SELECT cột, DSN tweak. | Cần task riêng. | open |
+| 2026-05-14 20:30 | PHASE-19-fe-sec | security | Open redirect `?next=//evil.com` qua startsWith("/") bypass. | Reject `//`, `/\`, decoded `://`. | fixed |
+| 2026-05-14 20:30 | PHASE-19-fe-sec | security | Logout không clear toàn bộ pld_* localStorage. | Iterate localStorage + sessionStorage.clear() trong useLogout. | fixed |
+| 2026-05-14 20:30 | PHASE-19-fe-sec | review | Onboarding flag không versioned. | Bump suffix _v2. | fixed |
+| 2026-05-14 20:30 | PHASE-19-fe-sec | review | SW register console.warn lộ trace prod. | Silent catch. | fixed |
+| 2026-05-14 20:30 | PHASE-19-fe-sec | defer | CSP style nonce migration, SRI external scripts, SW scope hẹp. | Refactor lớn / không có ext script. | open |

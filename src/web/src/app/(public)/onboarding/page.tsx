@@ -8,7 +8,8 @@ import { useEffect, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 
-const ONBOARDING_DONE_KEY = "pld_onboarding_done";
+// PHASE-19-fe-sec: version key so future onboarding revisions force re-show.
+const ONBOARDING_DONE_KEY = "pld_onboarding_done_v2";
 const PAGE_COUNT = 3;
 
 export default function OnboardingPage() {

@@ -16,13 +16,13 @@ export function ServiceWorkerRegister() {
       window.location.hostname === "127.0.0.1";
     if (!supportsServiceWorker) return;
 
-    // Defer registration to idle so it never blocks first paint.
+    // PHASE-19-fe-sec: silent fallback in prod — SW failure is non-essential and
+    // logging the error pollutes the browser console for end users + leaks SW init trace.
     const register = () => {
       void navigator.serviceWorker
         .register("/sw.js", { scope: "/" })
-        .catch((err) => {
-          // eslint-disable-next-line no-console
-          console.warn("[sw] registration failed", err);
+        .catch(() => {
+          /* swallow — SW is best-effort, not critical to app function */
         });
     };
     if ("requestIdleCallback" in window) {
