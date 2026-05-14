@@ -35,9 +35,11 @@ func main() {
 		log.Fatalf("failed to open DB: %v", err)
 	}
 	defer db.Close()
-	db.SetMaxOpenConns(10)
-	db.SetMaxIdleConns(5)
+	// PHASE-19-db: bump từ 10/5 → 15/8 — admin reports list 50 row hay blocking.
+	db.SetMaxOpenConns(15)
+	db.SetMaxIdleConns(8)
 	db.SetConnMaxLifetime(5 * time.Minute)
+	db.SetConnMaxIdleTime(2 * time.Minute)
 
 	ctx, cancel := context.WithTimeout(context.Background(), 15*time.Second)
 	defer cancel()
@@ -79,8 +81,13 @@ func main() {
 	// nginx allowlist + JWT + DB-level is_admin check already provide layered control).
 	app.Use(middleware.RealIP())
 
-	// PHASE-19-sec3: trimmed health.
+	// PHASE-19-sec3+db: trimmed + DB ping cho k8s readiness.
 	app.Get("/health", func(c *fiber.Ctx) error {
+		pctx, cancel := context.WithTimeout(c.UserContext(), 1*time.Second)
+		defer cancel()
+		if err := db.PingContext(pctx); err != nil {
+			return c.Status(fiber.StatusServiceUnavailable).JSON(fiber.Map{"status": "degraded"})
+		}
 		return c.JSON(fiber.Map{"status": "ok"})
 	})
 

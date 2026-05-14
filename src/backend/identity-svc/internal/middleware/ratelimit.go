@@ -2,7 +2,6 @@
 package middleware
 
 import (
-	"context"
 	"fmt"
 	"time"
 
@@ -16,7 +15,8 @@ func RateLimit(rdb *redis.Client, n int64, window time.Duration) fiber.Handler {
 		key := fmt.Sprintf("rate:%s:%s", c.Path(), ip)
 
 		now := time.Now()
-		ctx := context.Background()
+		// PHASE-19-db: propagate request context.
+		ctx := c.UserContext()
 		pipe := rdb.Pipeline()
 		pipe.ZRemRangeByScore(ctx, key, "0", fmt.Sprintf("%d", now.Add(-window).UnixNano()))
 		pipe.ZAdd(ctx, key, redis.Z{

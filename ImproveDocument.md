@@ -66,3 +66,8 @@
 | 2026-05-14 17:05 | PHASE-19a | backend-gap | Web Push BE chưa có: cần `/api/v1/push/vapid` (return VAPID public), `/api/v1/push/subscribe` (lưu PushSubscription per device), `/api/v1/push/unsubscribe`, + worker gửi push qua web-push lib + notifications.type → push routing. | Env flag `BACKEND_PUSH_READY=1`. | pending |
 | 2026-05-14 17:05 | PHASE-19b | improve | CSP migration nonce-based — middleware sinh nonce mỗi request; bỏ `unsafe-eval` từ script-src. Browsers hỗ trợ strict-dynamic (Chrome/Firefox/Safari/Edge từ ~2019) sẽ ignore `unsafe-inline`, browsers cũ vẫn run nhưng kém an toàn hơn. | OK. | done |
 | 2026-05-14 17:05 | PHASE-19c | backend-gap | `/api/v1/reports` BE cần accept multipart/form-data + JSON; FE đã forward đúng. Env flag `BACKEND_REPORT_READY=1`. | Khi BE finalize, bật flag. | pending |
+| 2026-05-14 19:30 | PHASE-19-db | optimize | 6 svc thêm `db.SetConnMaxIdleTime(2*time.Minute)` — idle conn reap, không tốn slot pool. | OK. | done |
+| 2026-05-14 19:30 | PHASE-19-db | optimize | admin-svc pool bump 10/5 → 15/8 — admin reports list 50 row hay blocking. | OK. | done |
+| 2026-05-14 19:30 | PHASE-19-db | optimize | Health endpoint 4 svc Fiber (room/profile/matching/admin) thêm `db.PingContext` 1s timeout → trả 503 nếu DB down, k8s readiness chính xác. | identity-svc handler-level health defer. | done |
+| 2026-05-14 19:30 | PHASE-19-db | optimize | 4 svc Fiber `ratelimit.go` propagate `c.UserContext()` thay `context.Background()` — Redis pipeline cancel khi client disconnect. | OK. | done |
+| 2026-05-14 19:30 | PHASE-19-db | defer | Còn: prepared statement caching, hub Redis ctx propagate, avatar upload streaming (io.Copy), N+1 reports JOIN, MySQL DSN readTimeout. Cần refactor lớn. | open. | pending |

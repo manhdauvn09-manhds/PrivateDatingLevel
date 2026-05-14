@@ -86,3 +86,8 @@
 | 2026-05-14 19:00 | PHASE-19-sec4 | security | Fiber logger default ghi query string. | Custom Format chỉ method+path+status. | fixed |
 | 2026-05-14 19:00 | PHASE-19-sec4 | security | Refresh cookie SameSite=Lax. | Strict (BFF-internal). | fixed |
 | 2026-05-14 19:00 | PHASE-19-sec4 | review | Defer: JWT iss/aud, Docker secrets, DB port prod, helmet headers. | Doc trong SECURITY.md. | open |
+| 2026-05-14 19:30 | PHASE-19-db | optimize | Thiếu SetConnMaxIdleTime → idle conn không reap. | Thêm 2m mọi svc. | fixed |
+| 2026-05-14 19:30 | PHASE-19-db | optimize | admin-svc pool 10/5 nhỏ cho reports list. | Bump 15/8. | fixed |
+| 2026-05-14 19:30 | PHASE-19-db | optimize | /health chưa ping DB → k8s không biết DB down. | Add PingContext 1s timeout, 4 svc. | fixed |
+| 2026-05-14 19:30 | PHASE-19-db | optimize | ratelimit dùng context.Background → request cancel không huỷ Redis call. | Propagate c.UserContext(). | fixed |
+| 2026-05-14 19:30 | PHASE-19-db | defer | Prepared stmt, hub Redis ctx, avatar stream, N+1, DSN timeouts. | Cần task riêng. | open |

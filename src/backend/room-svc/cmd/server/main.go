@@ -43,6 +43,7 @@ func main() {
 	db.SetMaxOpenConns(25)
 	db.SetMaxIdleConns(10)
 	db.SetConnMaxLifetime(5 * time.Minute)
+	db.SetConnMaxIdleTime(2 * time.Minute) // PHASE-19-db: reap idle conn sau 2m
 
 	ctx, cancel := context.WithTimeout(context.Background(), 15*time.Second)
 	defer cancel()
@@ -111,8 +112,13 @@ func main() {
 
 	jwtMiddleware := middleware.NewJWTMiddleware(cfg.JWTPublicKeyPath)
 
-	// PHASE-19-sec3: health response trimmed — service name removed to avoid fingerprinting.
+	// PHASE-19-sec3+db: trimmed response + ping DB (k8s readiness probe).
 	app.Get("/health", func(c *fiber.Ctx) error {
+		pctx, cancel := context.WithTimeout(c.UserContext(), 1*time.Second)
+		defer cancel()
+		if err := db.PingContext(pctx); err != nil {
+			return c.Status(fiber.StatusServiceUnavailable).JSON(fiber.Map{"status": "degraded"})
+		}
 		return c.JSON(fiber.Map{"status": "ok"})
 	})
 
