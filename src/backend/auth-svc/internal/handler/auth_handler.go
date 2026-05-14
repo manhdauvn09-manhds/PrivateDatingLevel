@@ -100,6 +100,12 @@ func (h *AuthHandler) Callback(c *gin.Context) {
 		return
 	}
 
+	// PHASE-19-sec7: validate email format before fingerprinting — never pollute
+	// the identity table with a "fingerprint" derived from garbage IdP responses.
+	if !service.IsValidEmail(userInfo.Email) {
+		errorJSON(c, http.StatusBadRequest, "invalid_email", "SSO returned an invalid email")
+		return
+	}
 	// Derive a privacy-preserving fingerprint from the email.
 	fingerprint := service.GenerateEmailFingerprint(userInfo.Email, h.cfg.ServerPepper)
 

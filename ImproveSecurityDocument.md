@@ -120,3 +120,7 @@
 | 2026-05-14 21:30 | PHASE-19-sec6 | A05 Misconfig | 5 svc RealIP log WARNING stderr nếu APP_ENV=production và TRUSTED_PROXY_CIDRS không set. Ops không thể ship sót config. | OK. | fixed |
 | 2026-05-14 21:30 | PHASE-19-sec6 | confirmed | ENABLE_DEV_LOGIN default = "false" + AppEnv != "production" guard (auth-svc/config). Không cần fix thêm. | Already mitigated. | confirmed |
 | 2026-05-15 00:30 | PHASE-19-fe-sec2 | A05 / Storage | profile-draft-store nay dùng custom localStorage wrapper với cap 50KB. Payload vượt cap → console.warn + skip persist (memory state vẫn OK). Tránh quota DoS + paste-bomb. | OK. | fixed |
+| 2026-05-15 01:00 | PHASE-19-sec7 | A03 Validation | admin-svc CreateReport: ReportType enum-validate (7 ENUM giá trị từ schema) + Description max 1000 ký tự. Tránh rác vào DB ENUM. | OK. | fixed |
+| 2026-05-15 01:00 | PHASE-19-sec7 | A04 Insecure Design | admin-svc CreateReport weekly-count query nay fail-closed: DB lỗi → trả 503, không silently bypass rate limit. | OK. | fixed |
+| 2026-05-15 01:00 | PHASE-19-sec7 | A02 Crypto | auth-svc config: ServerPepper + AESKey nay reject `< 32 byte` ở startup (log.Fatalf). HMAC-SHA256 + AES-256 cần key ≥ 256-bit. | OK. | fixed |
+| 2026-05-15 01:00 | PHASE-19-sec7 | A03 Validation | auth-svc service.IsValidEmail() regex; auth_handler + dev_login validate email TRƯỚC khi GenerateEmailFingerprint. Tránh fingerprint pollution từ rác IdP. | OK. | fixed |

@@ -2,6 +2,7 @@ package config
 
 import (
 	"fmt"
+	"log"
 	"os"
 	"strconv"
 	"strings"
@@ -94,7 +95,16 @@ func Load() (*Config, error) {
 
 	// Security
 	cfg.ServerPepper = requireEnv("SERVER_PEPPER")
+	// PHASE-19-sec7: minimum 32-byte (256-bit) pepper for HMAC-SHA256.
+	// Short peppers can be brute-forced offline given a known fingerprint+email.
+	if len(cfg.ServerPepper) < 32 {
+		log.Fatalf("SERVER_PEPPER must be ≥ 32 bytes; got %d", len(cfg.ServerPepper))
+	}
 	cfg.AESKey = requireEnv("AES_KEY")
+	// AES-256 needs 32 bytes; reject shorter keys.
+	if len(cfg.AESKey) < 32 {
+		log.Fatalf("AES_KEY must be ≥ 32 bytes; got %d", len(cfg.AESKey))
+	}
 
 	// App
 	cfg.AppPort = envOrDefault("APP_PORT", "8001")

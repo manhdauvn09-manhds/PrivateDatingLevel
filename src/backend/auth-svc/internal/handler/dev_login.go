@@ -42,6 +42,12 @@ func (h *AuthHandler) DevLogin(c *gin.Context) {
 	}
 
 	ctx := c.Request.Context()
+	// PHASE-19-sec7: double-check email format (gin binding already does basic check,
+	// but the fingerprint pollution risk warrants belt-and-suspenders).
+	if !service.IsValidEmail(req.Email) {
+		errorJSON(c, http.StatusBadRequest, "invalid_email", "Email format is invalid")
+		return
+	}
 	fingerprint := service.GenerateEmailFingerprint(req.Email, h.cfg.ServerPepper)
 
 	identityRec, err := h.identityRepo.FindByEmailFingerprint(ctx, fingerprint)

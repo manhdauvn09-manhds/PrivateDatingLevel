@@ -108,3 +108,7 @@
 | 2026-05-14 21:30 | PHASE-19-sec6 | security | 4 Fiber svc thiếu ErrorHandler → leak err string. | Generic internal_error response. | fixed |
 | 2026-05-14 21:30 | PHASE-19-sec6 | security | TRUSTED_PROXY_CIDRS unset prod im lặng → CF-IP audit mất. | Loud stderr WARNING khi APP_ENV=production. | fixed |
 | 2026-05-14 21:30 | PHASE-19-sec6 | defer | pprof check, WSMessage type allowlist, health WAF doc, avatar UUID HMAC. | Cần task riêng / doc-level. | open |
+| 2026-05-15 01:00 | PHASE-19-sec7 | security | admin CreateReport: ReportType không enum, Description không cap, weekly-count nuốt err. | Enum-validate + cap 1000 + fail-closed DB err. | fixed |
+| 2026-05-15 01:00 | PHASE-19-sec7 | security | auth-svc ServerPepper/AESKey không kiểm length. | log.Fatalf nếu < 32 byte. | fixed |
+| 2026-05-15 01:00 | PHASE-19-sec7 | security | OIDC email không validate trước HMAC fingerprint. | IsValidEmail() regex wire vào 2 callsite. | fixed |
+| 2026-05-15 01:00 | PHASE-19-sec7 | defer | BodyParser tag validator/v10, WSMessage typed Payload, pprof check. | Refactor lớn. | open |

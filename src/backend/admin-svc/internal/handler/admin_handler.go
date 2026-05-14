@@ -23,6 +23,19 @@ func NewAdminHandler(db *sql.DB) *AdminHandler {
 
 // ─── User Reports ─────────────────────────────────────────────────────────────
 
+// PHASE-19-sec7: allowed report reasons — must mirror schema.sql reports.reason ENUM.
+var allowedReportReasons = map[string]struct{}{
+	"harassment":              {},
+	"spam":                    {},
+	"pii_exposure_attempt":    {},
+	"identity_reveal_attempt": {},
+	"inappropriate_content":   {},
+	"fake_profile":            {},
+	"other":                   {},
+}
+
+const maxReportDescBytes = 1000
+
 // CreateReport handles POST /api/v1/reports
 func (h *AdminHandler) CreateReport(c *fiber.Ctx) error {
 	reporterID, ok := c.Locals("user_id").(string)
@@ -43,6 +56,19 @@ func (h *AdminHandler) CreateReport(c *fiber.Ctx) error {
 			"message": "reported_id and report_type are required",
 		})
 	}
+	// PHASE-19-sec7: enum-validate ReportType + cap Description length.
+	if _, allowed := allowedReportReasons[req.ReportType]; !allowed {
+		return c.Status(fiber.StatusBadRequest).JSON(fiber.Map{
+			"error":   "invalid_report_type",
+			"message": "Lý do báo cáo không hợp lệ",
+		})
+	}
+	if len(req.Description) > maxReportDescBytes {
+		return c.Status(fiber.StatusBadRequest).JSON(fiber.Map{
+			"error":   "description_too_long",
+			"message": "Mô tả vượt quá 1000 ký tự",
+		})
+	}
 	if reporterID == req.ReportedID {
 		return c.Status(fiber.StatusBadRequest).JSON(fiber.Map{
 			"error":   "invalid_target",
@@ -52,11 +78,17 @@ func (h *AdminHandler) CreateReport(c *fiber.Ctx) error {
 
 	ctx := c.UserContext()
 
-	// Check weekly report limit (10/week).
+	// Check weekly report limit (10/week). PHASE-19-sec7: fail-closed when DB
+	// errors instead of silently letting count=0 bypass the rate limit.
 	var weeklyCount int
-	_ = h.db.QueryRowContext(ctx,
+	if err := h.db.QueryRowContext(ctx,
 		`SELECT COUNT(*) FROM reports WHERE reporter_id = ? AND created_at >= DATE_SUB(NOW(), INTERVAL 7 DAY)`,
-		reporterID).Scan(&weeklyCount)
+		reporterID).Scan(&weeklyCount); err != nil {
+		return c.Status(fiber.StatusServiceUnavailable).JSON(fiber.Map{
+			"error":   "db_unavailable",
+			"message": "Không kiểm tra được hạn mức báo cáo — thử lại sau.",
+		})
+	}
 	if weeklyCount >= 10 {
 		return c.Status(fiber.StatusTooManyRequests).JSON(fiber.Map{
 			"error":   "report_limit_reached",

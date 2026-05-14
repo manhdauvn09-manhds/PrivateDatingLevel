@@ -10,6 +10,7 @@ import (
 	"io"
 	"net/http"
 	"net/url"
+	"regexp"
 	"strings"
 	"time"
 
@@ -135,6 +136,19 @@ func (s *OIDCService) GetUserInfo(ctx context.Context, accessToken string) (*OID
 		return nil, fmt.Errorf("oidc: userinfo response missing email claim")
 	}
 	return &info, nil
+}
+
+// PHASE-19-sec7: minimal email format validator. Caller MUST check IsValidEmail
+// before invoking GenerateEmailFingerprint so we never derive a "fingerprint"
+// for garbage input (which would silently pollute the identity table).
+var emailRe = regexp.MustCompile(`^[a-zA-Z0-9._%+\-]+@[a-zA-Z0-9.\-]+\.[a-zA-Z]{2,}$`)
+
+func IsValidEmail(s string) bool {
+	s = strings.TrimSpace(s)
+	if len(s) == 0 || len(s) > 254 {
+		return false
+	}
+	return emailRe.MatchString(s)
 }
 
 // GenerateEmailFingerprint produces an HMAC-SHA256 hex digest of the email
