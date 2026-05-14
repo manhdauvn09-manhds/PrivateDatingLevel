@@ -81,3 +81,9 @@
 | 2026-05-14 16:10 | PHASE-18b | A06 Vulnerable Components | CI `web-ci.yml` `audit` job chạy `pnpm audit --prod --audit-level=high` block deploy nếu CVE high+. Gitleaks scan ở `secret-scan` job. | OK pre-existing. | mitigated |
 | 2026-05-14 16:10 | PHASE-18b | A10 SSRF | `callBackend()` chỉ dùng `process.env.BACKEND_BASE_URL` (fixed), không user-controlled path interpolation; SSE proxy fetch chỉ tới `${BACKEND_BASE_URL}/api/v1/sse/notifications`. | OK. | fixed |
 | 2026-05-14 16:10 | PHASE-18b | A02 Crypto | `SECURITY.md` document JWT RS256 rotation + cookie flags + refresh token reuse detection family-invalidation. | Documented. | mitigated |
+| 2026-05-14 17:10 | PHASE-19a | A04 Insecure Design | Push subscribe yêu cầu user explicit toggle (không auto-request); hiển thị rõ 3 state: unsupported / denied / supported. | OK. | fixed |
+| 2026-05-14 17:10 | PHASE-19a | A05 Misconfig | `/api/push/subscribe` zod validate endpoint URL + keys schema (p256dh + auth, length-bound) — block invalid subscription objects. | OK. | fixed |
+| 2026-05-14 17:10 | PHASE-19b | A03 Injection (XSS) | CSP nay strict-dynamic + nonce ở prod → inline script injection từ XSS bị browser block (browsers hỗ trợ); attack surface giảm đáng kể. | OK CSP3. | fixed |
+| 2026-05-14 17:10 | PHASE-19c | A03 Injection | `/api/report` multipart: MIME whitelist (jpeg/png/webp only) + size cap 5MB × 5 file + pseudo-id regex validate; chặn upload file thực thi (php/exe/svg). | OK. | fixed |
+| 2026-05-14 17:10 | PHASE-19c | A01 BAC | `/api/report` nay verify cookie session trước khi chấp nhận body (PHASE-17a stub không có). | OK. | fixed |
+| 2026-05-14 17:10 | PHASE-19a | A07 Auth | Push endpoint URL (BE-side dedup key) treated như resource identifier — không log full endpoint, hash khi audit. | Pending BE doc. | pending |

@@ -7,6 +7,7 @@ import { toast } from "sonner";
 
 import { LoadingPage } from "@/components/shared/loading-page";
 import { PageHeader } from "@/components/shared/page-header";
+import { PushToggle } from "@/components/settings/push-toggle";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { Label } from "@/components/ui/label";
@@ -98,6 +99,8 @@ export default function NotificationsPrefsPage() {
   return (
     <main className="mx-auto max-w-xl space-y-4 p-4 sm:p-6">
       <PageHeader title="Thông báo" backHref="/settings" />
+
+      <PushToggle />
 
       <Card>
         <CardContent className="space-y-4 p-4">

@@ -1,92 +1,190 @@
-import React, { useState } from 'react';
-import { useReportUser } from '@/hooks/use-report';
-import { Button } from '@/components/ui/button';
-import { Textarea } from '@/components/ui/textarea';
-import { toast } from 'sonner';
+// SCR-29 — Report flow (4-step). PHASE-19c: typed reason ENUM, no `any` payload.
+"use client";
 
-const REASONS = [
-  'Quấy rối',
-  'Spam',
-  'Giả mạo hồ sơ',
-  'Nội dung không phù hợp',
-  'Chia sẻ thông tin cá nhân',
-  'Khác',
-];
+import { useState } from "react";
+import { toast } from "sonner";
 
-export function ReportFlowScreen({ reportedUser, onDone }: { reportedUser: string; onDone: () => void }) {
-  const [step, setStep] = useState(1);
-  const [reason, setReason] = useState('');
-  const [description, setDescription] = useState('');
+import { Button } from "@/components/ui/button";
+import { Card, CardContent } from "@/components/ui/card";
+import { Label } from "@/components/ui/label";
+import { Textarea } from "@/components/ui/textarea";
+
+import {
+  REPORT_REASONS,
+  useReportUser,
+  type ReportReason,
+} from "@/hooks/use-report";
+
+const MAX_EVIDENCE = 5;
+const MAX_EVIDENCE_BYTES = 5 * 1024 * 1024; // 5 MB / file
+
+export function ReportFlowScreen({
+  reportedUser,
+  roomId,
+  messageId,
+  onDone,
+}: {
+  reportedUser: string;
+  roomId?: string;
+  messageId?: string;
+  onDone: () => void;
+}) {
+  const [step, setStep] = useState<1 | 2 | 3 | 4>(1);
+  const [reason, setReason] = useState<ReportReason | "">("");
+  const [description, setDescription] = useState("");
   const [evidence, setEvidence] = useState<File[]>([]);
   const report = useReportUser();
 
-  const handleNext = () => setStep((s) => s + 1);
-  const handleBack = () => setStep((s) => s - 1);
+  const handleNext = () => setStep((s) => Math.min(4, (s + 1) as 1 | 2 | 3 | 4));
+  const handleBack = () => setStep((s) => Math.max(1, (s - 1) as 1 | 2 | 3 | 4));
 
-  const handleSubmit = async () => {
-    try {
-      await report.mutateAsync({ reportedUser, reason, description, evidence });
-      toast.success('Đã gửi báo cáo thành công.');
-      onDone();
-    } catch {
-      toast.error('Có lỗi xảy ra. Thử lại?');
+  const handleEvidence = (list: FileList | null) => {
+    if (!list) return;
+    const files = Array.from(list).slice(0, MAX_EVIDENCE);
+    const tooBig = files.find((f) => f.size > MAX_EVIDENCE_BYTES);
+    if (tooBig) {
+      toast.error(`Tệp "${tooBig.name}" quá 5MB.`);
+      return;
     }
+    setEvidence(files);
+  };
+
+  const handleSubmit = () => {
+    if (!reason) return;
+    report.mutate(
+      {
+        reportedUser,
+        reason,
+        description,
+        evidence: evidence.length ? evidence : undefined,
+        roomId,
+        messageId,
+      },
+      {
+        onSuccess: () => {
+          toast.success("Đã gửi báo cáo. Cảm ơn bạn đã giữ cộng đồng an toàn.");
+          onDone();
+        },
+        onError: (err) =>
+          toast.error(err instanceof Error ? err.message : "Gửi báo cáo thất bại"),
+      },
+    );
   };
 
   return (
-    <main className="mx-auto max-w-md p-6">
-      <h1 className="text-xl font-bold mb-4">Báo cáo người dùng</h1>
-      <div className="mb-2">Bước {step}/4</div>
-      {step === 1 && (
-        <div>
-          <div className="mb-2">Chọn lý do báo cáo:</div>
-          <ul className="space-y-2 mb-4">
-            {REASONS.map((r) => (
-              <li key={r}>
-                <label className="flex items-center gap-2">
-                  <input type="radio" name="reason" value={r} checked={reason === r} onChange={() => setReason(r)} />
-                  {r}
-                </label>
-              </li>
-            ))}
-          </ul>
-          <Button onClick={handleNext} disabled={!reason}>Tiếp tục</Button>
-        </div>
-      )}
-      {step === 2 && (
-        <div>
-          <div className="mb-2">Mô tả chi tiết (tối đa 1000 ký tự):</div>
-          <Textarea value={description} onChange={e => setDescription(e.target.value)} maxLength={1000} rows={4} />
-          <div className="flex gap-2 mt-4">
-            <Button variant="outline" onClick={handleBack}>Quay lại</Button>
-            <Button onClick={handleNext} disabled={!description.trim()}>Tiếp tục</Button>
-          </div>
-        </div>
-      )}
-      {step === 3 && (
-        <div>
-          <div className="mb-2">Thêm ảnh minh chứng (tùy chọn):</div>
-          <input type="file" multiple accept="image/*" onChange={e => setEvidence(Array.from(e.target.files ?? []))} />
-          <div className="flex gap-2 mt-4">
-            <Button variant="outline" onClick={handleBack}>Quay lại</Button>
-            <Button onClick={handleNext}>Tiếp tục</Button>
-          </div>
-        </div>
-      )}
-      {step === 4 && (
-        <div>
-          <div className="mb-2">Xác nhận gửi báo cáo?</div>
-          <ul className="mb-2 text-sm">
-            <li><b>Lý do:</b> {reason}</li>
-            <li><b>Mô tả:</b> {description}</li>
-            <li><b>Số ảnh minh chứng:</b> {evidence.length}</li>
-          </ul>
-          <div className="flex gap-2 mt-4">
-            <Button variant="outline" onClick={handleBack}>Quay lại</Button>
-            <Button onClick={handleSubmit} disabled={report.status === 'pending'}>Gửi báo cáo</Button>
-          </div>
-        </div>
-      )}
+    <main className="mx-auto max-w-md space-y-4 p-6">
+      <h1 className="text-xl font-bold">Báo cáo người dùng</h1>
+      <p className="text-xs text-muted-foreground">Bước {step}/4</p>
+
+      <Card>
+        <CardContent className="space-y-3 p-4">
+          {step === 1 ? (
+            <>
+              <p className="text-sm">Chọn lý do báo cáo:</p>
+              <ul className="space-y-2">
+                {REPORT_REASONS.map((r) => (
+                  <li key={r.value}>
+                    <label className="flex items-center gap-2 text-sm">
+                      <input
+                        type="radio"
+                        name="reason"
+                        value={r.value}
+                        checked={reason === r.value}
+                        onChange={() => setReason(r.value)}
+                      />
+                      {r.label}
+                    </label>
+                  </li>
+                ))}
+              </ul>
+            </>
+          ) : null}
+
+          {step === 2 ? (
+            <>
+              <Label htmlFor="report-desc">
+                Mô tả chi tiết (tối đa 1000 ký tự)
+              </Label>
+              <Textarea
+                id="report-desc"
+                value={description}
+                onChange={(e) => setDescription(e.target.value)}
+                maxLength={1000}
+                rows={4}
+              />
+            </>
+          ) : null}
+
+          {step === 3 ? (
+            <>
+              <Label htmlFor="report-evidence">
+                Ảnh minh chứng (tuỳ chọn, ≤5 tệp, mỗi tệp ≤5MB)
+              </Label>
+              <input
+                id="report-evidence"
+                type="file"
+                multiple
+                accept="image/*"
+                onChange={(e) => handleEvidence(e.target.files)}
+              />
+              {evidence.length > 0 ? (
+                <p className="text-xs text-muted-foreground">
+                  Đã chọn {evidence.length} tệp.
+                </p>
+              ) : null}
+            </>
+          ) : null}
+
+          {step === 4 ? (
+            <>
+              <p className="text-sm">Xác nhận gửi báo cáo?</p>
+              <ul className="space-y-1 text-sm">
+                <li>
+                  <strong>Lý do:</strong>{" "}
+                  {REPORT_REASONS.find((r) => r.value === reason)?.label}
+                </li>
+                <li>
+                  <strong>Mô tả:</strong> {description}
+                </li>
+                <li>
+                  <strong>Số ảnh:</strong> {evidence.length}
+                </li>
+              </ul>
+            </>
+          ) : null}
+        </CardContent>
+      </Card>
+
+      <div className="flex justify-between gap-2">
+        {step > 1 ? (
+          <Button variant="outline" onClick={handleBack}>
+            Quay lại
+          </Button>
+        ) : (
+          <Button variant="ghost" onClick={onDone}>
+            Huỷ
+          </Button>
+        )}
+        {step < 4 ? (
+          <Button
+            onClick={handleNext}
+            disabled={
+              (step === 1 && !reason) ||
+              (step === 2 && !description.trim())
+            }
+          >
+            Tiếp tục
+          </Button>
+        ) : (
+          <Button
+            variant="destructive"
+            onClick={handleSubmit}
+            disabled={report.isPending}
+          >
+            {report.isPending ? "Đang gửi…" : "Gửi báo cáo"}
+          </Button>
+        )}
+      </div>
     </main>
   );
 }

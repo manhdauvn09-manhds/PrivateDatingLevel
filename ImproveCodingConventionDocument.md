@@ -64,3 +64,6 @@ ew_message/level_up/oom_closed) -> giu mot useCallback nhung tach branches ro r
 | 2026-05-14 16:15 | PHASE-18a | convention | SW không phụ thuộc workbox (zero new deps) — pattern: hand-written 80 dòng JS, comment chiến lược rõ ràng từng route. | Trade-off: tự maintain; lợi: bundle nhỏ hơn ~50KB. | accepted |
 | 2026-05-14 16:15 | PHASE-18a | convention | `ServiceWorkerRegister` defer qua `requestIdleCallback` (fallback `setTimeout 2s`) — không block first paint. | Pattern: register SW chỉ khi `process.env.NODE_ENV === "production"` + `window.isSecureContext`. | fixed |
 | 2026-05-14 16:15 | PHASE-18a | convention | `viewport` API tách khỏi `metadata` (Next 14 yêu cầu — đã warning ở build). | Migrate done. | fixed |
+| 2026-05-14 17:15 | PHASE-19a | convention | `urlBase64ToUint8Array` inline trong `use-push.ts` — không tách thành lib riêng vì chỉ 1 nơi dùng. | Pattern. | fixed |
+| 2026-05-14 17:15 | PHASE-19b | convention | `lib/security/csp.ts` tách CSP builder ra module riêng + UT — re-usable từ middleware + có thể test isolated. | Pattern. | fixed |
+| 2026-05-14 17:15 | PHASE-19c | convention | `REPORT_REASONS` export làm const tuple từ hook → UI dùng để render radio list mà không tự duy trì mapping. Single source-of-truth cho ENUM. | Pattern. | fixed |
