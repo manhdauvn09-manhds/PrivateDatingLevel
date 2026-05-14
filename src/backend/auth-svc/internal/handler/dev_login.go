@@ -14,9 +14,10 @@ import (
 
 // DevLoginRequest is the JSON body for POST /api/v1/auth/dev-login.
 // The endpoint is gated by Config.DevLoginEnabled (false in production).
+// PHASE-19-sec5: UserStatus is enum-restricted; arbitrary strings rejected.
 type DevLoginRequest struct {
 	Email      string `json:"email"      binding:"required,email"`
-	UserStatus string `json:"user_status"`
+	UserStatus string `json:"user_status" binding:"omitempty,oneof=new verified pending deactivated"`
 }
 
 // DevLogin handles POST /api/v1/auth/dev-login.

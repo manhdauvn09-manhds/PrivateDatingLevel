@@ -21,7 +21,8 @@ func trustedProxyNets() []*net.IPNet {
 	trustedOnce.Do(func() {
 		raw := os.Getenv("TRUSTED_PROXY_CIDRS")
 		if raw == "" {
-			raw = "10.0.0.0/8,172.16.0.0/12,192.168.0.0/16,127.0.0.0/8"
+			// PHASE-19-sec5: loopback only by default; ops must opt-in to wider CIDRs.
+			raw = "127.0.0.0/8"
 		}
 		for _, p := range strings.Split(raw, ",") {
 			p = strings.TrimSpace(p)

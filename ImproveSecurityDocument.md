@@ -110,3 +110,7 @@
 | 2026-05-14 20:30 | PHASE-19-fe-sec | A05 Misconfig | Onboarding flag versioned `pld_onboarding_done_v2` — bump version sẽ force re-show khi revise UI/copy. | OK. | fixed |
 | 2026-05-14 20:30 | PHASE-19-fe-sec | A09 Logging | SW register silent fallback (bỏ console.warn) — không leak init trace + không pollute browser console end user. | OK. | fixed |
 | 2026-05-14 20:30 | PHASE-19-fe-sec | accept | pld_status cookie JS-readable: cần thiết cho middleware Edge runtime check status nhanh. XSS đọc được chỉ là status enum, không phải token. | Accepted. | accepted |
+| 2026-05-14 21:00 | PHASE-19-sec5 | A07 Auth | auth-svc dev_login: `user_status` nay enum-validated (oneof=new verified pending deactivated) qua gin binding tag. Reject arbitrary string. | OK. | fixed |
+| 2026-05-14 21:00 | PHASE-19-sec5 | A04 IP Spoofing | 5 svc RealIP default TRUSTED_PROXY_CIDRS giảm còn `127.0.0.0/8` (bỏ 172.16/12, 10/8, 192.168/16). Ops phải opt-in cidr nginx chính xác. Tránh container trên docker bridge spoof CF-Connecting-IP. | OK. | fixed |
+| 2026-05-14 21:00 | PHASE-19-sec5 | A04 Insecure Design | sw.js `notificationclick` nay force same-origin: raw `data.url` chỉ accept relative path bắt đầu `/` (reject `//` protocol-relative + absolute URL). Resolve qua `new URL(safe, origin)` để chắc chắn. | OK. | fixed |
+| 2026-05-14 21:00 | PHASE-19-sec5 | observe | admin-svc/middleware/jwt_auth.go RequireAdmin đã DB-verify `users.is_admin` per request (PHASE-17c). `pld_admin` cookie chỉ là FE UX fast-path; BE không trust. | Already mitigated. | confirmed |

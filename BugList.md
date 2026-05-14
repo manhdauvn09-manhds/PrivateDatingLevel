@@ -99,3 +99,7 @@
 | 2026-05-14 20:30 | PHASE-19-fe-sec | review | Onboarding flag không versioned. | Bump suffix _v2. | fixed |
 | 2026-05-14 20:30 | PHASE-19-fe-sec | review | SW register console.warn lộ trace prod. | Silent catch. | fixed |
 | 2026-05-14 20:30 | PHASE-19-fe-sec | defer | CSP style nonce migration, SRI external scripts, SW scope hẹp. | Refactor lớn / không có ext script. | open |
+| 2026-05-14 21:00 | PHASE-19-sec5 | security | dev_login `user_status` không enum-validate. | gin `binding:"omitempty,oneof=..."`. | fixed |
+| 2026-05-14 21:00 | PHASE-19-sec5 | security | TRUSTED_PROXY_CIDRS default include docker bridge 172.16/12. | Default `127.0.0.0/8` only; ops opt-in. | fixed |
+| 2026-05-14 21:00 | PHASE-19-sec5 | security | sw.js notificationclick mở arbitrary URL từ push data. | Force same-origin relative path. | fixed |
+| 2026-05-14 21:00 | PHASE-19-sec5 | confirmed | admin-svc đã có RequireAdmin DB-verify is_admin từ PHASE-17c. | BE không trust pld_admin cookie. | confirmed |

@@ -138,12 +138,21 @@ self.addEventListener("push", (event) => {
 
 self.addEventListener("notificationclick", (event) => {
   event.notification.close();
-  const url = (event.notification.data && event.notification.data.url) || "/notifications";
+  // PHASE-19-sec5: same-origin-only navigation. Push payload data.url could
+  // carry an absolute URL — Chrome restricts to http(s) but still off-app.
+  // Force to a safe relative path under our origin.
+  const raw =
+    (event.notification.data && event.notification.data.url) || "/notifications";
+  const safe =
+    typeof raw === "string" && raw.startsWith("/") && !raw.startsWith("//")
+      ? raw
+      : "/notifications";
+  const target = new URL(safe, self.location.origin).href;
   event.waitUntil(
     self.clients.matchAll({ type: "window", includeUncontrolled: true }).then((clients) => {
-      const existing = clients.find((c) => c.url.includes(url));
+      const existing = clients.find((c) => c.url === target);
       if (existing) return existing.focus();
-      return self.clients.openWindow(url);
+      return self.clients.openWindow(target);
     }),
   );
 });
