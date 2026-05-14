@@ -1,22 +1,59 @@
-// PHASE-19-sec: real-IP middleware.
-// Reads CF-Connecting-IP (Cloudflare) → falls back to first X-Forwarded-For hop → RemoteAddr.
-// Stores resolved IP in c.Locals("real_ip") for downstream handlers (audit, rate limit).
-//
-// NOTE: only trust CF-Connecting-IP if upstream is verified Cloudflare. Nginx must
-// `set_real_ip_from <CF CIDR>` and only set the header from trusted hops; otherwise
-// any client can spoof. Document required nginx config in deployment.
+// PHASE-19-sec3: real-IP middleware with trusted-proxy validation.
+// CF-Connecting-IP / X-Forwarded-For are ONLY trusted if c.IP() (TCP peer) is
+// in env TRUSTED_PROXY_CIDRS (CSV of CIDRs). Otherwise we fall back to c.IP()
+// to prevent header spoofing from arbitrary clients.
 package middleware
 
 import (
 	"net"
+	"os"
 	"strings"
+	"sync"
 
 	"github.com/gofiber/fiber/v2"
 )
 
 const realIPLocal = "real_ip"
 
-// RealIP returns a Fiber middleware that resolves the client IP from CF headers.
+var (
+	trustedOnce sync.Once
+	trustedNets []*net.IPNet
+)
+
+func trustedProxyNets() []*net.IPNet {
+	trustedOnce.Do(func() {
+		raw := os.Getenv("TRUSTED_PROXY_CIDRS")
+		if raw == "" {
+			// Sensible defaults: docker bridge + RFC1918 (Cloudflare must terminate
+			// at Nginx which is on these networks; pure-Internet peer won't match).
+			raw = "10.0.0.0/8,172.16.0.0/12,192.168.0.0/16,127.0.0.0/8"
+		}
+		for _, p := range strings.Split(raw, ",") {
+			p = strings.TrimSpace(p)
+			if p == "" {
+				continue
+			}
+			if _, n, err := net.ParseCIDR(p); err == nil {
+				trustedNets = append(trustedNets, n)
+			}
+		}
+	})
+	return trustedNets
+}
+
+func isTrustedPeer(peer string) bool {
+	ip := net.ParseIP(peer)
+	if ip == nil {
+		return false
+	}
+	for _, n := range trustedProxyNets() {
+		if n.Contains(ip) {
+			return true
+		}
+	}
+	return false
+}
+
 func RealIP() fiber.Handler {
 	return func(c *fiber.Ctx) error {
 		ip := pickIP(c)
@@ -26,24 +63,24 @@ func RealIP() fiber.Handler {
 }
 
 func pickIP(c *fiber.Ctx) string {
-	if v := strings.TrimSpace(c.Get("CF-Connecting-IP")); v != "" {
-		if net.ParseIP(v) != nil {
+	peer := c.IP()
+	// Only trust forwarded headers when the immediate peer is a known proxy.
+	if isTrustedPeer(peer) {
+		if v := strings.TrimSpace(c.Get("CF-Connecting-IP")); v != "" && net.ParseIP(v) != nil {
 			return v
 		}
-	}
-	if v := strings.TrimSpace(c.Get("X-Forwarded-For")); v != "" {
-		// First entry is the client; rest are proxies.
-		if idx := strings.IndexByte(v, ','); idx >= 0 {
-			v = strings.TrimSpace(v[:idx])
+		if v := strings.TrimSpace(c.Get("X-Forwarded-For")); v != "" {
+			if i := strings.IndexByte(v, ','); i >= 0 {
+				v = strings.TrimSpace(v[:i])
+			}
+			if net.ParseIP(v) != nil {
+				return v
+			}
 		}
-		if net.ParseIP(v) != nil {
-			return v
-		}
 	}
-	return c.IP()
+	return peer
 }
 
-// RealIP returns the resolved client IP from the context (or c.IP() fallback).
 func ResolveIP(c *fiber.Ctx) string {
 	if v, ok := c.Locals(realIPLocal).(string); ok && v != "" {
 		return v

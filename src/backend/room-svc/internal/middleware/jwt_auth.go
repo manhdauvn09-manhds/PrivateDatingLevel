@@ -65,17 +65,17 @@ func (m *JWTMiddleware) WSUpgradeMiddleware(c *fiber.Ctx) error {
 
 // extractToken inspects the request for a JWT in (priority order):
 //  1. Authorization: Bearer <token> header
-//  2. ?token= query parameter (legacy mobile + WebSocket)
-//  3. pld_session httpOnly cookie set by the Next.js BFF (PHASE-03)
+//  2. pld_session httpOnly cookie set by the Next.js BFF (PHASE-03)
+//
+// PHASE-19-sec3: ?token= query was removed — tokens in URL get logged by every
+// upstream proxy (Nginx access log, CDN edge log) which is a long-lived leak.
+// WebSocket clients must use cookie or Sec-WebSocket-Protocol header instead.
 func extractToken(c *fiber.Ctx) string {
 	if h := c.Get("Authorization"); h != "" {
 		parts := strings.SplitN(h, " ", 2)
 		if len(parts) == 2 && parts[0] == "Bearer" && parts[1] != "" {
 			return parts[1]
 		}
-	}
-	if q := c.Query("token"); q != "" {
-		return q
 	}
 	if ck := c.Cookies(CookieName); ck != "" {
 		return ck

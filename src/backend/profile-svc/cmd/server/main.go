@@ -118,8 +118,9 @@ func main() {
 	jwtMiddleware := middleware.NewJWTMiddleware(cfg.JWTPublicKeyPath)
 
 	// Routes
+	// PHASE-19-sec3: trimmed health.
 	app.Get("/health", func(c *fiber.Ctx) error {
-		return c.JSON(fiber.Map{"status": "ok", "service": "profile-svc"})
+		return c.JSON(fiber.Map{"status": "ok"})
 	})
 
 	api := app.Group("/api/v1", jwtMiddleware.Authenticate)

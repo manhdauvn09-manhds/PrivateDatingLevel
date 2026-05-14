@@ -11,14 +11,26 @@ import (
 	"github.com/privatedating/profile-svc/internal/model"
 )
 
+// PHASE-19-sec3: PII regex extended beyond VN-only.
+//   - email: RFC-ish
+//   - phoneVN: legacy VN-format (kept for back-compat)
+//   - intlPhone: + country code, 7-15 digit groups
+//   - vnIDRegex: CMND (9-digit) / CCCD (12-digit) on word boundary
+//   - socialRegex: zalo / telegram / IG / FB handle leak attempt
 var (
-	emailRegex = regexp.MustCompile(`[a-zA-Z0-9._%+\-]+@[a-zA-Z0-9.\-]+\.[a-zA-Z]{2,}`)
-	phoneRegex = regexp.MustCompile(`(\+?84|0)[0-9]{8,10}`)
+	emailRegex  = regexp.MustCompile(`[a-zA-Z0-9._%+\-]+@[a-zA-Z0-9.\-]+\.[a-zA-Z]{2,}`)
+	phoneRegex  = regexp.MustCompile(`(\+?84|0)[0-9]{8,10}`)
+	intlPhone   = regexp.MustCompile(`\+\d{1,3}[\s\.\-]?\d{2,4}[\s\.\-]?\d{2,4}[\s\.\-]?\d{2,4}`)
+	vnIDRegex   = regexp.MustCompile(`\b\d{9}\b|\b\d{12}\b`)
+	socialRegex = regexp.MustCompile(`(?i)\b(zalo|telegram|whatsapp|line|insta|ig|fb|facebook)[\s:@\-]*[\w\d._+\-]{3,}`)
 )
 
 func filterPII(text string) string {
 	text = emailRegex.ReplaceAllString(text, "[email removed]")
 	text = phoneRegex.ReplaceAllString(text, "[phone removed]")
+	text = intlPhone.ReplaceAllString(text, "[phone removed]")
+	text = vnIDRegex.ReplaceAllString(text, "[id removed]")
+	text = socialRegex.ReplaceAllString(text, "[social handle removed]")
 	return text
 }
 

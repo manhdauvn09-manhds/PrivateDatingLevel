@@ -94,3 +94,7 @@
 | 2026-05-14 18:00 | PHASE-19-sec2 | A04 WS | room-svc /ws nay set `fws.Config.Origins` allowlist từ `allowedOrigins` env + bounded read/write buffers (4KB). Chống CSWSH + idle DoS. | OK. | fixed |
 | 2026-05-14 18:00 | PHASE-19-sec2 | A09 Logging | identity-svc/middleware/jwt_auth.go nay trả "unauthorized" generic thay vì `err.Error()` raw → không leak internal state (missing/invalid/expired đều same response). | OK. | fixed |
 | 2026-05-14 18:00 | PHASE-19-sec2 | A05 Misconfig | Tất cả 5 Fiber svc thêm `BodyLimit` Fiber config: room/admin 1MB · identity/matching 256KB · profile 10MB (giữ cho avatar). Chống giant payload DoS. | OK. | fixed |
+| 2026-05-14 18:30 | PHASE-19-sec3 | A09 Logging | room-svc bỏ `?token=` query fallback từ extractToken — token chỉ qua Authorization header hoặc pld_session cookie. Tránh leak qua nginx/proxy access log. | OK. | fixed |
+| 2026-05-14 18:30 | PHASE-19-sec3 | A09 Logging | Health endpoint 5 svc trim còn `{"status":"ok"}` (không trả service name). Tránh fingerprinting backend qua /health probe. | OK. | fixed |
+| 2026-05-14 18:30 | PHASE-19-sec3 | A04 Insecure Design | RealIP middleware nay validate `c.IP()` ∈ TRUSTED_PROXY_CIDRS trước khi tin CF-Connecting-IP / XFF. Default: RFC1918 + 127.0.0.1. Tránh spoof từ Internet client trực tiếp. | OK. | fixed |
+| 2026-05-14 18:30 | PHASE-19-sec3 | A03 PII filter | profile-svc filterPII mở rộng từ VN-only sang intl phone + CCCD/CMND + social handle (zalo/telegram/insta/fb). | OK. | fixed |

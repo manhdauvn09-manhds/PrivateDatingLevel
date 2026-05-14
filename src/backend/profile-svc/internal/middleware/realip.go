@@ -1,38 +1,77 @@
-// PHASE-19-sec: real-IP middleware. See room-svc/internal/middleware/realip.go for rationale.
+// PHASE-19-sec3: real-IP middleware with trusted-proxy validation.
 package middleware
 
 import (
 	"net"
+	"os"
 	"strings"
+	"sync"
 
 	"github.com/gofiber/fiber/v2"
 )
 
 const realIPLocal = "real_ip"
 
+var (
+	trustedOnce sync.Once
+	trustedNets []*net.IPNet
+)
+
+func trustedProxyNets() []*net.IPNet {
+	trustedOnce.Do(func() {
+		raw := os.Getenv("TRUSTED_PROXY_CIDRS")
+		if raw == "" {
+			raw = "10.0.0.0/8,172.16.0.0/12,192.168.0.0/16,127.0.0.0/8"
+		}
+		for _, p := range strings.Split(raw, ",") {
+			p = strings.TrimSpace(p)
+			if p == "" {
+				continue
+			}
+			if _, n, err := net.ParseCIDR(p); err == nil {
+				trustedNets = append(trustedNets, n)
+			}
+		}
+	})
+	return trustedNets
+}
+
+func isTrustedPeer(peer string) bool {
+	ip := net.ParseIP(peer)
+	if ip == nil {
+		return false
+	}
+	for _, n := range trustedProxyNets() {
+		if n.Contains(ip) {
+			return true
+		}
+	}
+	return false
+}
+
 func RealIP() fiber.Handler {
 	return func(c *fiber.Ctx) error {
-		ip := pickIP(c)
-		c.Locals(realIPLocal, ip)
+		c.Locals(realIPLocal, pickIP(c))
 		return c.Next()
 	}
 }
 
 func pickIP(c *fiber.Ctx) string {
-	if v := strings.TrimSpace(c.Get("CF-Connecting-IP")); v != "" {
-		if net.ParseIP(v) != nil {
+	peer := c.IP()
+	if isTrustedPeer(peer) {
+		if v := strings.TrimSpace(c.Get("CF-Connecting-IP")); v != "" && net.ParseIP(v) != nil {
 			return v
 		}
-	}
-	if v := strings.TrimSpace(c.Get("X-Forwarded-For")); v != "" {
-		if idx := strings.IndexByte(v, ','); idx >= 0 {
-			v = strings.TrimSpace(v[:idx])
+		if v := strings.TrimSpace(c.Get("X-Forwarded-For")); v != "" {
+			if i := strings.IndexByte(v, ','); i >= 0 {
+				v = strings.TrimSpace(v[:i])
+			}
+			if net.ParseIP(v) != nil {
+				return v
+			}
 		}
-		if net.ParseIP(v) != nil {
-			return v
-		}
 	}
-	return c.IP()
+	return peer
 }
 
 func ResolveIP(c *fiber.Ctx) string {

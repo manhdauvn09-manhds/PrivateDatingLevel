@@ -33,14 +33,10 @@ func (h *IdentityHandler) RegisterRoutes(app *fiber.App, jwtAuth fiber.Handler) 
 	api.Get("/check-reverify", h.CheckReverify)
 }
 
-// Health godoc
+// Health godoc — PHASE-19-sec3: trimmed to status only to avoid fingerprinting.
 // GET /health
 func (h *IdentityHandler) Health(c *fiber.Ctx) error {
-	return c.JSON(fiber.Map{
-		"service": "identity-svc",
-		"status":  "ok",
-		"time":    time.Now().UTC(),
-	})
+	return c.JSON(fiber.Map{"status": "ok"})
 }
 
 // GetStatus godoc

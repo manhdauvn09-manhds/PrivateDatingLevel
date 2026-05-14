@@ -107,8 +107,9 @@ func main() {
 
 	jwtMiddleware := middleware.NewJWTMiddleware(cfg.JWTPublicKeyPath)
 
+	// PHASE-19-sec3: health response trimmed — service name removed to avoid fingerprinting.
 	app.Get("/health", func(c *fiber.Ctx) error {
-		return c.JSON(fiber.Map{"status": "ok", "service": "room-svc"})
+		return c.JSON(fiber.Map{"status": "ok"})
 	})
 
 	// WebSocket route

@@ -74,3 +74,8 @@
 | 2026-05-14 18:00 | PHASE-19-sec2 | security | identity-svc jwt_auth.go echo err.Error() raw — leak state. | Trả "unauthorized" generic. | fixed |
 | 2026-05-14 18:00 | PHASE-19-sec2 | security | 5 Fiber svc thiếu BodyLimit cap rõ ràng → giant payload DoS. | Set per-svc trong fiber.Config. | fixed |
 | 2026-05-14 18:00 | PHASE-19-sec2 | review | Còn lại: JWT clock skew leeway, MinIO bucket policy private explicit, Dockerfile USER nonroot, Redis ACL, DB secrets vault. | Cần infra task riêng. | open |
+| 2026-05-14 18:30 | PHASE-19-sec3 | security | room-svc accept token qua `?token=` query → leak nginx log. | Bỏ fallback query, chỉ cookie + header. | fixed |
+| 2026-05-14 18:30 | PHASE-19-sec3 | security | /health trả service name → fingerprint backend. | Trim còn status ok thuần. | fixed |
+| 2026-05-14 18:30 | PHASE-19-sec3 | security | RealIP tin CF-Connecting-IP từ mọi peer → spoof. | Validate peer ∈ TRUSTED_PROXY_CIDRS (env). | fixed |
+| 2026-05-14 18:30 | PHASE-19-sec3 | security | filterPII chỉ regex VN phone → bypass intl + CCCD + social. | Thêm intlPhone/vnIDRegex/socialRegex. | fixed |
+| 2026-05-14 18:30 | PHASE-19-sec3 | review | Còn defer: JWT iss/aud check, Fiber helmet, cookie path scope, WS heartbeat enforce, request-ID propagate. | Cần task phối hợp BE/FE/infra. | open |

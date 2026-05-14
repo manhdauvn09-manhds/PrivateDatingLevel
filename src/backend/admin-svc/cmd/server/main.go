@@ -76,8 +76,9 @@ func main() {
 	// nginx allowlist + JWT + DB-level is_admin check already provide layered control).
 	app.Use(middleware.RealIP())
 
+	// PHASE-19-sec3: trimmed health.
 	app.Get("/health", func(c *fiber.Ctx) error {
-		return c.JSON(fiber.Map{"status": "ok", "service": "admin-svc"})
+		return c.JSON(fiber.Map{"status": "ok"})
 	})
 
 	api := app.Group("/api/v1", jwtMW.Authenticate)
