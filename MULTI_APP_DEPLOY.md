@@ -13,7 +13,7 @@
 [Internet]                    │  ┌──────────────────────────────────────┐   │
    │                          │  │ HOST nginx (or Cloudflare Tunnel)    │   │
    │  HTTPS via               │  │  :80, :443                           │   │
-   │  Cloudflare              │  │   ├── aetheria.allin1site.com        │   │
+   │  Cloudflare              │  │   ├── aetheria.games-core.com        │   │
    ▼                          │  │   │     → 127.0.0.1:18081            │   │
 [Cloudflare] ────────────────►│  │   └── privatedatinglevelup.allin1…   │   │
    (TLS, WAF, DDoS,           │  │         → 127.0.0.1:18080            │   │
@@ -172,9 +172,7 @@ docker compose -f docker-compose.prod.yml up -d
 server {
     listen 80;
     listen 443 ssl http2;
-    server_name privatedatinglevelup.allin1site.com
-                api.privatedatinglevelup.allin1site.com
-                admin.privatedatinglevelup.allin1site.com;
+    server_name privatedatinglevelup.allin1site.com;
 
     ssl_certificate     /etc/letsencrypt/live/privatedatinglevelup.allin1site.com/fullchain.pem;
     ssl_certificate_key /etc/letsencrypt/live/privatedatinglevelup.allin1site.com/privkey.pem;
@@ -197,10 +195,10 @@ server {
 server {
     listen 80;
     listen 443 ssl http2;
-    server_name aetheria.allin1site.com api.aetheria.allin1site.com;
+    server_name aetheria.games-core.com;
 
-    ssl_certificate     /etc/letsencrypt/live/aetheria.allin1site.com/fullchain.pem;
-    ssl_certificate_key /etc/letsencrypt/live/aetheria.allin1site.com/privkey.pem;
+    ssl_certificate     /etc/letsencrypt/live/aetheria.games-core.com/fullchain.pem;
+    ssl_certificate_key /etc/letsencrypt/live/aetheria.games-core.com/privkey.pem;
 
     location / {
         proxy_pass http://127.0.0.1:18081;
@@ -216,10 +214,8 @@ server {
 ```
 
 ```bash
-sudo certbot --nginx -d privatedatinglevelup.allin1site.com \
-                    -d api.privatedatinglevelup.allin1site.com \
-                    -d admin.privatedatinglevelup.allin1site.com
-sudo certbot --nginx -d aetheria.allin1site.com -d api.aetheria.allin1site.com
+sudo certbot --nginx -d privatedatinglevelup.allin1site.com
+sudo certbot --nginx -d aetheria.games-core.com
 sudo nginx -t && sudo systemctl reload nginx
 ```
 
@@ -331,18 +327,18 @@ curl -fsS https://privatedatinglevelup.allin1site.com/healthz
 
 ## 6. Cloudflare DNS + WAF
 
-Trỏ A record:
+Trỏ A record (mỗi app chỉ 1 subdomain — không có api./admin. riêng):
 ```
-privatedatinglevelup.allin1site.com         A   77.42.35.9   (proxy ON)
-api.privatedatinglevelup.allin1site.com     A   77.42.35.9   (proxy ON)
-admin.privatedatinglevelup.allin1site.com   A   77.42.35.9   (proxy ON)
-aetheria.allin1site.com                     A   77.42.35.9   (proxy ON)
-api.aetheria.allin1site.com                 A   77.42.35.9   (proxy ON)
+privatedatinglevelup.allin1site.com   A   77.42.35.9   (proxy ON)
+aetheria.games-core.com               A   77.42.35.9   (proxy ON)
 ```
 
+Admin của PLD access qua `https://privatedatinglevelup.allin1site.com/<ADMIN_SECRET_PATH>/`
+(rewrite ở Next.js next.config.mjs đọc `process.env.ADMIN_SECRET_PATH`).
+
 WAF rules (xem `SECURITY.md` §PHASE-19-sec4):
-- Rate-limit `*/api/v1/auth/*`: 5 req/min/IP
-- Admin subdomain: country allowlist (VN + ops IP)
+- Rate-limit `privatedatinglevelup.allin1site.com/api/*`: 5 req/min/IP cho `/api/auth/*`
+- Country allowlist cho path `/<ADMIN_SECRET_PATH>/*` (VN + ops IP)
 - Block `cf.threat_score > 20`
 
 ---

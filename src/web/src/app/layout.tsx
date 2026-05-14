@@ -20,7 +20,7 @@ const inter = Inter({
 
 // PHASE-19-seo2: site URL drives canonical + OG. Defaults to prod domain;
 // override via NEXT_PUBLIC_SITE_URL in dev/staging.
-const siteUrl = process.env.NEXT_PUBLIC_SITE_URL ?? "https://app.privatelevelup.dating";
+const siteUrl = process.env.NEXT_PUBLIC_SITE_URL ?? "https://privatedatinglevelup.allin1site.com";
 
 export const metadata: Metadata = {
   metadataBase: new URL(siteUrl),
