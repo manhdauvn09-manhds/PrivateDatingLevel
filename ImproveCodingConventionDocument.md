@@ -61,3 +61,6 @@ ew_message/level_up/oom_closed) -> giu mot useCallback nhung tach branches ro r
 | 2026-05-14 14:15 | PHASE-17b | convention | `useRealtimeNotifications()` ở topbar level → 1 SSE socket cho cả app; BroadcastChannel dedup nhiều tab → không spam toast. | Pattern: hoist hook lên topbar/sidebar nếu cần subscribe-once. | fixed |
 | 2026-05-14 14:15 | PHASE-17c | convention | Admin BFF route lặp pattern `requireAdmin()` 6 lần — inline mỗi route. PHASE-18b sẽ trích ra `lib/auth/admin.ts`. | Pattern: extract khi >3 lần dùng. | accepted |
 | 2026-05-14 14:15 | PHASE-17c | convention | `PageHeader` mở rộng prop `backHref` thay vì duplicate Link+ArrowLeft trong từng page. | Pattern. | fixed |
+| 2026-05-14 16:15 | PHASE-18a | convention | SW không phụ thuộc workbox (zero new deps) — pattern: hand-written 80 dòng JS, comment chiến lược rõ ràng từng route. | Trade-off: tự maintain; lợi: bundle nhỏ hơn ~50KB. | accepted |
+| 2026-05-14 16:15 | PHASE-18a | convention | `ServiceWorkerRegister` defer qua `requestIdleCallback` (fallback `setTimeout 2s`) — không block first paint. | Pattern: register SW chỉ khi `process.env.NODE_ENV === "production"` + `window.isSecureContext`. | fixed |
+| 2026-05-14 16:15 | PHASE-18a | convention | `viewport` API tách khỏi `metadata` (Next 14 yêu cầu — đã warning ở build). | Migrate done. | fixed |
