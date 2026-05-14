@@ -82,3 +82,8 @@
 | 2026-05-14 22:30 | PHASE-19-seo2 | UX | `app/error.tsx` global error boundary — không render `error.message` (A09 PII guard), hiện digest code + nút Thử lại. | OK. | done |
 | 2026-05-14 22:30 | PHASE-19-seo2 | seo | Lighthouse CI SEO threshold: từ "off" → warn ≥ 0.85. Catch regression khi accidentally bỏ noindex / lỗi meta. | OK. | done |
 | 2026-05-14 22:30 | PHASE-19-seo2 | defer | Per-route metadata: hầu hết page Next App Router là `"use client"` (state + hooks), không export static metadata được. Cần refactor wrap server component. | Defer. | open |
+| 2026-05-14 23:00 | PHASE-19-seo3 | seo / UX | `app/loading.tsx` brand-aware skeleton root — phục vụ khi server component đang stream. Giảm flash-of-no-content, improve LCP perception. | OK. | done |
+| 2026-05-14 23:00 | PHASE-19-seo3 | observability | `components/providers/web-vitals.tsx` dùng `useReportWebVitals` hook: log LCP/FID/CLS/INP/FCP/TTFB. Dev → console; prod → sendBeacon `/api/metrics/web-vitals`. | OK. | done |
+| 2026-05-14 23:00 | PHASE-19-seo3 | observability | `/api/metrics/web-vitals` route stub trả 204 (chưa wire Sentry/Prom). | Defer Sentry integration. | partial |
+| 2026-05-14 23:00 | PHASE-19-seo3 | a11y / SEO | layout.tsx thêm `<noscript>` fallback tiếng Việt — JS-disabled clients (crawler) thấy thông báo thay vì blank. | OK. | done |
+| 2026-05-14 23:00 | PHASE-19-seo3 | defer | hreflang `/vi` `/en` route prefix (cần refactor next-intl routing), per-route metadata client page, PrivateAvatar → next/image, bundle-analyzer. | Lớn refactor / cần install dep. | open |

@@ -4,6 +4,7 @@ import { getLocale, getMessages } from "next-intl/server";
 
 import { Providers } from "@/components/providers/providers";
 import { ServiceWorkerRegister } from "@/components/providers/sw-register";
+import { WebVitals } from "@/components/providers/web-vitals";
 
 import type { Metadata, Viewport } from "next";
 
@@ -92,10 +93,19 @@ export default async function RootLayout({
       <body
         className={`${inter.variable} min-h-screen bg-background font-sans text-foreground antialiased`}
       >
+        {/* PHASE-19-seo3: noscript fallback so JS-disabled clients see a real message
+            instead of a blank page (crawlers + a11y tools also benefit). */}
+        <noscript>
+          <div style={{ padding: "1rem", textAlign: "center", fontFamily: "system-ui" }}>
+            PrivateLevelUp yêu cầu bật JavaScript để hoạt động. Vui lòng bật JS trong
+            cài đặt trình duyệt.
+          </div>
+        </noscript>
         <NextIntlClientProvider locale={locale} messages={messages}>
           <Providers>{children}</Providers>
         </NextIntlClientProvider>
         <ServiceWorkerRegister />
+        <WebVitals />
       </body>
     </html>
   );
