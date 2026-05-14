@@ -87,3 +87,9 @@
 | 2026-05-14 23:00 | PHASE-19-seo3 | observability | `/api/metrics/web-vitals` route stub trả 204 (chưa wire Sentry/Prom). | Defer Sentry integration. | partial |
 | 2026-05-14 23:00 | PHASE-19-seo3 | a11y / SEO | layout.tsx thêm `<noscript>` fallback tiếng Việt — JS-disabled clients (crawler) thấy thông báo thay vì blank. | OK. | done |
 | 2026-05-14 23:00 | PHASE-19-seo3 | defer | hreflang `/vi` `/en` route prefix (cần refactor next-intl routing), per-route metadata client page, PrivateAvatar → next/image, bundle-analyzer. | Lớn refactor / cần install dep. | open |
+| 2026-05-14 23:30 | PHASE-19-seo4 | a11y / SEO | (app)/layout.tsx thêm skip-to-content link (sr-only + focus:not-sr-only) tới `#main-content` (AppShell `<main>` thêm id + tabIndex=-1). WCAG 2.4.1. | OK. | done |
+| 2026-05-14 23:30 | PHASE-19-seo4 | a11y | globals.css `:focus-visible` outline 2px ring/2px offset toàn site. WCAG 2.4.7. | OK. | done |
+| 2026-05-14 23:30 | PHASE-19-seo4 | UX | globals.css `@media print` ẩn nav/header/aside, background trắng, link underline. | OK. | done |
+| 2026-05-14 23:30 | PHASE-19-seo4 | seo / share | layout.tsx openGraph + twitter thêm `/og-image.png` (1200×630), Twitter card `summary_large_image`. Apple touch icon 180×180 canonical. | OK; file image cần asset team tạo. | partial |
+| 2026-05-14 23:30 | PHASE-19-seo4 | seo | not-found.tsx explicit `robots: { index: false, follow: false }` defense-in-depth. | OK. | done |
+| 2026-05-14 23:30 | PHASE-19-seo4 | doc | public/icons/README.md liệt kê thêm `apple-touch-icon.png` + `og-image.png` cho asset team. | OK. | done |

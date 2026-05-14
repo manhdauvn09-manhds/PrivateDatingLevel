@@ -49,18 +49,26 @@ export const metadata: Metadata = {
     title: "PrivateLevelUp",
     description: "Internal anonymous dating platform — web v2",
     locale: "vi_VN",
+    // PHASE-19-seo4: share-preview image. Replace /og-image.png with the real
+    // 1200×630 PNG (brand purple bg + logo) at deploy time.
+    images: [{ url: "/og-image.png", width: 1200, height: 630 }],
   },
   twitter: {
-    card: "summary",
+    card: "summary_large_image",
     title: "PrivateLevelUp",
     description: "Internal anonymous dating platform — web v2",
+    images: ["/og-image.png"],
   },
   icons: {
     icon: [
       { url: "/favicon.ico" },
       { url: "/icons/icon-192.png", sizes: "192x192", type: "image/png" },
     ],
-    apple: [{ url: "/icons/icon-192.png", sizes: "192x192" }],
+    // PHASE-19-seo4: iOS canonical 180×180 + 192 fallback.
+    apple: [
+      { url: "/icons/apple-touch-icon.png", sizes: "180x180" },
+      { url: "/icons/icon-192.png", sizes: "192x192" },
+    ],
   },
   appleWebApp: {
     capable: true,

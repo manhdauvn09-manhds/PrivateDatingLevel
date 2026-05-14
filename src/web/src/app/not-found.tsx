@@ -5,6 +5,10 @@ import type { Metadata } from "next";
 
 export const metadata: Metadata = {
   title: "Không tìm thấy trang",
+  // PHASE-19-seo4: defense-in-depth — root layout đã noindex toàn site;
+  // explicit noindex ở 404 đảm bảo nếu accidentally bỏ root robots
+  // thì 404 page vẫn không vào index.
+  robots: { index: false, follow: false },
 };
 
 export default function NotFound() {

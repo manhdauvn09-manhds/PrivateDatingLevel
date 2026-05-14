@@ -59,4 +59,31 @@
       "rlig" 1,
       "calt" 1;
   }
+
+  /* PHASE-19-seo4: keyboard focus ring across all focusable elements.
+     Tailwind ring utilities work when added explicitly; this layer ensures
+     even un-styled focus is visible (a11y WCAG 2.4.7). */
+  :focus-visible {
+    outline: 2px solid hsl(var(--ring));
+    outline-offset: 2px;
+  }
+}
+
+/* PHASE-19-seo4: print stylesheet — hide app chrome, expand content. */
+@media print {
+  nav,
+  header,
+  aside,
+  [aria-label*="navigation" i],
+  [aria-label*="topbar" i],
+  [role="navigation"] {
+    display: none !important;
+  }
+  body {
+    background: white !important;
+    color: black !important;
+  }
+  a {
+    text-decoration: underline;
+  }
 }
