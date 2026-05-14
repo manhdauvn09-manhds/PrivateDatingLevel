@@ -114,3 +114,8 @@
 | 2026-05-14 21:00 | PHASE-19-sec5 | A04 IP Spoofing | 5 svc RealIP default TRUSTED_PROXY_CIDRS giảm còn `127.0.0.0/8` (bỏ 172.16/12, 10/8, 192.168/16). Ops phải opt-in cidr nginx chính xác. Tránh container trên docker bridge spoof CF-Connecting-IP. | OK. | fixed |
 | 2026-05-14 21:00 | PHASE-19-sec5 | A04 Insecure Design | sw.js `notificationclick` nay force same-origin: raw `data.url` chỉ accept relative path bắt đầu `/` (reject `//` protocol-relative + absolute URL). Resolve qua `new URL(safe, origin)` để chắc chắn. | OK. | fixed |
 | 2026-05-14 21:00 | PHASE-19-sec5 | observe | admin-svc/middleware/jwt_auth.go RequireAdmin đã DB-verify `users.is_admin` per request (PHASE-17c). `pld_admin` cookie chỉ là FE UX fast-path; BE không trust. | Already mitigated. | confirmed |
+| 2026-05-14 21:30 | PHASE-19-sec6 | A04 / DoS | room-svc WS thêm `SetReadLimit(8KB)` + `SetReadDeadline + Pong handler` (pongWait 90s) + ping mỗi 30s. Reject 100MB binary attack + zombie idle. | OK. | fixed |
+| 2026-05-14 21:30 | PHASE-19-sec6 | A09 Logging | WS write pump nay defer recover() + log panic — single client error không tear down svc. | OK. | fixed |
+| 2026-05-14 21:30 | PHASE-19-sec6 | A09 Logging | 4 svc Fiber (room/profile/matching/admin) thêm ErrorHandler trả `{"error":"internal_error"}` thay vì err string. Identity-svc đã có từ trước. | OK. | fixed |
+| 2026-05-14 21:30 | PHASE-19-sec6 | A05 Misconfig | 5 svc RealIP log WARNING stderr nếu APP_ENV=production và TRUSTED_PROXY_CIDRS không set. Ops không thể ship sót config. | OK. | fixed |
+| 2026-05-14 21:30 | PHASE-19-sec6 | confirmed | ENABLE_DEV_LOGIN default = "false" + AppEnv != "production" guard (auth-svc/config). Không cần fix thêm. | Already mitigated. | confirmed |

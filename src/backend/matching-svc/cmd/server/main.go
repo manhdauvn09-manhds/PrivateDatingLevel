@@ -69,6 +69,14 @@ func main() {
 		ReadTimeout:  30 * time.Second,
 		WriteTimeout: 30 * time.Second,
 		BodyLimit:    256 * 1024, // PHASE-19-sec round-2.
+		// PHASE-19-sec6: generic error response.
+		ErrorHandler: func(c *fiber.Ctx, err error) error {
+			code := fiber.StatusInternalServerError
+			if fe, ok := err.(*fiber.Error); ok {
+				code = fe.Code
+			}
+			return c.Status(code).JSON(fiber.Map{"error": "internal_error"})
+		},
 	})
 	app.Use(recover.New())
 	// PHASE-19-sec4: log format excludes query string + body.

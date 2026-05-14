@@ -122,12 +122,30 @@ func (h *Hub) HandleClient(c *websocket.Conn, userID string) {
 	}
 	defer h.Unregister(userID)
 
+	// PHASE-19-sec6: cap inbound frame size + idle deadline.
+	const maxInboundBytes = 8 * 1024 // chat msg << 8KB
+	const pongWait = 90 * time.Second
+	const pingPeriod = 30 * time.Second
+	c.SetReadLimit(maxInboundBytes)
+	_ = c.SetReadDeadline(time.Now().Add(pongWait))
+	c.SetPongHandler(func(string) error {
+		return c.SetReadDeadline(time.Now().Add(pongWait))
+	})
+
 	// Keep online status refreshed
 	ticker := time.NewTicker(2 * time.Minute)
 	defer ticker.Stop()
+	pingTicker := time.NewTicker(pingPeriod)
+	defer pingTicker.Stop()
 
-	// Write pump (send messages to client)
+	// Write pump (send messages to client). PHASE-19-sec6: panic recover so a
+	// single client error never tears the whole svc down.
 	go func() {
+		defer func() {
+			if r := recover(); r != nil {
+				log.Printf("WS write pump panic for user %s: %v", userID, r)
+			}
+		}()
 		for {
 			select {
 			case msg, ok := <-client.Send:
@@ -137,13 +155,13 @@ func (h *Hub) HandleClient(c *websocket.Conn, userID string) {
 				if err := c.WriteMessage(websocket.TextMessage, msg); err != nil {
 					return
 				}
-			case <-ticker.C:
-				ctx := context.Background()
-				h.rdb.Set(ctx, fmt.Sprintf("online_status:%s", userID), "1", 5*time.Minute)
-				// Send ping
+			case <-pingTicker.C:
 				if err := c.WriteMessage(websocket.PingMessage, nil); err != nil {
 					return
 				}
+			case <-ticker.C:
+				ctx := context.Background()
+				h.rdb.Set(ctx, fmt.Sprintf("online_status:%s", userID), "1", 5*time.Minute)
 			}
 		}
 	}()

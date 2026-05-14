@@ -80,6 +80,14 @@ func main() {
 		ReadTimeout:  30 * time.Second,
 		WriteTimeout: 30 * time.Second,
 		BodyLimit:    1 * 1024 * 1024, // PHASE-19-sec round-2: 1MB cap chat payload
+		// PHASE-19-sec6: never leak raw err strings.
+		ErrorHandler: func(c *fiber.Ctx, err error) error {
+			code := fiber.StatusInternalServerError
+			if fe, ok := err.(*fiber.Error); ok {
+				code = fe.Code
+			}
+			return c.Status(code).JSON(fiber.Map{"error": "internal_error"})
+		},
 	})
 	app.Use(recover.New())
 	// PHASE-19-sec4: explicit log format excludes query string + body — avoids

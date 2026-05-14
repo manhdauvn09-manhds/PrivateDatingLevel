@@ -104,6 +104,14 @@ func main() {
 		ReadTimeout:  30 * time.Second,
 		WriteTimeout: 30 * time.Second,
 		BodyLimit:    10 * 1024 * 1024, // 10MB for avatar upload
+		// PHASE-19-sec6: generic error response.
+		ErrorHandler: func(c *fiber.Ctx, err error) error {
+			code := fiber.StatusInternalServerError
+			if fe, ok := err.(*fiber.Error); ok {
+				code = fe.Code
+			}
+			return c.Status(code).JSON(fiber.Map{"error": "internal_error"})
+		},
 	})
 	app.Use(recover.New())
 	// PHASE-19-sec4: log format excludes query string + body.

@@ -2,6 +2,7 @@
 package middleware
 
 import (
+	"fmt"
 	"net"
 	"os"
 	"strings"
@@ -21,8 +22,11 @@ func trustedProxyNets() []*net.IPNet {
 	trustedOnce.Do(func() {
 		raw := os.Getenv("TRUSTED_PROXY_CIDRS")
 		if raw == "" {
-			// PHASE-19-sec5: loopback only by default.
 			raw = "127.0.0.0/8"
+			if os.Getenv("APP_ENV") == "production" {
+				fmt.Fprintln(os.Stderr,
+					"[realip] WARNING: TRUSTED_PROXY_CIDRS not set in production.")
+			}
 		}
 		for _, p := range strings.Split(raw, ",") {
 			p = strings.TrimSpace(p)

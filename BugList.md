@@ -103,3 +103,8 @@
 | 2026-05-14 21:00 | PHASE-19-sec5 | security | TRUSTED_PROXY_CIDRS default include docker bridge 172.16/12. | Default `127.0.0.0/8` only; ops opt-in. | fixed |
 | 2026-05-14 21:00 | PHASE-19-sec5 | security | sw.js notificationclick mở arbitrary URL từ push data. | Force same-origin relative path. | fixed |
 | 2026-05-14 21:00 | PHASE-19-sec5 | confirmed | admin-svc đã có RequireAdmin DB-verify is_admin từ PHASE-17c. | BE không trust pld_admin cookie. | confirmed |
+| 2026-05-14 21:30 | PHASE-19-sec6 | security | WS thiếu ReadLimit + Deadline + Pong → giant frame + zombie. | SetReadLimit 8KB + 90s pongWait + ping 30s. | fixed |
+| 2026-05-14 21:30 | PHASE-19-sec6 | security | WS write goroutine không recover panic → crash svc. | defer recover + log. | fixed |
+| 2026-05-14 21:30 | PHASE-19-sec6 | security | 4 Fiber svc thiếu ErrorHandler → leak err string. | Generic internal_error response. | fixed |
+| 2026-05-14 21:30 | PHASE-19-sec6 | security | TRUSTED_PROXY_CIDRS unset prod im lặng → CF-IP audit mất. | Loud stderr WARNING khi APP_ENV=production. | fixed |
+| 2026-05-14 21:30 | PHASE-19-sec6 | defer | pprof check, WSMessage type allowlist, health WAF doc, avatar UUID HMAC. | Cần task riêng / doc-level. | open |

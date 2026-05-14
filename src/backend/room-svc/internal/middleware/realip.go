@@ -5,6 +5,7 @@
 package middleware
 
 import (
+	"fmt"
 	"net"
 	"os"
 	"strings"
@@ -24,12 +25,13 @@ func trustedProxyNets() []*net.IPNet {
 	trustedOnce.Do(func() {
 		raw := os.Getenv("TRUSTED_PROXY_CIDRS")
 		if raw == "" {
-			// PHASE-19-sec5: tightened default — loopback only.
-			// Anything else (docker bridge, RFC1918) MUST be opt-in via env so
-			// production can scope to nginx container IP exactly. Default-trust
-			// of 172.16/12 covered the docker default bridge, letting any
-			// container spoof CF-Connecting-IP if it could reach the svc.
 			raw = "127.0.0.0/8"
+			// PHASE-19-sec6: loud warn in prod so ops doesn't ship without
+			// configuring trusted nginx CIDR (otherwise CF-IP audit is lost).
+			if os.Getenv("APP_ENV") == "production" {
+				fmt.Fprintln(os.Stderr,
+					"[realip] WARNING: TRUSTED_PROXY_CIDRS not set in production — CF-Connecting-IP will be ignored.")
+			}
 		}
 		for _, p := range strings.Split(raw, ",") {
 			p = strings.TrimSpace(p)
