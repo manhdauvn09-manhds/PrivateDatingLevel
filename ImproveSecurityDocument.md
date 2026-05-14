@@ -87,3 +87,6 @@
 | 2026-05-14 17:10 | PHASE-19c | A03 Injection | `/api/report` multipart: MIME whitelist (jpeg/png/webp only) + size cap 5MB × 5 file + pseudo-id regex validate; chặn upload file thực thi (php/exe/svg). | OK. | fixed |
 | 2026-05-14 17:10 | PHASE-19c | A01 BAC | `/api/report` nay verify cookie session trước khi chấp nhận body (PHASE-17a stub không có). | OK. | fixed |
 | 2026-05-14 17:10 | PHASE-19a | A07 Auth | Push endpoint URL (BE-side dedup key) treated như resource identifier — không log full endpoint, hash khi audit. | Pending BE doc. | pending |
+| 2026-05-14 17:30 | PHASE-19-sec | A04 / Bot | room-svc + profile-svc thêm Fiber RealIP middleware (CF-Connecting-IP → XFF → c.IP) + RateLimit Redis sliding window: global 30 req/s (room) / 20 (profile); per-route tighter cap (send-msg 5/s, vote 2/10s, avatar 3/10s). | OK. | fixed |
+| 2026-05-14 17:30 | PHASE-19-sec | A07 Auth / Bot | Nginx `/api/v1/admin/` nay enforce IP allowlist RFC1918 + deny all (uncomment from PHASE-03). VPN/ZTNA-only access. | OK. | fixed |
+| 2026-05-14 17:30 | PHASE-19-sec | A09 Logging | Schema thêm GRANT template: `pld_app` chỉ SELECT+INSERT trên audit_logs, REVOKE UPDATE/DELETE; `pld_admin` chỉ SELECT; identity_zone REVOKE ALL từ admin role. DBA chạy sau create users. | Doc; cần apply manual. | mitigated |

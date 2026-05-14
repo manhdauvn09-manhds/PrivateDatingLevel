@@ -64,3 +64,8 @@
 | 2026-05-14 17:00 | PHASE-19b | review | Middleware nay generate nonce qua `crypto.getRandomValues` (Edge runtime supported) + pass via header `x-nonce` (Next 14 auto-inject vào built-in scripts). | OK. | fixed |
 | 2026-05-14 17:00 | PHASE-19c | convention | `useBlockList`/`useReportUser` đã typed proper, bỏ `(u: any)` cast. `block-list-screen.tsx` viết lại với `PrivateAvatar` + `EmptyState`. | OK. | fixed |
 | 2026-05-14 17:00 | PHASE-19c | security | `/api/report/route.ts` rewrite: zod validate + multipart support + MIME whitelist (jpeg/png/webp) + size cap 5MB/file × 5 file + pseudo-id regex. | OK. | fixed |
+| 2026-05-14 17:30 | PHASE-19-sec | security | room-svc + profile-svc thiếu real-IP + rate-limit Fiber middleware. | Tạo `internal/middleware/{realip,ratelimit}.go` ở mỗi svc; wire global + per-route trong main.go. | fixed |
+| 2026-05-14 17:30 | PHASE-19-sec | security | Nginx admin allowlist comment-out → admin endpoint reachable từ Internet. | Uncomment + thêm RFC1918 ranges; deny all cuối. | fixed |
+| 2026-05-14 17:30 | PHASE-19-sec | security | Schema không document GRANT cho audit_logs append-only. | Thêm GRANT template ở cuối 01_schema.sql; DBA apply manual sau create users. | fixed |
+| 2026-05-14 17:30 | PHASE-19-sec | review | identity-svc + matching-svc + admin-svc CHƯA wire RealIP/RateLimit (chỉ làm room + profile). | Defer: 3 svc còn lại có rủi ro thấp hơn; pattern đã sẵn để copy khi cần. | partial |
+| 2026-05-14 17:30 | PHASE-19-sec | review | EXIF strip avatar chưa làm ở BE (PHASE-09 đã ghi pending). | Cần thêm Go lib (`github.com/dsoprea/go-exif/v3`) — defer phase riêng. | open |

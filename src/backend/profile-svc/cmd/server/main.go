@@ -111,6 +111,10 @@ func main() {
 		AllowMethods: "GET, POST, PUT, DELETE, OPTIONS",
 	}))
 
+	// PHASE-19-sec: resolve CF-Connecting-IP + global rate limit.
+	app.Use(middleware.RealIP())
+	app.Use(middleware.RateLimit(rdb, 20, time.Second))
+
 	jwtMiddleware := middleware.NewJWTMiddleware(cfg.JWTPublicKeyPath)
 
 	// Routes
@@ -123,7 +127,9 @@ func main() {
 	api.Put("/profile/me", profileHandler.UpdateProfile)
 	api.Put("/profile/interests", profileHandler.SetInterests)
 	api.Put("/profile/preferences", profileHandler.SetPreferences)
-	api.Post("/profile/avatar", profileHandler.UploadAvatar)
+	// PHASE-19-sec: avatar upload is the main bandwidth abuse vector → strict cap.
+	api.Post("/profile/avatar",
+		middleware.RateLimit(rdb, 3, 10*time.Second), profileHandler.UploadAvatar)
 	api.Put("/profile/vacation-mode", profileHandler.ToggleVacationMode)
 	api.Get("/profile/interests", profileHandler.GetAllInterests)
 	api.Get("/profile/:userID", profileHandler.GetPublicProfile)

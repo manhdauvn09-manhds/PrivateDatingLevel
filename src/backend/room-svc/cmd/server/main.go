@@ -96,6 +96,13 @@ func main() {
 		AllowCredentials: true,
 	}))
 
+	// PHASE-19-sec: resolve real client IP (CF-Connecting-IP / XFF) before any
+	// rate-limit or audit code runs. Order matters — must precede rate-limit.
+	app.Use(middleware.RealIP())
+	// PHASE-19-sec: global soft cap 30 req/s per IP across room-svc; tighter
+	// per-route limits apply on hot endpoints (send message + vote).
+	app.Use(middleware.RateLimit(rdb, 30, time.Second))
+
 	jwtMiddleware := middleware.NewJWTMiddleware(cfg.JWTPublicKeyPath)
 
 	app.Get("/health", func(c *fiber.Ctx) error {
@@ -123,8 +130,11 @@ func main() {
 	api.Get("/friend-rooms/active", roomHandler.GetActiveFriends)
 	api.Get("/friend-rooms/:roomID", roomHandler.GetRoom)
 	api.Get("/friend-rooms/:roomID/messages", roomHandler.GetMessages)
-	api.Post("/friend-rooms/:roomID/messages", roomHandler.SendMessage)
-	api.Post("/friend-rooms/:roomID/vote", roomHandler.SubmitLevelVote)
+	// PHASE-19-sec: tighter cap on write paths to slow spam / brute commit.
+	api.Post("/friend-rooms/:roomID/messages",
+		middleware.RateLimit(rdb, 5, time.Second), roomHandler.SendMessage)
+	api.Post("/friend-rooms/:roomID/vote",
+		middleware.RateLimit(rdb, 2, 10*time.Second), roomHandler.SubmitLevelVote)
 	api.Delete("/friend-rooms/:roomID", roomHandler.CloseRoom)
 
 	// Graceful shutdown

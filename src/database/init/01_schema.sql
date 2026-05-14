@@ -933,5 +933,26 @@ WHERE r.status = 'active'
 
 
 -- ============================================================
+-- PHASE-19-sec: GRANTS (apply at deploy time; idempotent re-runs OK)
+-- App role only INSERTs into audit_logs + verification_audit; no UPDATE/DELETE.
+-- Admin role can SELECT (read) but never write/delete. Run by DBA after createUsers.
+-- ============================================================
+
+-- Example: replace 'pld_app' / 'pld_admin' / 'pld_identity' with real role names.
+
+-- App service role (room-svc, admin-svc when writing audit entries):
+-- GRANT SELECT, INSERT ON dating_zone.audit_logs        TO 'pld_app'@'%';
+-- GRANT SELECT, INSERT ON identity_zone.verification_audit TO 'pld_identity'@'%';
+
+-- Admin role (admin-svc when reading for SCR-45):
+-- GRANT SELECT ON dating_zone.audit_logs TO 'pld_admin'@'%';
+
+-- Explicit denial — DO NOT grant UPDATE/DELETE on these tables to any role.
+-- MySQL grants are positive-only; the absence of UPDATE/DELETE is the safeguard.
+
+-- Identity-zone isolation: admin role MUST NOT have any privilege on identity_zone.
+-- REVOKE ALL PRIVILEGES ON identity_zone.* FROM 'pld_admin'@'%';
+
+-- ============================================================
 -- END OF SCHEMA
 -- ============================================================
