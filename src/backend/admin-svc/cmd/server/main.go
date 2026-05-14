@@ -53,6 +53,7 @@ func main() {
 		AppName:      "admin-svc",
 		ReadTimeout:  30 * time.Second,
 		WriteTimeout: 30 * time.Second,
+		BodyLimit:    1 * 1024 * 1024, // PHASE-19-sec round-2.
 	})
 	app.Use(recover.New())
 	app.Use(logger.New())
@@ -71,6 +72,9 @@ func main() {
 		AllowHeaders: "Origin, Content-Type, Authorization",
 		AllowMethods: "GET, POST, PUT, DELETE, OPTIONS",
 	}))
+	// PHASE-19-sec round-2: real-IP middleware. Rate-limit deferred (no Redis in admin-svc;
+	// nginx allowlist + JWT + DB-level is_admin check already provide layered control).
+	app.Use(middleware.RealIP())
 
 	app.Get("/health", func(c *fiber.Ctx) error {
 		return c.JSON(fiber.Map{"status": "ok", "service": "admin-svc"})

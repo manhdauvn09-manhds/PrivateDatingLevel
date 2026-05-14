@@ -50,18 +50,17 @@ func NewJWTAuth(publicKeyPath string) (fiber.Handler, error) {
 }
 
 func (m *jwtMiddleware) handle(c *fiber.Ctx) error {
-	token, err := extractBearerToken(c)
-	if err != nil {
-		return c.Status(fiber.StatusUnauthorized).JSON(fiber.Map{
-			"error": err.Error(),
-		})
+	// PHASE-19-sec round 2: do not echo internal error strings to the client —
+	// always return the same generic "unauthorized" so attackers can't
+	// distinguish missing-token / bad-signature / expired etc.
+	if _, err := extractBearerToken(c); err != nil {
+		return c.Status(fiber.StatusUnauthorized).JSON(fiber.Map{"error": "unauthorized"})
 	}
+	token, _ := extractBearerToken(c)
 
 	claims, err := m.validateToken(token)
 	if err != nil {
-		return c.Status(fiber.StatusUnauthorized).JSON(fiber.Map{
-			"error": err.Error(),
-		})
+		return c.Status(fiber.StatusUnauthorized).JSON(fiber.Map{"error": "unauthorized"})
 	}
 
 	c.Locals("claims", claims)

@@ -7,6 +7,7 @@ import (
 	"log"
 	"os"
 	"os/signal"
+	"strings"
 	"syscall"
 	"time"
 
@@ -77,6 +78,7 @@ func main() {
 		AppName:      "room-svc",
 		ReadTimeout:  30 * time.Second,
 		WriteTimeout: 30 * time.Second,
+		BodyLimit:    1 * 1024 * 1024, // PHASE-19-sec round-2: 1MB cap chat payload
 	})
 	app.Use(recover.New())
 	app.Use(logger.New())
@@ -110,7 +112,19 @@ func main() {
 	})
 
 	// WebSocket route
-	app.Get("/ws", jwtMiddleware.WSUpgradeMiddleware, fws.New(roomHandler.HandleWebSocket))
+	// PHASE-19-sec round-2: explicit Origin allowlist + bounded buffers — chống CSWSH + idle DoS.
+	var wsOrigins []string
+	for _, o := range strings.Split(allowedOrigins, ",") {
+		if o = strings.TrimSpace(o); o != "" && o != "*" {
+			wsOrigins = append(wsOrigins, o)
+		}
+	}
+	wsConfig := fws.Config{
+		Origins:         wsOrigins,
+		ReadBufferSize:  4 * 1024,
+		WriteBufferSize: 4 * 1024,
+	}
+	app.Get("/ws", jwtMiddleware.WSUpgradeMiddleware, fws.New(roomHandler.HandleWebSocket, wsConfig))
 
 	api := app.Group("/api/v1", jwtMiddleware.Authenticate)
 

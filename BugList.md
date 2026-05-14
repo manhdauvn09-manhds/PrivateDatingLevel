@@ -69,3 +69,8 @@
 | 2026-05-14 17:30 | PHASE-19-sec | security | Schema không document GRANT cho audit_logs append-only. | Thêm GRANT template ở cuối 01_schema.sql; DBA apply manual sau create users. | fixed |
 | 2026-05-14 17:30 | PHASE-19-sec | review | identity-svc + matching-svc + admin-svc CHƯA wire RealIP/RateLimit (chỉ làm room + profile). | Defer: 3 svc còn lại có rủi ro thấp hơn; pattern đã sẵn để copy khi cần. | partial |
 | 2026-05-14 17:30 | PHASE-19-sec | review | EXIF strip avatar chưa làm ở BE (PHASE-09 đã ghi pending). | Cần thêm Go lib (`github.com/dsoprea/go-exif/v3`) — defer phase riêng. | open |
+| 2026-05-14 18:00 | PHASE-19-sec2 | security | identity/matching/admin-svc thiếu RealIP + RateLimit (PHASE-19-sec1 chỉ làm room/profile). | Tạo middleware files + wire main.go; admin-svc skip ratelimit vì không có Redis client. | fixed |
+| 2026-05-14 18:00 | PHASE-19-sec2 | security | room-svc WS thiếu Origin check → CSWSH risk. | `fws.Config.Origins` allowlist từ CORS env. | fixed |
+| 2026-05-14 18:00 | PHASE-19-sec2 | security | identity-svc jwt_auth.go echo err.Error() raw — leak state. | Trả "unauthorized" generic. | fixed |
+| 2026-05-14 18:00 | PHASE-19-sec2 | security | 5 Fiber svc thiếu BodyLimit cap rõ ràng → giant payload DoS. | Set per-svc trong fiber.Config. | fixed |
+| 2026-05-14 18:00 | PHASE-19-sec2 | review | Còn lại: JWT clock skew leeway, MinIO bucket policy private explicit, Dockerfile USER nonroot, Redis ACL, DB secrets vault. | Cần infra task riêng. | open |

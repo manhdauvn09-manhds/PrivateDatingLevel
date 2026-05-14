@@ -64,6 +64,7 @@ func main() {
 		AppName:      "identity-svc",
 		ReadTimeout:  15 * time.Second,
 		WriteTimeout: 15 * time.Second,
+		BodyLimit:    256 * 1024, // PHASE-19-sec round-2: 256KB cap.
 		ErrorHandler: func(c *fiber.Ctx, err error) error {
 			code := fiber.StatusInternalServerError
 			if fe, ok := err.(*fiber.Error); ok {
@@ -93,6 +94,9 @@ func main() {
 		AllowHeaders: "Origin, Content-Type, Accept, Authorization",
 		AllowMethods: "GET,POST,PUT,DELETE,OPTIONS",
 	}))
+	// PHASE-19-sec round-2: real-IP + global rate limit.
+	app.Use(middleware.RealIP())
+	app.Use(middleware.RateLimit(rdb, 15, time.Second))
 
 	// ── Routes ────────────────────────────────────────────────────────────────
 	identityHandler := handler.NewIdentityHandler(identityRepo)

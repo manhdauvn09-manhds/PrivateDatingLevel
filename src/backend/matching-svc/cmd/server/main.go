@@ -67,6 +67,7 @@ func main() {
 		AppName:      "matching-svc",
 		ReadTimeout:  30 * time.Second,
 		WriteTimeout: 30 * time.Second,
+		BodyLimit:    256 * 1024, // PHASE-19-sec round-2.
 	})
 	app.Use(recover.New())
 	app.Use(logger.New())
@@ -84,6 +85,9 @@ func main() {
 		AllowHeaders: "Origin, Content-Type, Authorization",
 		AllowMethods: "GET, POST, OPTIONS",
 	}))
+	// PHASE-19-sec round-2: real-IP + rate limit.
+	app.Use(middleware.RealIP())
+	app.Use(middleware.RateLimit(rdb, 20, time.Second))
 
 	jwtMiddleware := middleware.NewJWTMiddleware(cfg.JWTPublicKeyPath)
 
