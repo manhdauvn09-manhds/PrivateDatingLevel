@@ -10,7 +10,7 @@ RUN apk --no-cache add ca-certificates tzdata git curl
 RUN go install github.com/air-verse/air@v1.61.7
 WORKDIR /app
 # Pre-download dependencies (cached unless go.mod/go.sum change)
-COPY go.mod go.sum ./
+COPY go.mod go.sum* ./
 RUN go mod download
 EXPOSE 8001
 CMD ["air", "-c", ".air.toml"]
@@ -19,7 +19,7 @@ CMD ["air", "-c", ".air.toml"]
 FROM golang:1.22-alpine AS builder
 RUN apk --no-cache add ca-certificates
 WORKDIR /app
-COPY go.mod go.sum ./
+COPY go.mod go.sum* ./
 RUN go mod download
 COPY . .
 RUN CGO_ENABLED=0 GOOS=linux go build -trimpath -ldflags="-s -w" -o auth-svc ./cmd/server/main.go
