@@ -76,6 +76,7 @@ Write-Ok "Password received ($($plain.Length) ky tu)"
 Write-Step "Step 3/6 - Update /opt/apps/pld/src/.env.prod"
 
 # Remote script reads password from stdin, escapes sed-special chars, writes to .env.prod.
+# Sent as single SSH command argument; remote shell runs as multi-line script.
 $updateScript = @'
 set -e
 IFS= read -r DBPWD
@@ -83,11 +84,11 @@ if [ -z "$DBPWD" ]; then echo "ERR: empty password"; exit 1; fi
 ESC=$(printf '%s\n' "$DBPWD" | sed -e 's/[\/&|]/\\&/g')
 sed -i "s|CHANGE_DB_PASSWORD|$ESC|g" /opt/apps/pld/src/.env.prod
 chmod 600 /opt/apps/pld/src/.env.prod
-REMAIN=$(grep -c "CHANGE_DB_PASSWORD" /opt/apps/pld/src/.env.prod || true)
+REMAIN=$(grep -c "CHANGE_DB_PASSWORD" /opt/apps/pld/src/.env.prod || echo 0)
 echo "RESULT: $REMAIN placeholders remain (must be 0)"
 '@
 
-$plain | & ssh -i $KeyPath -o "BatchMode=yes" "$User@$Server" "bash -s" -- $updateScript
+$plain | & ssh -i $KeyPath -o "BatchMode=yes" "$User@$Server" $updateScript
 if ($LASTEXITCODE -ne 0) {
     Write-Err ".env.prod update failed."
     exit 1
@@ -106,7 +107,7 @@ bash ./scripts/setup-db.sh
 unset MYSQL_PWD
 '@
 
-$plain | & ssh -i $KeyPath -o "BatchMode=yes" "$User@$Server" "bash -s" -- $runScript
+$plain | & ssh -i $KeyPath -o "BatchMode=yes" "$User@$Server" $runScript
 $dbExit = $LASTEXITCODE
 
 # Clear password from memory immediately after use
