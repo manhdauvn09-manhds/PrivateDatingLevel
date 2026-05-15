@@ -35,8 +35,8 @@ export function ReportFlowScreen({
   const [evidence, setEvidence] = useState<File[]>([]);
   const report = useReportUser();
 
-  const handleNext = () => setStep((s) => Math.min(4, (s + 1) as 1 | 2 | 3 | 4));
-  const handleBack = () => setStep((s) => Math.max(1, (s - 1) as 1 | 2 | 3 | 4));
+  const handleNext = () => setStep((s) => (s < 4 ? ((s + 1) as 1 | 2 | 3 | 4) : s));
+  const handleBack = () => setStep((s) => (s > 1 ? ((s - 1) as 1 | 2 | 3 | 4) : s));
 
   const handleEvidence = (list: FileList | null) => {
     if (!list) return;
