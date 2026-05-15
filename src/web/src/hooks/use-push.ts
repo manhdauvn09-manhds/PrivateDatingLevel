@@ -102,9 +102,13 @@ export function useSubscribePush() {
         throw new Error("Bạn chưa cho phép thông báo.");
       }
       const reg = await navigator.serviceWorker.ready;
+      // PushManager.subscribe wants BufferSource; newer lib.dom.d.ts narrowed
+      // the type so a plain Uint8Array<ArrayBuffer> doesn't satisfy. Pass the
+      // underlying ArrayBuffer to avoid the variance issue.
+      const keyBytes = urlBase64ToUint8Array(vapidPublicKey);
       const sub = await reg.pushManager.subscribe({
         userVisibleOnly: true,
-        applicationServerKey: urlBase64ToUint8Array(vapidPublicKey),
+        applicationServerKey: keyBytes.buffer as ArrayBuffer,
       });
       return unwrap<{ status: "ok" }>(
         ky.post("/api/push/subscribe", { json: sub.toJSON() }).json(),
