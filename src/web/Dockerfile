@@ -34,9 +34,10 @@ ENV NODE_ENV=production
 RUN pnpm build
 
 # -----------------------------------------------------------------------------
-# Stage 3 — runner: minimal runtime image
+# Stage 3 — production (alias: runner): minimal runtime image
+# `production` name aligned with Go svc Dockerfiles for consistent compose targets.
 # -----------------------------------------------------------------------------
-FROM node:${NODE_VERSION}-alpine AS runner
+FROM node:${NODE_VERSION}-alpine AS production
 WORKDIR /app
 
 ENV NODE_ENV=production
