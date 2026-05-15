@@ -385,7 +385,7 @@ export default function ChatRoomPage() {
         }}
       />
 
-      {reportOpen ? (
+      {reportOpen && room.data.partner_id ? (
         <ReportFlowScreen
           reportedUser={room.data.partner_id}
           onDone={() => setReportOpen(false)}
