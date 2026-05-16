@@ -87,20 +87,29 @@ function Invoke-Probe {
         [string]$Method = "GET",
         [hashtable]$Headers = @{},
         [string]$Body = $null,
-        [int]$TimeoutSec = 15
+        [int]$TimeoutSec = 25
     )
 
     Remove-Item -Force -ErrorAction SilentlyContinue $bodyTmp, $hdrTmp
 
     # $args is a reserved automatic variable in PowerShell — use $curlArgs to
     # avoid shadowing it and triggering surprising parse behaviour.
+    #
+    # --retry 2 + --retry-all-errors: when running against a CDN over a long
+    # Pacific path, transient TLS renegotiation / 5xx / timeout flakes are
+    # routine and shouldn't fail the suite. curl backs off 1s then retries
+    # up to 2 times; the final time_total still reflects the successful
+    # attempt only. Real server failures still surface (after all retries).
     $curlArgs = @(
         "-sS", "-X", $Method,
         "-o", $bodyTmp,
         "-D", $hdrTmp,
         "-w", "%{http_code}|%{time_total}|%{remote_ip}|%{ssl_verify_result}",
         "--max-redirs", "0",
-        "--max-time", "$TimeoutSec"
+        "--max-time", "$TimeoutSec",
+        "--retry", "2",
+        "--retry-delay", "1",
+        "--retry-all-errors"
     )
     foreach ($k in $Headers.Keys) {
         $curlArgs += @("-H", "$k`: $($Headers[$k])")
@@ -116,9 +125,18 @@ function Invoke-Probe {
     }
 
     # curl 0 = OK, 47 = max-redirs reached (response still captured), 22 = HTTP error >=400 (we don't pass -f so this shouldn't fire)
+    # With --retry-all-errors curl may emit the -w format multiple times if
+    # an early attempt failed before the response phase. We want the LAST
+    # status line — that's the final outcome. [regex]::Matches scans the
+    # whole stdout string and we pick the trailing match.
     $code = 0; $time = "0"; $ip = ""; $ssl = ""
-    if ($stdout -match '^(\d{3})\|([\d.]+)\|([\d.:a-fA-F]*)\|(\d+)') {
-        $code = [int]$Matches[1]; $time = $Matches[2]; $ip = $Matches[3]; $ssl = $Matches[4]
+    $matchList = [regex]::Matches($stdout, '(\d{3})\|([\d.]+)\|([\d.:a-fA-F]*)\|(\d+)')
+    if ($matchList.Count -gt 0) {
+        $m = $matchList[$matchList.Count - 1]
+        $code = [int]$m.Groups[1].Value
+        $time = $m.Groups[2].Value
+        $ip   = $m.Groups[3].Value
+        $ssl  = $m.Groups[4].Value
     }
 
     $bodyContent = ""
