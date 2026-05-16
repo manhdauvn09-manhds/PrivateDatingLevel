@@ -98,15 +98,39 @@ if ($plain.Length -lt 6) {
 }
 Write-Ok "Password received ($($plain.Length) ky tu)"
 
-# --- Step 3: Update .env.prod on server (via SSH stdin) -------------------
+# --- Helper: write password to a UTF-8 (no BOM) temp file + scp to server.
+# Powershell pipe-to-native injects CR/BOM that corrupts bash `read`. Bypass
+# stdin entirely: scp a clean file, server reads + shreds.
+function Send-PasswordToServer {
+    param([string]$Password, [string]$RemotePath = "/tmp/.pld-dbpwd")
+
+    $tmpLocal = [System.IO.Path]::GetTempFileName()
+    try {
+        # UTF-8 NO BOM, no trailing newline
+        $utf8NoBom = New-Object System.Text.UTF8Encoding $false
+        [System.IO.File]::WriteAllText($tmpLocal, $Password, $utf8NoBom)
+
+        $scpArgs = (Get-SshArgs) + @($tmpLocal, "${User}@${Server}:${RemotePath}")
+        & scp @scpArgs 2>&1 | Out-Null
+        if ($LASTEXITCODE -ne 0) {
+            throw "scp failed (exit $LASTEXITCODE)"
+        }
+        # Lock down on server immediately
+        $null = & ssh @sshA "$User@$Server" "chmod 600 ${RemotePath}"
+    } finally {
+        Remove-Item -Force -ErrorAction SilentlyContinue $tmpLocal
+    }
+}
+
+# --- Step 3: Update .env.prod on server -----------------------------------
 Write-Step "Step 3/6 - Update /opt/apps/pld/src/.env.prod"
 
-# Remote script reads password from stdin, escapes sed-special chars, writes to .env.prod.
-# Sent as single SSH command argument; remote shell runs as multi-line script.
+Send-PasswordToServer -Password $plain -RemotePath "/tmp/.pld-dbpwd"
+
 $updateScript = @'
 set -e
-IFS= read -r DBPWD
-if [ -z "$DBPWD" ]; then echo "ERR: empty password"; exit 1; fi
+DBPWD=$(cat /tmp/.pld-dbpwd)
+if [ -z "$DBPWD" ]; then echo "ERR: empty password file"; rm -f /tmp/.pld-dbpwd; exit 1; fi
 ESC=$(printf '%s\n' "$DBPWD" | sed -e 's/[\/&|]/\\&/g')
 sed -i "s|CHANGE_DB_PASSWORD|$ESC|g" /opt/apps/pld/src/.env.prod
 chmod 600 /opt/apps/pld/src/.env.prod
@@ -114,9 +138,10 @@ REMAIN=$(grep -c "CHANGE_DB_PASSWORD" /opt/apps/pld/src/.env.prod || echo 0)
 echo "RESULT: $REMAIN placeholders remain (must be 0)"
 '@
 
-$plain | & ssh @sshA "$User@$Server" $updateScript
+& ssh @sshA "$User@$Server" $updateScript
 if ($LASTEXITCODE -ne 0) {
     Write-Err ".env.prod update failed."
+    # NOTE: do not remove /tmp/.pld-dbpwd here — step 4 still needs it.
     exit 1
 }
 Write-Ok ".env.prod updated"
@@ -126,14 +151,15 @@ Write-Step "Step 4/6 - Test connect + create DB + apply schema (run on server)"
 
 $runScript = @'
 set -e
-IFS= read -r MYSQL_PWD
+MYSQL_PWD=$(cat /tmp/.pld-dbpwd)
+shred -u /tmp/.pld-dbpwd 2>/dev/null || rm -f /tmp/.pld-dbpwd
 export MYSQL_PWD
 cd /opt/apps/pld
 bash ./scripts/setup-db.sh
 unset MYSQL_PWD
 '@
 
-$plain | & ssh @sshA "$User@$Server" $runScript
+& ssh @sshA "$User@$Server" $runScript
 $dbExit = $LASTEXITCODE
 
 # Clear password from memory immediately after use
