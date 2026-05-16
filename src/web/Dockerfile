@@ -59,6 +59,10 @@ USER nextjs
 EXPOSE 3000
 
 HEALTHCHECK --interval=30s --timeout=5s --start-period=20s --retries=3 \
-  CMD wget --no-verbose --tries=1 --spider http://localhost:3000/ || exit 1
+  CMD wget --no-verbose --tries=1 --spider http://127.0.0.1:3000/ || exit 1
+# Note: 127.0.0.1 (IPv4) — Next.js binds IPv4 only when started with -H 0.0.0.0,
+# so a `localhost` probe in busybox wget resolves to ::1 first and gets
+# connection refused, marking the container unhealthy even though it serves
+# requests correctly on the published IPv4 address.
 
 CMD ["node_modules/.bin/next", "start", "-p", "3000", "-H", "0.0.0.0"]
