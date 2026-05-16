@@ -96,8 +96,12 @@ if ($hasGithubHost) {
     Write-Warn "~/.ssh/config da co Host github.com — KHONG ghi de."
     Write-Host "  Neu can replace, sua thu cong file: $configPath" -ForegroundColor DarkGray
 } else {
-    Add-Content -Path $configPath -Value $configBlock -Encoding UTF8
-    Write-Ok "Appended Host github.com block to $configPath"
+    # PS 5.1 Add-Content -Encoding UTF8 adds a BOM at file start, which OpenSSH
+    # config parser interprets as garbage on the first non-comment line.
+    # Use [System.IO.File]::AppendAllText with explicit UTF8 NO BOM encoding.
+    $utf8NoBom = New-Object System.Text.UTF8Encoding $false
+    [System.IO.File]::AppendAllText($configPath, $configBlock, $utf8NoBom)
+    Write-Ok "Appended Host github.com block to $configPath (UTF-8 no BOM)"
 }
 
 # Set permissions (best-effort on Windows)
