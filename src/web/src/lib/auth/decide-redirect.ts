@@ -69,9 +69,11 @@ export function decideRedirect(input: RedirectInput): string | null {
   if (status === "deactivated" && pathname !== STATE_ROUTES.deactivated) {
     return STATE_ROUTES.deactivated;
   }
-  if (status === "pending" && !STATE_NEUTRAL_PATHS.has(pathname)) {
-    return STATE_ROUTES.pending;
-  }
+  // PHASE-21: Gmail-only sign-up — no HR-approval gate. The `pending` status
+  // is left in the type union so reverification flows can still surface it
+  // contextually (e.g. an info banner), but it no longer forces a redirect
+  // to /verification. Users with any non-deactivated status are free to
+  // navigate the app once their profile setup is done.
 
   // Already-signed-in users hitting public auth routes go to /home.
   if (status === "verified" && (pathname === "/sign-in" || pathname === "/onboarding" || pathname === "/")) {

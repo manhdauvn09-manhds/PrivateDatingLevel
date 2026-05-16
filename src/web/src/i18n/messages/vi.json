@@ -26,14 +26,14 @@
     "system": "Hệ thống"
   },
   "auth": {
-    "signIn": "Đăng nhập bằng SSO công ty",
+    "signIn": "Đăng nhập với Google",
     "devLogin": "Đăng nhập (dev)",
     "emailRequired": "Vui lòng nhập email",
     "error": "Đăng nhập thất bại"
   },
   "onboarding": {
     "page1Title": "Tìm đúng người",
-    "page1Description": "Kết nối với đồng nghiệp đã được xác minh nội bộ.",
+    "page1Description": "Kết nối với những người đã xác minh qua Google.",
     "page2Title": "Kết nối chân thực",
     "page2Description": "Hồ sơ ẩn danh, chỉ hiện tên khi bạn đồng ý.",
     "page3Title": "Cùng tiến bộ",

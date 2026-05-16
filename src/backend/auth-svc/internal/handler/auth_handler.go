@@ -123,10 +123,15 @@ func (h *AuthHandler) Callback(c *gin.Context) {
 		// First-time login: create identity + user records.
 		userID = uuid.NewString()
 
+		// PHASE-21: Gmail-only sign-up. No HR-approval step — anyone with a
+		// Google account verified by the IdP is considered "verified" at the
+		// identity layer. The dating_zone user.status still tracks profile
+		// completion ("new" -> profile wizard -> "verified" once filled),
+		// which is the only gate users actually see.
 		newRec := &repository.IdentityRecord{
 			EmailFingerprint:   fingerprint,
 			UserPseudoID:       userID,
-			VerificationStatus: "pending",
+			VerificationStatus: "verified",
 			IsActive:           true,
 		}
 		if err := h.identityRepo.CreateIdentityRecord(ctx, newRec); err != nil {

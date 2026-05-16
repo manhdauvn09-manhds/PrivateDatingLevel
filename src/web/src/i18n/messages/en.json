@@ -26,14 +26,14 @@
     "system": "System"
   },
   "auth": {
-    "signIn": "Sign in with company SSO",
+    "signIn": "Sign in with Google",
     "devLogin": "Sign in (dev)",
     "emailRequired": "Please enter your email",
     "error": "Sign-in failed"
   },
   "onboarding": {
     "page1Title": "Find the right people",
-    "page1Description": "Connect with internally verified colleagues only.",
+    "page1Description": "Connect with Google-verified members.",
     "page2Title": "Connect authentically",
     "page2Description": "Anonymous profiles — names appear only when you both agree.",
     "page3Title": "Level up together",
