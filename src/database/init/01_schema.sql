@@ -112,7 +112,8 @@ USE dating_zone;
 -- ------------------------------------------------------------
 CREATE TABLE level_config (
     level           TINYINT UNSIGNED NOT NULL COMMENT '1 to 5',
-    min_days        SMALLINT UNSIGNED NOT NULL DEFAULT 7,
+    -- NULL allowed for terminal level (L5 — no min_days before next level).
+    min_days        SMALLINT UNSIGNED NULL,
     label           VARCHAR(64)      NOT NULL,
     description     VARCHAR(255),
     features_json   JSON             COMMENT 'Features unlocked: text, voice, reveal, commit…',
