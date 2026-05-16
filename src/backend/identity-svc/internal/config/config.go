@@ -19,6 +19,12 @@ type Config struct {
 	DBUser     string
 	DBPassword string
 	DBName     string
+	// DBTLSMode mirrors go-sql-driver/mysql's `tls` DSN option.
+	// Empty = no TLS. Common values: "true", "skip-verify", "preferred".
+	// Vultr Managed MySQL serves a cert signed by an internal CA that is not in
+	// alpine's default trust store, so production uses "skip-verify" (still
+	// encrypted in transit, just no peer cert validation).
+	DBTLSMode string
 
 	// Redis
 	RedisAddr     string
@@ -45,6 +51,7 @@ func Load() (*Config, error) {
 		DBUser:     getEnv("DB_USER", "root"),
 		DBPassword: getEnv("DB_PASSWORD", ""),
 		DBName:     getEnv("DB_NAME", "identity_zone"),
+		DBTLSMode:  getEnv("DB_TLS_MODE", ""),
 
 		RedisAddr:     getEnv("REDIS_ADDR", "localhost:6379"),
 		RedisPassword: getEnv("REDIS_PASSWORD", ""),
@@ -75,10 +82,14 @@ func Load() (*Config, error) {
 
 // DSN returns the MySQL data source name.
 func (c *Config) DSN() string {
-	return fmt.Sprintf(
+	dsn := fmt.Sprintf(
 		"%s:%s@tcp(%s:%d)/%s?parseTime=true&charset=utf8mb4&collation=utf8mb4_unicode_ci",
 		c.DBUser, c.DBPassword, c.DBHost, c.DBPort, c.DBName,
 	)
+	if c.DBTLSMode != "" {
+		dsn += "&tls=" + c.DBTLSMode
+	}
+	return dsn
 }
 
 func getEnv(key, fallback string) string {

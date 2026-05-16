@@ -13,4 +13,20 @@ if [ -n "$APPDATA" ]; then
   fi
 fi
 cd "$(dirname "$0")/.." || exit 1
+
+# Skip cleanly if pnpm/node isn't available on this dev machine. CI is the
+# source of truth for tests; the hook is a fast local feedback loop, not a gate.
+# (E.g. someone editing only Go/sql/docs from a Windows box without Node.)
+# Note: on Windows the pnpm shell wrapper exists in %APPDATA%\npm even when
+# Node isn't installed, so we check for node — pnpm without node is useless.
+if ! command -v node >/dev/null 2>&1; then
+  echo "pre-commit: node not found on PATH — skipping web tests."
+  echo "            (install Node.js + pnpm to enable local pre-commit checks)"
+  exit 0
+fi
+if ! command -v pnpm >/dev/null 2>&1; then
+  echo "pre-commit: pnpm not found on PATH — skipping web tests."
+  exit 0
+fi
+
 exec pnpm test
