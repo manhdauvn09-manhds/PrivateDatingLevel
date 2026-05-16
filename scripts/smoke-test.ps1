@@ -1,0 +1,370 @@
+# =============================================================================
+# smoke-test.ps1 — End-to-end smoke test for PLD prod (Windows local)
+# =============================================================================
+# Probes the live URL https://privatedatinglevelup.allin1site.com from the
+# operator's PC. Each check prints [PASS]/[FAIL]/[WARN] inline. On failure
+# it prints the failing HTTP status / missing header / response excerpt
+# PLUS a one-line FIX hint pointing at the file/setting to look at.
+#
+# Why a separate script instead of inline curl: a single source of truth
+# for the contract between web + nginx + Go services. When something
+# breaks after a redeploy this catches it before users do.
+#
+# Usage:
+#   .\scripts\smoke-test.ps1
+#   .\scripts\smoke-test.ps1 -BaseUrl http://127.0.0.1:18080   # internal probe
+#   .\scripts\smoke-test.ps1 -Verbose                          # show curl detail
+#
+# Exit codes: 0 = all PASS, 1 = at least one FAIL.
+# Categories: Edge / Web / API-Gateway / Failure-Modes / Security.
+# Adding a test: append a Test-* call in Invoke-SmokeSuite.
+# =============================================================================
+
+#Requires -Version 5.1
+[CmdletBinding()]
+param(
+    [string]$BaseUrl = "https://privatedatinglevelup.allin1site.com",
+    [switch]$ShowDetails
+)
+
+# PS 5.1 (Japanese locale) treats native stderr as terminating errors when
+# ErrorActionPreference=Stop. curl emits warnings on stderr that don't mean
+# failure, so we check $LASTEXITCODE manually.
+$ErrorActionPreference = "Continue"
+$OutputEncoding = [System.Text.Encoding]::UTF8
+[Console]::OutputEncoding = [System.Text.Encoding]::UTF8
+
+$tmpDir   = [System.IO.Path]::GetTempPath()
+$bodyTmp  = Join-Path $tmpDir "pld-smoke-body.txt"
+$hdrTmp   = Join-Path $tmpDir "pld-smoke-headers.txt"
+
+$Script:Pass     = 0
+$Script:Fail     = 0
+$Script:Warn     = 0
+$Script:Failures = @()
+
+# ─── Helpers ────────────────────────────────────────────────────────────────
+
+function Write-Section {
+    param([string]$Title)
+    Write-Host ""
+    Write-Host "=== $Title ===" -ForegroundColor Cyan
+}
+
+function Write-Pass {
+    param([string]$Name, [string]$Note = "")
+    Write-Host "  [PASS] " -ForegroundColor Green -NoNewline
+    Write-Host "$Name" -NoNewline
+    if ($Note) { Write-Host "  $Note" -ForegroundColor DarkGray } else { Write-Host "" }
+    $Script:Pass++
+}
+
+function Write-Fail {
+    param([string]$Name, [string]$Reason, [string]$Fix = "")
+    Write-Host "  [FAIL] " -ForegroundColor Red -NoNewline
+    Write-Host "$Name" -ForegroundColor White
+    Write-Host "         Reason: $Reason" -ForegroundColor DarkRed
+    if ($Fix) {
+        Write-Host "         FIX:    $Fix" -ForegroundColor Yellow
+    }
+    $Script:Fail++
+    $Script:Failures += [pscustomobject]@{ Name = $Name; Reason = $Reason; Fix = $Fix }
+}
+
+function Write-Warn2 {
+    param([string]$Name, [string]$Note)
+    Write-Host "  [WARN] " -ForegroundColor Yellow -NoNewline
+    Write-Host "$Name  " -NoNewline
+    Write-Host "$Note" -ForegroundColor DarkYellow
+    $Script:Warn++
+}
+
+# Run curl, return @{ Code; TimeSec; Body; Headers; CurlExit }.
+# Never follows redirects; we want the raw response.
+function Invoke-Probe {
+    param(
+        [string]$Url,
+        [string]$Method = "GET",
+        [hashtable]$Headers = @{},
+        [string]$Body = $null,
+        [int]$TimeoutSec = 15
+    )
+
+    Remove-Item -Force -ErrorAction SilentlyContinue $bodyTmp, $hdrTmp
+
+    # $args is a reserved automatic variable in PowerShell — use $curlArgs to
+    # avoid shadowing it and triggering surprising parse behaviour.
+    $curlArgs = @(
+        "-sS", "-X", $Method,
+        "-o", $bodyTmp,
+        "-D", $hdrTmp,
+        "-w", "%{http_code}|%{time_total}|%{remote_ip}|%{ssl_verify_result}",
+        "--max-redirs", "0",
+        "--max-time", "$TimeoutSec"
+    )
+    foreach ($k in $Headers.Keys) {
+        $curlArgs += @("-H", "$k`: $($Headers[$k])")
+    }
+    if ($Body) { $curlArgs += @("--data-raw", $Body) }
+    $curlArgs += $Url
+
+    $stdout = & curl.exe @curlArgs 2>&1 | Out-String
+    $exit = $LASTEXITCODE
+
+    if ($ShowDetails) {
+        Write-Host "         curl exit=$exit  stdout=$($stdout.Trim())" -ForegroundColor DarkGray
+    }
+
+    # curl 0 = OK, 47 = max-redirs reached (response still captured), 22 = HTTP error >=400 (we don't pass -f so this shouldn't fire)
+    $code = 0; $time = "0"; $ip = ""; $ssl = ""
+    if ($stdout -match '^(\d{3})\|([\d.]+)\|([\d.:a-fA-F]*)\|(\d+)') {
+        $code = [int]$Matches[1]; $time = $Matches[2]; $ip = $Matches[3]; $ssl = $Matches[4]
+    }
+
+    $bodyContent = ""
+    $hdrContent = ""
+    if (Test-Path $bodyTmp) {
+        $tmp = Get-Content $bodyTmp -Raw -ErrorAction SilentlyContinue
+        if ($null -ne $tmp) { $bodyContent = $tmp }
+    }
+    if (Test-Path $hdrTmp)  {
+        $tmp = Get-Content $hdrTmp -Raw -ErrorAction SilentlyContinue
+        if ($null -ne $tmp) { $hdrContent = $tmp }
+    }
+
+    return [pscustomobject]@{
+        Code     = $code
+        TimeSec  = $time
+        RemoteIp = $ip
+        SslVerify = $ssl
+        Body     = $bodyContent
+        Headers  = $hdrContent
+        CurlExit = $exit
+    }
+}
+
+# ─── Test primitives ────────────────────────────────────────────────────────
+
+function Test-Http {
+    param(
+        [string]$Name,
+        [string]$Path,
+        [string]$Method = "GET",
+        [int[]]$Expect = @(200),
+        [string]$BodyContains = $null,
+        [string]$HeaderName = $null,
+        [string]$HeaderRegex = $null,
+        [string]$Fix = ""
+    )
+
+    $url = $BaseUrl.TrimEnd('/') + $Path
+    $r = Invoke-Probe -Url $url -Method $Method
+
+    if ($r.CurlExit -ne 0 -and $r.CurlExit -ne 47) {
+        $fixMsg = $Fix
+        if (-not $fixMsg) { $fixMsg = "Kiem tra DNS + ket noi Internet + ssl cert" }
+        Write-Fail $Name "curl exit=$($r.CurlExit) (network/TLS error)" $fixMsg
+        return
+    }
+
+    if ($r.Code -notin $Expect) {
+        $bodyHead = ($r.Body -replace '\s+', ' ').Substring(0, [Math]::Min(160, $r.Body.Length))
+        Write-Fail $Name "HTTP $($r.Code) (mong doi: $($Expect -join ' hoac '))  body: $bodyHead..." $Fix
+        return
+    }
+
+    if ($BodyContains -and ($r.Body -notmatch [regex]::Escape($BodyContains))) {
+        $bodyHead = ($r.Body -replace '\s+', ' ').Substring(0, [Math]::Min(160, $r.Body.Length))
+        Write-Fail $Name "Body khong chua '$BodyContains'  got: $bodyHead..." $Fix
+        return
+    }
+
+    if ($HeaderName) {
+        $pattern = "(?im)^${HeaderName}\s*:\s*.*"
+        if ($HeaderRegex) { $pattern = "(?im)^${HeaderName}\s*:\s*.*${HeaderRegex}" }
+        if ($r.Headers -notmatch $pattern) {
+            Write-Fail $Name "Header '$HeaderName' thieu hoac sai (mong doi regex: $HeaderRegex)" $Fix
+            return
+        }
+    }
+
+    $note = "($($r.Code)  $($r.TimeSec)s"
+    if ($r.RemoteIp) { $note += "  via $($r.RemoteIp)" }
+    $note += ")"
+    Write-Pass $Name $note
+}
+
+# ─── Test suite ─────────────────────────────────────────────────────────────
+
+function Invoke-SmokeSuite {
+
+    # ── 1) Edge (DNS + TLS + Caddy → nginx) ─────────────────────────────────
+    Write-Section "1. Edge — DNS / TLS / Caddy / nginx"
+
+    Test-Http "DNS + TLS handshake + /healthz" "/healthz" `
+        -Expect 200 `
+        -BodyContains "ok" `
+        -Fix "Check: nslookup privatedatinglevelup.allin1site.com (phai resolve CF IP), Caddy listen 443 (ss -tlnp), nginx /healthz on server"
+
+    Test-Http "HSTS header present (HTTPS forced)" "/" `
+        -Expect 200,301,302,307,308 `
+        -HeaderName "Strict-Transport-Security" `
+        -HeaderRegex "max-age" `
+        -Fix "next.config.mjs phai co staticSecurityHeaders + Strict-Transport-Security"
+
+    Test-Http "X-Frame-Options DENY (clickjacking)" "/" `
+        -Expect 200,301,302,307,308 `
+        -HeaderName "X-Frame-Options" `
+        -HeaderRegex "DENY|SAMEORIGIN" `
+        -Fix "next.config.mjs staticSecurityHeaders"
+
+    Test-Http "X-Content-Type-Options nosniff" "/" `
+        -Expect 200,301,302,307,308 `
+        -HeaderName "X-Content-Type-Options" `
+        -HeaderRegex "nosniff" `
+        -Fix "next.config.mjs staticSecurityHeaders"
+
+    # ── 2) Web app (Next.js) ────────────────────────────────────────────────
+    Write-Section "2. Web — Next.js + Caddy → web:3000"
+
+    Test-Http "Home / loads Next.js HTML" "/" `
+        -Expect 200,307,308 `
+        -BodyContains "DOCTYPE html" `
+        -Fix "docker compose ps web (phai Up), docker logs pld_web | tail -50"
+
+    Test-Http "Sign-in page" "/sign-in" `
+        -Expect 200 `
+        -BodyContains "DOCTYPE html" `
+        -Fix "src/web/src/app/sign-in/page.tsx ton tai? Next.js build OK?"
+
+    # Auth-gated Next.js middleware redirects unauthed clients on every page
+    # to /sign-in (307/308). What matters here is the request didn't hit a
+    # broken upstream (5xx): a 404 means the route is unmounted, a 5xx means
+    # the chain (nginx -> web) is down.
+    Test-Http "Unknown page does NOT 5xx (Next.js handles)" `
+        "/this-path-does-not-exist-12345" `
+        -Expect 200,307,308,404 `
+        -Fix "Neu 502/504: pld_web container down. docker logs pld_web | tail -30"
+
+    Test-Http "Static asset cache header (favicon)" "/favicon.ico" `
+        -Expect 200,204,404 `
+        -Fix "Khong critical; chi check khong 5xx"
+
+    # ── 3) API Gateway routing (nginx → Go services) ────────────────────────
+    Write-Section "3. API Gateway — nginx routes to Go services"
+
+    Test-Http "auth-svc reachable (POST /api/v1/auth/refresh thieu body -> 400)" `
+        "/api/v1/auth/refresh" -Method POST `
+        -Expect 400,401,422 `
+        -Fix "auth-svc down hoac nginx route /api/v1/auth/* sai. docker logs pld_auth"
+
+    Test-Http "identity-svc reachable (GET /api/v1/identity/health -> 401 require auth)" `
+        "/api/v1/identity/health" `
+        -Expect 401,404 `
+        -Fix "identity-svc down. docker logs pld_identity"
+
+    Test-Http "profile-svc reachable" `
+        "/api/v1/profile/me" `
+        -Expect 401,404 `
+        -Fix "profile-svc down. docker logs pld_profile"
+
+    Test-Http "matching-svc reachable" `
+        "/api/v1/suggestions" `
+        -Expect 401,404 `
+        -Fix "matching-svc down. docker logs pld_matching"
+
+    Test-Http "room-svc reachable" `
+        "/api/v1/rooms" `
+        -Expect 401,404,405 `
+        -Fix "room-svc down. docker logs pld_room"
+
+    Test-Http "admin-svc reachable (require admin auth -> 401)" `
+        "/api/v1/admin/stats" `
+        -Expect 401,403,404 `
+        -Fix "admin-svc down. docker logs pld_admin"
+
+    # ── 4) OIDC flow (Google Sign-In) ───────────────────────────────────────
+    Write-Section "4. OIDC — Google Sign-In flow"
+
+    Test-Http "OIDC start /api/auth/start -> 302 redirect to Google" `
+        "/api/auth/start" `
+        -Expect 302,307 `
+        -HeaderName "Location" `
+        -HeaderRegex "accounts\.google\.com" `
+        -Fix "Check .env.prod: OIDC_AUTHORIZE_URL, OIDC_CLIENT_ID, OIDC_REDIRECT_URI co dung? Restart web container."
+
+    Test-Http "Dev login bi tat trong production" `
+        "/api/auth/dev-login" -Method POST `
+        -Expect 403,404,503 `
+        -Fix "Verify .env.prod co ENABLE_DEV_LOGIN=false va APP_ENV=production. Restart auth-svc."
+
+    # ── 5) Admin obscured path ──────────────────────────────────────────────
+    Write-Section "5. Admin secret path"
+
+    # Secret path is in env on server; we can only probe whatever the user
+    # types (smoke test runs from local). So we check /admin/ behaves and
+    # ask user to manually verify their secret URL.
+    Test-Http "/admin/ pass through (Next.js intercepts, redirects sign-in)" `
+        "/admin/" `
+        -Expect 200,302,307,308 `
+        -Fix "Neu 502/504: pld_web khong serve. docker logs pld_web"
+
+    # ── 6) Failure modes ────────────────────────────────────────────────────
+    Write-Section "6. Failure modes — graceful errors"
+
+    # /api/v1/<unknown> doesn't match any nginx location prefix so falls
+    # through to the catch-all -> Next.js -> middleware -> /sign-in redirect.
+    # 307/308 redirect = OK. 502/504 = nginx -> upstream down.
+    Test-Http "Unknown /api/v1/* does NOT 5xx" `
+        "/api/v1/this-endpoint-does-not-exist" `
+        -Expect 307,308,404 `
+        -Fix "Neu 502/504: cd /opt/apps/pld && docker compose ps; docker compose logs --tail 30"
+
+    Test-Http "Method khong dung tra 405" `
+        "/api/v1/auth/refresh" -Method DELETE `
+        -Expect 405,404,400 `
+        -Fix "Acceptable: 404 hoac 405. Neu 5xx: bug routing."
+}
+
+# ─── Main ───────────────────────────────────────────────────────────────────
+
+Write-Host ""
+Write-Host "===================================================================" -ForegroundColor White
+Write-Host " PLD Smoke Test  —  $BaseUrl" -ForegroundColor White
+Write-Host "===================================================================" -ForegroundColor White
+
+$startedAt = Get-Date
+
+Invoke-SmokeSuite
+
+$elapsed = (Get-Date) - $startedAt
+
+Write-Host ""
+Write-Host "===================================================================" -ForegroundColor White
+Write-Host " Summary" -ForegroundColor White
+Write-Host "===================================================================" -ForegroundColor White
+$failColor = "DarkGray"; if ($Script:Fail -gt 0) { $failColor = "Red" }
+$warnColor = "DarkGray"; if ($Script:Warn -gt 0) { $warnColor = "Yellow" }
+Write-Host ("  PASS:  {0}" -f $Script:Pass) -ForegroundColor Green
+Write-Host ("  FAIL:  {0}" -f $Script:Fail) -ForegroundColor $failColor
+Write-Host ("  WARN:  {0}" -f $Script:Warn) -ForegroundColor $warnColor
+Write-Host ("  Time:  {0:N1}s" -f $elapsed.TotalSeconds) -ForegroundColor DarkGray
+
+if ($Script:Fail -gt 0) {
+    Write-Host ""
+    Write-Host " Failing tests recap:" -ForegroundColor Red
+    foreach ($f in $Script:Failures) {
+        Write-Host "   • $($f.Name)" -ForegroundColor Red
+        Write-Host "       -> $($f.Reason)" -ForegroundColor DarkRed
+        if ($f.Fix) {
+            Write-Host "       FIX: $($f.Fix)" -ForegroundColor Yellow
+        }
+    }
+    Write-Host ""
+    exit 1
+}
+
+Write-Host ""
+Write-Host " [OK] ALL CLEAR — production looks healthy." -ForegroundColor Green
+Write-Host ""
+exit 0
