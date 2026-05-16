@@ -23,7 +23,10 @@ param(
     [string]$KeyComment = "manhds-local-win"
 )
 
-$ErrorActionPreference = "Stop"
+# PS 5.1 (Japanese locale) treats native-command stderr as terminating errors
+# when ErrorActionPreference=Stop. SSH writes warnings + GitHub welcome on
+# stderr (legit success) so we explicitly check $LASTEXITCODE instead.
+$ErrorActionPreference = "Continue"
 
 # Auto-cd to repo root
 $repoRoot = Split-Path -Parent $PSScriptRoot
@@ -166,15 +169,16 @@ if ($currentUrl -match "^git@github\.com") {
 # --- Step 5: Test SSH to GitHub -------------------------------------------
 Write-Step "Step 5/6 - Test SSH to GitHub"
 
-$testOutput = & ssh -T -o "BatchMode=yes" -o "StrictHostKeyChecking=accept-new" git@github.com 2>&1
-# GitHub returns exit 1 even on success because no shell — check message instead.
-$testText = $testOutput -join " "
-if ($testText -match "successfully authenticated") {
+# GitHub SSH returns exit 1 because no shell — that's normal. Capture stderr
+# inline (2>&1) and only check the message content.
+$testOutput = (& ssh -T -o "BatchMode=yes" -o "StrictHostKeyChecking=accept-new" git@github.com 2>&1) | Out-String
+if ($testOutput -match "successfully authenticated") {
+    $testText = $testOutput.Trim()
     Write-Ok "GitHub recognizes the key:"
     Write-Host "    $testText" -ForegroundColor DarkGray
 } else {
-    Write-Err "SSH test failed:"
-    Write-Host "    $testText" -ForegroundColor DarkYellow
+    Write-Err "SSH test failed. Output:"
+    Write-Host "    $testOutput" -ForegroundColor DarkYellow
     Write-Host "  -> Check that you actually added the public key to GitHub" -ForegroundColor DarkYellow
     Write-Host "  -> Or run manually: ssh -T git@github.com" -ForegroundColor DarkYellow
     exit 1
