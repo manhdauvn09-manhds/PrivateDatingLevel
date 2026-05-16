@@ -161,9 +161,22 @@ function Test-Http {
     $r = Invoke-Probe -Url $url -Method $Method
 
     if ($r.CurlExit -ne 0 -and $r.CurlExit -ne 47) {
+        # Surface curl's actual stderr — exit code alone hides the real cause
+        # (e.g. exit 7 covers DNS fail, TCP refused, TLS handshake aborted...).
+        # Most common when this fires on EVERY test: local network/AV/proxy
+        # interfering, not the server.
+        $errMsg = ""
+        if (Test-Path $hdrTmp) {
+            $errMsg = (Get-Content $hdrTmp -Raw -ErrorAction SilentlyContinue) -replace '\s+', ' '
+        }
         $fixMsg = $Fix
         if (-not $fixMsg) { $fixMsg = "Kiem tra DNS + ket noi Internet + ssl cert" }
-        Write-Fail $Name "curl exit=$($r.CurlExit) (network/TLS error)" $fixMsg
+        $reason = "curl exit=$($r.CurlExit)"
+        if ($r.CurlExit -eq 7) { $reason += " (FAILED_TO_CONNECT — TCP refused/blocked; firewall/AV/proxy/offline?)" }
+        if ($r.CurlExit -eq 6) { $reason += " (COULDNT_RESOLVE_HOST — DNS fail; check Internet)" }
+        if ($r.CurlExit -eq 28) { $reason += " (OPERATION_TIMEDOUT — server quá chậm hoặc bị middlebox can thiệp)" }
+        if ($r.CurlExit -eq 35 -or $r.CurlExit -eq 60) { $reason += " (SSL/TLS error — schannel/cert issue)" }
+        Write-Fail $Name $reason $fixMsg
         return
     }
 
