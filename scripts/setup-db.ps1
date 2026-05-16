@@ -128,12 +128,13 @@ Write-Ok "DB setup complete"
 
 # --- Step 5: Verify .env.prod is fully populated --------------------------
 Write-Step "Step 5/6 - Final .env.prod sanity"
-$summary = & ssh -i $KeyPath -o "BatchMode=yes" "$User@$Server" @"
-echo "Lines: \$(wc -l < /opt/apps/pld/src/.env.prod)"
-echo "CHANGE_ME remain: \$(grep -c CHANGE_ME /opt/apps/pld/src/.env.prod || echo 0)"
-echo "CHANGE_DB_PASSWORD remain: \$(grep -c CHANGE_DB_PASSWORD /opt/apps/pld/src/.env.prod || echo 0)"
-echo "DB host: \$(grep '^DB_DSN_DATING=' /opt/apps/pld/src/.env.prod | sed 's/.*@tcp(/host=/' | sed 's/)\/.*/\)/')"
-"@
+# Single-quoted here-string so $/<>/|| stay literal for SSH'd bash.
+$verifyScript = @'
+echo "Lines: $(wc -l < /opt/apps/pld/src/.env.prod)"
+echo "CHANGE_ME remain: $(grep -c CHANGE_ME /opt/apps/pld/src/.env.prod 2>/dev/null || echo 0)"
+echo "CHANGE_DB_PASSWORD remain: $(grep -c CHANGE_DB_PASSWORD /opt/apps/pld/src/.env.prod 2>/dev/null || echo 0)"
+'@
+$summary = & ssh -i $KeyPath -o "BatchMode=yes" "$User@$Server" $verifyScript
 $summary | ForEach-Object { Write-Host "  $_" -ForegroundColor DarkGray }
 
 # --- Step 6: Offer to deploy ----------------------------------------------
