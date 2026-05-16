@@ -142,8 +142,12 @@ func main() {
 
 	// Routes
 	// PHASE-19-sec3+db: trimmed + DB ping cho k8s readiness.
+	// 3s ping budget absorbs a TLS reconnect to Vultr after the idle pool
+	// reap (SetConnMaxIdleTime=2m). 1s was too tight: handshake to the
+	// cloud DB occasionally exceeded the budget during quiet hours and
+	// flapped the docker healthcheck.
 	app.Get("/health", func(c *fiber.Ctx) error {
-		pctx, cancel := context.WithTimeout(c.UserContext(), 1*time.Second)
+		pctx, cancel := context.WithTimeout(c.UserContext(), 3*time.Second)
 		defer cancel()
 		if err := db.PingContext(pctx); err != nil {
 			return c.Status(fiber.StatusServiceUnavailable).JSON(fiber.Map{"status": "degraded"})

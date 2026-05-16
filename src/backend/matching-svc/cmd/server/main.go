@@ -104,8 +104,10 @@ func main() {
 	jwtMiddleware := middleware.NewJWTMiddleware(cfg.JWTPublicKeyPath)
 
 	// PHASE-19-sec3+db: trimmed + DB ping cho k8s readiness.
+	// 3s ping budget absorbs a TLS reconnect to Vultr after idle reap;
+	// 1s flapped during quiet hours when the pool was empty.
 	app.Get("/health", func(c *fiber.Ctx) error {
-		pctx, cancel := context.WithTimeout(c.UserContext(), 1*time.Second)
+		pctx, cancel := context.WithTimeout(c.UserContext(), 3*time.Second)
 		defer cancel()
 		if err := db.PingContext(pctx); err != nil {
 			return c.Status(fiber.StatusServiceUnavailable).JSON(fiber.Map{"status": "degraded"})

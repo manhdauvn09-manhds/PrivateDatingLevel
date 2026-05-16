@@ -121,8 +121,12 @@ func main() {
 	jwtMiddleware := middleware.NewJWTMiddleware(cfg.JWTPublicKeyPath)
 
 	// PHASE-19-sec3+db: trimmed response + ping DB (k8s readiness probe).
+	// 3s ping budget absorbs a TLS reconnect after Vultr's idle reap; 1s
+	// used to flap the healthcheck during quiet hours because the pool was
+	// empty (SetConnMaxIdleTime=2m) and a fresh TLS handshake to the cloud
+	// DB exceeded the 1s budget. Real-traffic queries stay sub-100ms.
 	app.Get("/health", func(c *fiber.Ctx) error {
-		pctx, cancel := context.WithTimeout(c.UserContext(), 1*time.Second)
+		pctx, cancel := context.WithTimeout(c.UserContext(), 3*time.Second)
 		defer cancel()
 		if err := db.PingContext(pctx); err != nil {
 			return c.Status(fiber.StatusServiceUnavailable).JSON(fiber.Map{"status": "degraded"})
