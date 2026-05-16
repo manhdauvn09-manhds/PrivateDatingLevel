@@ -93,10 +93,12 @@ func main() {
 
 	// Repos & services
 	profileRepo := repository.NewProfileRepository(db)
+	blockRepo := repository.NewBlockRepository(db)
 	avatarSvc := service.NewAvatarService(minioClient, cfg.MinioBucket, cfg.MinioEndpoint)
 
 	// Handlers
 	profileHandler := handler.NewProfileHandler(profileRepo, avatarSvc, rdb, cfg)
+	blockHandler := handler.NewBlockHandler(blockRepo, avatarSvc)
 
 	// Fiber
 	app := fiber.New(fiber.Config{
@@ -159,6 +161,12 @@ func main() {
 		middleware.RateLimit(rdb, 3, 10*time.Second), profileHandler.UploadAvatar)
 	api.Put("/profile/vacation-mode", profileHandler.ToggleVacationMode)
 	api.Get("/profile/interests", profileHandler.GetAllInterests)
+	// Block API (PHASE-21 trust/safety). Registered BEFORE the /profile/:userID
+	// wildcard, otherwise Fiber matches "/profile/blocks" against the param
+	// route and tries to resolve a user with id="blocks".
+	api.Get("/profile/blocks", blockHandler.List)
+	api.Post("/profile/blocks", blockHandler.Create)
+	api.Delete("/profile/blocks", blockHandler.Delete)
 	api.Get("/profile/:userID", profileHandler.GetPublicProfile)
 
 	// Graceful shutdown

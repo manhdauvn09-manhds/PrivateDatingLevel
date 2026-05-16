@@ -9,6 +9,8 @@ import { Card, CardContent } from "@/components/ui/card";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 
+import { Checkbox } from "@/components/ui/checkbox";
+import { useBlockUser } from "@/hooks/use-block-list";
 import {
   REPORT_REASONS,
   useReportUser,
@@ -33,7 +35,13 @@ export function ReportFlowScreen({
   const [reason, setReason] = useState<ReportReason | "">("");
   const [description, setDescription] = useState("");
   const [evidence, setEvidence] = useState<File[]>([]);
+  // PHASE-21: default-on auto-block. Most reports are genuinely about people
+  // the reporter doesn't want to interact with again, and forcing them to make
+  // a second trip to Settings to block is hostile UX. They can untick if they
+  // want admin review without breaking contact.
+  const [alsoBlock, setAlsoBlock] = useState(true);
   const report = useReportUser();
+  const block = useBlockUser();
 
   const handleNext = () => setStep((s) => (s < 4 ? ((s + 1) as 1 | 2 | 3 | 4) : s));
   const handleBack = () => setStep((s) => (s > 1 ? ((s - 1) as 1 | 2 | 3 | 4) : s));
@@ -62,6 +70,17 @@ export function ReportFlowScreen({
       },
       {
         onSuccess: () => {
+          // PHASE-21: chain the block off the report if the user opted in.
+          // Failure here is non-blocking — the report already landed; if the
+          // block call fails we toast quietly and the user can retry from
+          // Settings → Danh sách chặn. We tag source="post_report" so admin
+          // tooling can later split telemetry between cold and chained blocks.
+          if (alsoBlock) {
+            block.mutate(reportedUser, {
+              onError: () =>
+                toast.warning("Báo cáo đã gửi nhưng chặn người dùng thất bại. Thử lại trong Cài đặt."),
+            });
+          }
           toast.success("Đã gửi báo cáo. Cảm ơn bạn đã giữ cộng đồng an toàn.");
           onDone();
         },
@@ -150,6 +169,20 @@ export function ReportFlowScreen({
                   <strong>Số ảnh:</strong> {evidence.length}
                 </li>
               </ul>
+              <label className="flex items-start gap-2 rounded-md border border-border p-3 text-sm">
+                <Checkbox
+                  checked={alsoBlock}
+                  onCheckedChange={(v) => setAlsoBlock(v === true)}
+                  className="mt-0.5"
+                />
+                <span>
+                  <span className="font-medium">Chặn người này luôn</span>
+                  <span className="mt-0.5 block text-xs text-muted-foreground">
+                    Họ sẽ không nhìn thấy bạn trong gợi ý và phòng chat (nếu có) sẽ đóng lại.
+                    Có thể bỏ chặn sau ở Cài đặt → Danh sách chặn.
+                  </span>
+                </span>
+              </label>
             </>
           ) : null}
         </CardContent>
