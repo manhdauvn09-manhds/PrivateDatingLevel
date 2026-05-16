@@ -27,5 +27,8 @@ COPY --from=builder --chown=app:app /app/admin-svc .
 USER 10001:10001
 EXPOSE 8006
 HEALTHCHECK --interval=30s --timeout=5s --start-period=10s \
-  CMD wget -qO- http://localhost:8006/health || exit 1
+  CMD wget -qO- http://127.0.0.1:8006/health || exit 1
+# Note: 127.0.0.1 (IPv4) not localhost — Fiber binds IPv4-only on 0.0.0.0,
+# and busybox wget resolves `localhost` to ::1 first, getting connection
+# refused even though the service is up.
 CMD ["./admin-svc"]

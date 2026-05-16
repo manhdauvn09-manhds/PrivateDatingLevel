@@ -34,5 +34,8 @@ RUN mkdir -p /secrets && chown -R app:app /secrets /app
 USER 10001:10001
 EXPOSE 8001
 HEALTHCHECK --interval=30s --timeout=5s --start-period=10s \
-  CMD wget -qO- http://localhost:8001/health || exit 1
+  CMD wget -qO- http://127.0.0.1:8001/health || exit 1
+# 127.0.0.1 (IPv4) is consistent with the other svc Dockerfiles — gin
+# happens to dual-stack listen so `localhost` works here, but matching the
+# Fiber svcs keeps every healthcheck following the same rule.
 CMD ["./auth-svc"]
