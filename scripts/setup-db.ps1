@@ -24,10 +24,30 @@
 param(
     [string]$Server  = "77.42.35.9",
     [string]$User    = "root",
-    [string]$KeyPath = "$HOME\.ssh\id_rsa"
+    [string]$KeyPath = ""   # auto-detect if empty
 )
 
 $ErrorActionPreference = "Stop"
+
+# Auto-detect SSH key if not supplied.
+function Resolve-SshKey {
+    param([string]$Preferred)
+    if ($Preferred -and (Test-Path $Preferred)) { return $Preferred }
+    foreach ($n in @("id_ed25519", "id_rsa", "github_pld", "github_deploy")) {
+        $p = Join-Path $HOME ".ssh\$n"
+        if (Test-Path $p) { return $p }
+    }
+    return ""
+}
+$KeyPath = Resolve-SshKey $KeyPath
+
+# Build SSH args lazily — only include -i if key exists; otherwise rely on
+# ssh-agent / ssh config / pageant.
+function Get-SshArgs {
+    $base = @("-o", "BatchMode=yes", "-o", "StrictHostKeyChecking=accept-new")
+    if ($KeyPath) { return @("-i", $KeyPath) + $base }
+    return $base
+}
 
 # Auto-cd to repo root
 $repoRoot = Split-Path -Parent $PSScriptRoot
@@ -48,7 +68,13 @@ Write-Host "==================================================================="
 
 # --- Step 1: Probe SSH ----------------------------------------------------
 Write-Step "Step 1/6 - Verify SSH to server"
-$probe = & ssh -i $KeyPath -o "BatchMode=yes" -o "StrictHostKeyChecking=accept-new" "$User@$Server" "test -f /opt/apps/pld/scripts/setup-db.sh && echo READY"
+$sshA = Get-SshArgs
+if ($KeyPath) {
+    Write-Host "  Using SSH key: $KeyPath" -ForegroundColor DarkGray
+} else {
+    Write-Host "  No explicit key — relying on ssh-agent / ssh config" -ForegroundColor DarkGray
+}
+$probe = & ssh @sshA "$User@$Server" "test -f /opt/apps/pld/scripts/setup-db.sh && echo READY"
 if ($LASTEXITCODE -ne 0 -or $probe -ne "READY") {
     Write-Err "SSH probe failed or setup-db.sh missing on server."
     Write-Host "    Lai chay: .\scripts\deploy-to-server.ps1 truoc de clone repo." -ForegroundColor DarkYellow
@@ -88,7 +114,7 @@ REMAIN=$(grep -c "CHANGE_DB_PASSWORD" /opt/apps/pld/src/.env.prod || echo 0)
 echo "RESULT: $REMAIN placeholders remain (must be 0)"
 '@
 
-$plain | & ssh -i $KeyPath -o "BatchMode=yes" "$User@$Server" $updateScript
+$plain | & ssh @sshA "$User@$Server" $updateScript
 if ($LASTEXITCODE -ne 0) {
     Write-Err ".env.prod update failed."
     exit 1
@@ -107,7 +133,7 @@ bash ./scripts/setup-db.sh
 unset MYSQL_PWD
 '@
 
-$plain | & ssh -i $KeyPath -o "BatchMode=yes" "$User@$Server" $runScript
+$plain | & ssh @sshA "$User@$Server" $runScript
 $dbExit = $LASTEXITCODE
 
 # Clear password from memory immediately after use
@@ -134,7 +160,7 @@ echo "Lines: $(wc -l < /opt/apps/pld/src/.env.prod)"
 echo "CHANGE_ME remain: $(grep -c CHANGE_ME /opt/apps/pld/src/.env.prod 2>/dev/null || echo 0)"
 echo "CHANGE_DB_PASSWORD remain: $(grep -c CHANGE_DB_PASSWORD /opt/apps/pld/src/.env.prod 2>/dev/null || echo 0)"
 '@
-$summary = & ssh -i $KeyPath -o "BatchMode=yes" "$User@$Server" $verifyScript
+$summary = & ssh @sshA "$User@$Server" $verifyScript
 $summary | ForEach-Object { Write-Host "  $_" -ForegroundColor DarkGray }
 
 # --- Step 6: Offer to deploy ----------------------------------------------
