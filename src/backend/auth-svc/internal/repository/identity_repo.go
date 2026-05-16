@@ -66,11 +66,20 @@ func (r *IdentityRepository) FindByEmailFingerprint(ctx context.Context, fingerp
 }
 
 // CreateIdentityRecord inserts a new row into identity_zone.identity_records.
+//
+// The schema originally assumed HR back-fill for age_bucket; under Gmail-only
+// signup we don't have that, so the migration drops NOT NULL on age_bucket
+// (and the schema files declare it nullable going forward). We do populate
+// last_verified_at and next_verification_due_at here — NOW() for verified,
+// NOW()+180d for the reverify cycle — so the columns stay NOT NULL and the
+// reverification logic continues to function.
 func (r *IdentityRepository) CreateIdentityRecord(ctx context.Context, rec *IdentityRecord) error {
 	const query = `
 		INSERT INTO identity_zone.identity_records
-		    (email_fingerprint, user_pseudo_id, verification_status, is_active, created_at, updated_at)
-		VALUES (?, ?, ?, ?, NOW(), NOW())`
+		    (email_fingerprint, user_pseudo_id, verification_status,
+		     last_verified_at, next_verification_due_at,
+		     is_active, created_at, updated_at)
+		VALUES (?, ?, ?, NOW(), DATE_ADD(NOW(), INTERVAL 180 DAY), ?, NOW(), NOW())`
 
 	_, err := r.db.ExecContext(ctx, query,
 		rec.EmailFingerprint,

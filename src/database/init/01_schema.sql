@@ -35,10 +35,14 @@ CREATE TABLE identity_records (
                                             NOT NULL DEFAULT 'pending',
     marital_status            ENUM('not_married','married','unknown')
                                             NOT NULL DEFAULT 'unknown',
-    -- Age stored as bucket only (no DOB)
+    -- Age stored as bucket only (no DOB). Nullable because Gmail-only sign-up
+    -- (PHASE-21) collects this in the profile-setup wizard, not at IdP
+    -- callback time. Original company-SSO flow back-filled it from HR.
     age_bucket                ENUM('18-24','25-30','31-35','36-40','41-45','46+')
-                                            NOT NULL,
-    -- Gender from HR API (to enforce lock if HR has a value)
+                                            DEFAULT NULL,
+    -- Gender originally sourced from HR; now self-reported in setup wizard.
+    -- Column name kept to avoid a destructive rename. gender_source='hr'
+    -- stays in the enum for legacy rows; new rows always 'self'.
     gender_from_hr            ENUM('male','female','not_provided')
                                             NOT NULL DEFAULT 'not_provided',
     gender_source             ENUM('hr','self') NOT NULL DEFAULT 'self',

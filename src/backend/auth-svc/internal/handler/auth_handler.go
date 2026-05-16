@@ -42,17 +42,22 @@ func NewAuthHandler(
 }
 
 // nextScreenForStatus maps a user status to the frontend route the client
-// should navigate to after a successful authentication.
+// should navigate to after a successful authentication. Paths MUST match the
+// Next.js app router layout in src/web/src/app/* — earlier the routes were
+// out of date (/profile/step1 vs the real /profile/setup/1, etc) which would
+// silently 404 any client trusting next_screen.
 func nextScreenForStatus(status string) string {
 	switch status {
 	case "new":
-		return "/profile/step1"
+		return "/profile/setup/1"
 	case "verified":
 		return "/home"
 	case "pending":
-		return "/verification-pending"
+		// PHASE-21: Gmail-only sign-up no longer flips through "pending",
+		// but keep a defensive mapping for legacy records.
+		return "/verification"
 	case "deactivated":
-		return "/account-deactivated"
+		return "/account/deactivated"
 	default:
 		return "/home"
 	}
