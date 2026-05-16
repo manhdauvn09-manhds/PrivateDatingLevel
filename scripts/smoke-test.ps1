@@ -324,6 +324,53 @@ function Invoke-SmokeSuite {
         "/api/v1/auth/refresh" -Method DELETE `
         -Expect 405,404,400 `
         -Fix "Acceptable: 404 hoac 405. Neu 5xx: bug routing."
+
+    # ── 7) Block API (PHASE-21 trust/safety) ────────────────────────────────
+    # Smoke test runs without an auth cookie, so the contract here is: every
+    # endpoint MUST require auth (401), and the route MUST exist (no 404, no
+    # 502 — those mean wiring is broken between BFF -> nginx -> profile-svc).
+    # Deeper functional checks (block flow end-to-end) need a logged-in
+    # session and have to be done manually in browser for now.
+    Write-Section "7. Block API (trust/safety)"
+
+    # 7a — Backend endpoints behind nginx /api/v1/profile/blocks -> profile-svc
+    Test-Http "GET  /api/v1/profile/blocks requires auth" `
+        "/api/v1/profile/blocks" `
+        -Expect 401 `
+        -Fix "Neu 404: route chua dang ky trong profile-svc/cmd/server/main.go. Neu 502: profile-svc down — docker logs pld_profile"
+
+    Test-Http "POST /api/v1/profile/blocks requires auth" `
+        "/api/v1/profile/blocks" -Method POST `
+        -Expect 401 `
+        -Fix "Same as GET. Neu GET pass nhung POST 404 -> kiem tra mountpoint api.Post trong main.go."
+
+    Test-Http "DEL  /api/v1/profile/blocks requires auth" `
+        "/api/v1/profile/blocks" -Method DELETE `
+        -Expect 401 `
+        -Fix "DELETE mountpoint riengne — neu 404, them api.Delete trong main.go."
+
+    # 7b — BFF routes the FE hooks actually call (under /api/profile/block-list).
+    # Auth-gating happens in TWO places by design (defense-in-depth):
+    #   1) Edge middleware (middleware.ts) — redirects unauth requests to
+    #      /sign-in (307/308). Catches the request before the route handler.
+    #   2) Route handler itself — returns 401 JSON when no session cookie.
+    # An unauth probe normally hits #1 first, so we accept 307/308 OR 401 as
+    # "gate working". A 200 here would mean the gate is broken; 502/504
+    # would mean the wiring/upstream is dead.
+    Test-Http "GET  /api/profile/block-list (BFF) gated" `
+        "/api/profile/block-list" `
+        -Expect 307,308,401 `
+        -Fix "Neu 200: middleware + route deu khong gate auth -> security issue. Neu 502/504: pld_web down."
+
+    Test-Http "POST /api/profile/block-list (BFF) gated" `
+        "/api/profile/block-list" -Method POST `
+        -Expect 307,308,401 `
+        -Fix "Neu 404: kiem tra app/api/profile/block-list/route.ts co export async function POST."
+
+    Test-Http "DEL  /api/profile/block-list (BFF) gated" `
+        "/api/profile/block-list" -Method DELETE `
+        -Expect 307,308,401 `
+        -Fix "Neu 404: kiem tra export async function DELETE trong route.ts."
 }
 
 # ─── Main ───────────────────────────────────────────────────────────────────
