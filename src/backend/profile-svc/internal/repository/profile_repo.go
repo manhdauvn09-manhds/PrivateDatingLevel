@@ -43,9 +43,17 @@ func NewProfileRepository(db *sql.DB) *ProfileRepository {
 }
 
 func (r *ProfileRepository) GetProfile(ctx context.Context, userID string) (*model.User, error) {
-	q := `SELECT user_id, nickname, IFNULL(avatar_type,'preset'), IFNULL(avatar_key,''),
-		IFNULL(bio,''), goal, gender_identity, gender_locked, age_bucket,
-		looking_for_gender, IFNULL(looking_for_age_min,''), IFNULL(looking_for_age_max,''),
+	// PHASE-21 fix (caught by scripts/it-test.sh on 2026-05-17): after the
+	// schema relaxed nickname / goal / gender_identity / age_bucket /
+	// looking_for_gender to NULL (for Gmail-only signup where these aren't
+	// known yet), a plain Scan into model.User's string fields blew up on
+	// every new user with "converting NULL to string is unsupported", so
+	// every GET /profile/me returned 500 and the wizard couldn't load. Wrap
+	// every newly-nullable column in IFNULL so Scan always gets a string.
+	q := `SELECT user_id, IFNULL(nickname,''), IFNULL(avatar_type,'preset'), IFNULL(avatar_key,''),
+		IFNULL(bio,''), IFNULL(goal,'undecided'), IFNULL(gender_identity,''), gender_locked,
+		IFNULL(age_bucket,''),
+		IFNULL(looking_for_gender,''), IFNULL(looking_for_age_min,''), IFNULL(looking_for_age_max,''),
 		status, profile_completeness, vacation_mode, active_friends_count,
 		last_seen_at, created_at, updated_at
 		FROM users WHERE user_id = ? LIMIT 1`
@@ -80,6 +88,7 @@ func (r *ProfileRepository) UpdateProfile(ctx context.Context, userID string, re
 		bio = COALESCE(NULLIF(?, ''), bio),
 		goal = COALESCE(NULLIF(?, ''), goal),
 		gender_identity = COALESCE(NULLIF(?, ''), gender_identity),
+		age_bucket = COALESCE(NULLIF(?, ''), age_bucket),
 		looking_for_gender = COALESCE(NULLIF(?, ''), looking_for_gender),
 		looking_for_age_min = COALESCE(NULLIF(?, ''), looking_for_age_min),
 		looking_for_age_max = COALESCE(NULLIF(?, ''), looking_for_age_max),
@@ -88,7 +97,7 @@ func (r *ProfileRepository) UpdateProfile(ctx context.Context, userID string, re
 		updated_at = NOW()
 		WHERE user_id = ?`
 	_, err := r.db.ExecContext(ctx, q,
-		req.Nickname, req.Bio, req.Goal, req.GenderIdentity,
+		req.Nickname, req.Bio, req.Goal, req.GenderIdentity, req.AgeBucket,
 		req.LookingForGender, req.LookingForAgeMin, req.LookingForAgeMax,
 		req.AvatarType, req.AvatarKey, userID)
 	if err != nil {

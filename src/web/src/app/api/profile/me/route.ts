@@ -49,6 +49,11 @@ interface UpdateProfileBody {
   bio?: string;
   goal?: string;
   gender_identity?: string;
+  // PHASE-21 fix (it-test 2026-05-17): align with BE UpdateProfileRequest.
+  // TypeScript cast wouldn't strip it at runtime, but if a contributor
+  // looks at this interface as the contract they'd assume age_bucket is
+  // not a valid field. Keep declared shape in sync with the actual wire.
+  age_bucket?: string;
   looking_for_gender?: string;
   looking_for_age_min?: string;
   looking_for_age_max?: string;

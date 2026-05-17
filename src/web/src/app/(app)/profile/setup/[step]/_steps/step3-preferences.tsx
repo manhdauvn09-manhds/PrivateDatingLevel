@@ -53,6 +53,10 @@ export function Step3Preferences() {
     setSubmitting(true);
     try {
       // 1. Step 1 → /api/profile/me
+      // PHASE-21 fix (it-test 2026-05-17): age_bucket was collected by step 1
+      // but never made it into this PUT body, so every Gmail signup ended
+      // the wizard with users.age_bucket=NULL. Matching-svc then filtered
+      // them out of every suggestion list. Send the field through.
       if (draft.step1.nickname && draft.step1.genderIdentity) {
         const r1 = await fetch("/api/profile/me", {
           method: "PUT",
@@ -63,6 +67,7 @@ export function Step3Preferences() {
             bio: draft.step1.bio ?? "",
             goal: draft.step1.goal,
             gender_identity: draft.step1.genderIdentity,
+            age_bucket: draft.step1.ageBucket,
           }),
         });
         if (!r1.ok) throw new Error("step1_save_failed");

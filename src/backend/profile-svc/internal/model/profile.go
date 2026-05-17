@@ -39,6 +39,13 @@ type UpdateProfileRequest struct {
 	Bio              string   `json:"bio"`
 	Goal             string   `json:"goal"`
 	GenderIdentity   string   `json:"gender_identity"`
+	// PHASE-21 fix (it-test 2026-05-17): age_bucket was collected on wizard
+	// step 1 but the BE request struct silently dropped it, so the column
+	// stayed NULL on every Gmail-only signup. The wizard finished and the
+	// user landed on /home with age_bucket missing — matching-svc then
+	// couldn't include them in suggestions. Add the field and the UPDATE
+	// clause below picks it up.
+	AgeBucket        string   `json:"age_bucket"`
 	LookingForGender string   `json:"looking_for_gender"`
 	LookingForAgeMin string   `json:"looking_for_age_min"`
 	LookingForAgeMax string   `json:"looking_for_age_max"`
