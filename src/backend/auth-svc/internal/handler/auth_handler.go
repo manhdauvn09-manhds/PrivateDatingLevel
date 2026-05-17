@@ -2,6 +2,7 @@ package handler
 
 import (
 	"fmt"
+	"log"
 	"net/http"
 	"time"
 
@@ -64,7 +65,16 @@ func nextScreenForStatus(status string) string {
 }
 
 // errorJSON is a convenience helper that writes a JSON error response.
+// PHASE-21: also stderr-logs 4xx/5xx so operators can correlate gin's access
+// line (which only carries status + path) with the actual failure reason.
+// We deliberately log `message` — it can contain raw error context from
+// downstream calls (DB driver, Google's token endpoint). Sensitive values
+// like passwords/JWTs never reach this path so leaking them isn't a risk.
 func errorJSON(c *gin.Context, statusCode int, errCode, message string) {
+	if statusCode >= 400 {
+		log.Printf("auth-svc error: status=%d code=%q msg=%q path=%s",
+			statusCode, errCode, message, c.Request.URL.Path)
+	}
 	c.JSON(statusCode, model.ErrorResponse{
 		Error:   errCode,
 		Message: message,
