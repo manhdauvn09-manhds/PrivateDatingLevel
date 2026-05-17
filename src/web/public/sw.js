@@ -9,7 +9,11 @@
 // We avoid Workbox to keep zero new deps; Next.js 14 + Edge runtime would
 // otherwise need a build-time plugin. PHASE-18a doc explains trade-offs.
 
-const VERSION = "v1-2026-05-14";
+// Bump VERSION on every meaningful change to force the activate handler to
+// drop the old caches — otherwise users with a stale SW keep getting cached
+// HTML/JS bundles that don't match the new server. PHASE-21: bumped after
+// splash fallback + Gmail-only refactor.
+const VERSION = "v2-2026-05-17";
 const STATIC_CACHE = `pld-static-${VERSION}`;
 const HTML_CACHE = `pld-html-${VERSION}`;
 

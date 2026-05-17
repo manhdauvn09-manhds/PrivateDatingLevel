@@ -39,13 +39,24 @@ export default function SplashPage() {
     const startedAt = Date.now();
     let cancelled = false;
 
+    // Hard ceiling — no matter what (fetch hangs, router.replace silently
+    // fails, SW intercepts, etc) the splash MUST exit within 4s. Previous
+    // version could stick indefinitely on a "Đang tải…" screen if the
+    // navigation router didn't actually navigate.
+    const hardTimeout = setTimeout(() => {
+      if (!cancelled) {
+        cancelled = true;
+        window.location.replace("/onboarding");
+      }
+    }, 4000);
+
     void (async () => {
-      let target = "/sign-in";
+      let target = "/onboarding";
       try {
         const res = await fetch("/api/auth/me", {
           credentials: "include",
           cache: "no-store",
-          signal: AbortSignal.timeout(5000),
+          signal: AbortSignal.timeout(3000),
         });
         if (res.ok) {
           target = nextRoute((await res.json()) as MeResponse);
@@ -58,12 +69,19 @@ export default function SplashPage() {
       const elapsed = Date.now() - startedAt;
       const wait = Math.max(0, MIN_DISPLAY_MS - elapsed);
       setTimeout(() => {
-        if (!cancelled) router.replace(target);
+        if (cancelled) return;
+        cancelled = true;
+        clearTimeout(hardTimeout);
+        // Use window.location.replace as a more reliable exit than
+        // router.replace — if the SW or any middleware shim throws inside
+        // the Next.js router pipeline, full-page navigation still works.
+        window.location.replace(target);
       }, wait);
     })();
 
     return () => {
       cancelled = true;
+      clearTimeout(hardTimeout);
     };
   }, [router, t]);
 
@@ -77,10 +95,16 @@ export default function SplashPage() {
         <h1 className="text-4xl font-bold tracking-tight">
           Private<span className="text-brand">LevelUp</span>
         </h1>
-        <p className="mt-1 text-sm text-muted-foreground">Verified internal community</p>
+        <p className="mt-1 text-sm text-muted-foreground">Hẹn hò có chiều sâu</p>
       </div>
       <Loader2 className="h-8 w-8 animate-spin text-brand" aria-hidden />
       <p className="text-sm text-muted-foreground">{statusText}</p>
+      {/* Defensive escape hatch — if the redirect somehow never fires (mid
+         deploy + cached HTML + SW edge cases), give the user a manual way
+         out instead of an indefinite loading spinner. */}
+      <a href="/sign-in" className="text-xs text-muted-foreground underline">
+        Trang chủ không tự chuyển? Bấm vào đây
+      </a>
     </main>
   );
 }
