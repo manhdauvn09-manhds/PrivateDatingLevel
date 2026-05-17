@@ -255,7 +255,11 @@ CREATE TABLE icebreaker_questions (
 -- ------------------------------------------------------------
 CREATE TABLE users (
     user_id              CHAR(36)     NOT NULL COMMENT '= identity_zone.identity_records.user_pseudo_id',
-    nickname             VARCHAR(32)  NOT NULL,
+    -- nickname/gender_identity/age_bucket NULLABLE because Gmail-only signup
+    -- (PHASE-21) creates the dating_zone row at IdP-callback time, before the
+    -- profile-setup wizard has run. Wizard back-fills these. They behave as
+    -- "required for matching" but are not part of the auth flow.
+    nickname             VARCHAR(32)  DEFAULT NULL,
     nickname_changed_at  DATETIME     DEFAULT NULL COMMENT 'Cooldown tracking',
     avatar_type          ENUM('preset','illustration','custom')
                                       NOT NULL DEFAULT 'preset',
@@ -263,21 +267,22 @@ CREATE TABLE users (
     bio                  TEXT,
     goal                 ENUM('friendship','serious','casual_chat','undecided')
                                       NOT NULL DEFAULT 'undecided',
-    -- Gender (from identity_zone, denormalized for matching; no HR-linking info)
+    -- Gender (self-reported during profile setup; was originally HR-sourced)
     gender_identity      ENUM('male','female','non_binary','other')
-                                      NOT NULL,
-    gender_locked        TINYINT(1)   NOT NULL DEFAULT 0 COMMENT '1 = HR-verified, cannot switch male<->female',
-    -- Age bucket (from identity_zone, denormalized)
+                                      DEFAULT NULL,
+    gender_locked        TINYINT(1)   NOT NULL DEFAULT 0 COMMENT 'Legacy HR-lock flag; always 0 under Gmail signup',
+    -- Age bucket (self-reported during profile setup)
     age_bucket           ENUM('18-24','25-30','31-35','36-40','41-45','46+')
-                                      NOT NULL,
+                                      DEFAULT NULL,
     -- Matching preferences
     looking_for_gender   ENUM('male','female','any','non_binary')
                                       NOT NULL DEFAULT 'any',
     looking_for_age_min  ENUM('18-24','25-30','31-35','36-40','41-45','46+') DEFAULT NULL,
     looking_for_age_max  ENUM('18-24','25-30','31-35','36-40','41-45','46+') DEFAULT NULL,
-    -- Account state
-    status               ENUM('active','partnered','deactivated','suspended','paused')
-                                      NOT NULL DEFAULT 'active',
+    -- Account state. 'new' = profile wizard not finished (auth-svc default for
+    -- a fresh sign-up). 'active' = wizard done + ready for matching.
+    status               ENUM('new','active','partnered','deactivated','suspended','paused')
+                                      NOT NULL DEFAULT 'new',
     active_friends_count TINYINT UNSIGNED NOT NULL DEFAULT 0 COMMENT 'Denormalized; updated by trigger/app',
     vacation_mode        TINYINT(1)   NOT NULL DEFAULT 0,
     vacation_started_at  DATETIME     DEFAULT NULL,

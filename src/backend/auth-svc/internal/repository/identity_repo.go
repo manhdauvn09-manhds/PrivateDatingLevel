@@ -9,8 +9,13 @@ import (
 )
 
 // IdentityRecord mirrors a row in identity_zone.identity_records.
+//
+// ID is a string (CHAR(36) UUID) — was int64 in an early draft, which broke
+// every re-login: row exists with a UUID id, but Scan(&rec.ID, ...) into an
+// *int64 fails type conversion and the handler returns 500 "Failed to look
+// up identity record" forever after the first signup.
 type IdentityRecord struct {
-	ID                    int64
+	ID                    string
 	EmailFingerprint      string
 	UserPseudoID          string
 	VerificationStatus    string
@@ -95,7 +100,7 @@ func (r *IdentityRepository) CreateIdentityRecord(ctx context.Context, rec *Iden
 
 // UpdateVerificationStatus updates the verification_status column for the
 // identity record identified by id.
-func (r *IdentityRepository) UpdateVerificationStatus(ctx context.Context, id int64, status string) error {
+func (r *IdentityRepository) UpdateVerificationStatus(ctx context.Context, id string, status string) error {
 	const query = `
 		UPDATE identity_zone.identity_records
 		SET verification_status = ?, updated_at = NOW()
@@ -110,7 +115,7 @@ func (r *IdentityRepository) UpdateVerificationStatus(ctx context.Context, id in
 		return fmt.Errorf("identity_repo: UpdateVerificationStatus rows affected: %w", err)
 	}
 	if n == 0 {
-		return fmt.Errorf("identity_repo: UpdateVerificationStatus: record %d not found", id)
+		return fmt.Errorf("identity_repo: UpdateVerificationStatus: record %s not found", id)
 	}
 	return nil
 }
