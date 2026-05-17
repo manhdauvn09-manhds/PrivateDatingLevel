@@ -1,0 +1,1423 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>PLD — Developer Reference Guide</title>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+            line-height: 1.6;
+            color: #333;
+            background: #fafafa;
+        }
+        header {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            padding: 40px 20px;
+            text-align: center;
+        }
+        header h1 { font-size: 2.5em; margin-bottom: 10px; }
+        header p { font-size: 1.1em; opacity: 0.9; }
+        .container { max-width: 1200px; margin: 0 auto; padding: 20px; }
+        nav {
+            background: white;
+            border-bottom: 1px solid #ddd;
+            padding: 15px;
+            margin-bottom: 30px;
+            border-radius: 8px;
+            position: sticky;
+            top: 0;
+            z-index: 100;
+        }
+        nav ul { list-style: none; display: flex; gap: 20px; flex-wrap: wrap; }
+        nav a {
+            color: #667eea;
+            text-decoration: none;
+            font-weight: 600;
+            cursor: pointer;
+            padding: 8px 12px;
+            border-radius: 4px;
+            transition: all 0.3s;
+        }
+        nav a:hover { background: #f0f0f0; }
+        .section {
+            background: white;
+            margin-bottom: 30px;
+            padding: 30px;
+            border-radius: 8px;
+            border-left: 4px solid #667eea;
+            display: none;
+        }
+        .section.active { display: block; animation: slideIn 0.3s; }
+        @keyframes slideIn { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
+        h2 {
+            color: #667eea;
+            margin-bottom: 20px;
+            font-size: 1.8em;
+            border-bottom: 2px solid #667eea;
+            padding-bottom: 10px;
+        }
+        h3 {
+            color: #764ba2;
+            margin-top: 25px;
+            margin-bottom: 15px;
+            font-size: 1.3em;
+        }
+        h4 {
+            color: #666;
+            margin-top: 15px;
+            margin-bottom: 10px;
+            font-size: 1.1em;
+        }
+        code {
+            background: #f5f5f5;
+            padding: 2px 6px;
+            border-radius: 3px;
+            font-family: 'Courier New', monospace;
+            color: #d63384;
+        }
+        pre {
+            background: #1e1e1e;
+            color: #d4d4d4;
+            padding: 15px;
+            border-radius: 6px;
+            overflow-x: auto;
+            margin: 15px 0;
+            font-size: 0.9em;
+        }
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            margin: 20px 0;
+        }
+        th, td {
+            padding: 12px;
+            text-align: left;
+            border-bottom: 1px solid #ddd;
+        }
+        th {
+            background: #f8f9fa;
+            font-weight: 600;
+            color: #667eea;
+        }
+        tr:hover { background: #f5f5f5; }
+        .box {
+            background: #f0f4ff;
+            border-left: 4px solid #667eea;
+            padding: 15px;
+            margin: 15px 0;
+            border-radius: 4px;
+        }
+        .box.warn {
+            background: #fff3cd;
+            border-left-color: #ff9800;
+        }
+        .box.error {
+            background: #ffebee;
+            border-left-color: #f44336;
+        }
+        .box.success {
+            background: #e8f5e9;
+            border-left-color: #4caf50;
+        }
+        .endpoint {
+            background: #f5f5f5;
+            border-left: 4px solid #667eea;
+            padding: 15px;
+            margin: 15px 0;
+            border-radius: 4px;
+            font-family: monospace;
+        }
+        .method {
+            display: inline-block;
+            padding: 4px 10px;
+            border-radius: 4px;
+            font-weight: 600;
+            font-size: 0.9em;
+            margin-right: 10px;
+        }
+        .method.get { background: #e3f2fd; color: #1976d2; }
+        .method.post { background: #e8f5e9; color: #388e3c; }
+        .method.put { background: #fff3e0; color: #f57c00; }
+        .method.delete { background: #ffebee; color: #d32f2f; }
+        .flow-diagram {
+            background: #f9f9f9;
+            border: 2px solid #667eea;
+            padding: 20px;
+            border-radius: 8px;
+            margin: 20px 0;
+            font-family: monospace;
+            text-align: center;
+            line-height: 2;
+        }
+        .service-card {
+            background: linear-gradient(135deg, #667eea15 0%, #764ba215 100%);
+            border: 1px solid #667eea;
+            padding: 15px;
+            margin: 15px 0;
+            border-radius: 6px;
+        }
+        .service-card h4 { color: #667eea; margin-top: 0; }
+        .tag {
+            display: inline-block;
+            padding: 4px 8px;
+            background: #667eea;
+            color: white;
+            border-radius: 3px;
+            font-size: 0.85em;
+            margin-right: 5px;
+        }
+        .tag.tech { background: #764ba2; }
+        .tag.important { background: #f44336; }
+        .grid-2 {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+            gap: 20px;
+            margin: 20px 0;
+        }
+        footer {
+            text-align: center;
+            padding: 20px;
+            color: #999;
+            font-size: 0.9em;
+            margin-top: 40px;
+        }
+    </style>
+</head>
+<body>
+    <header>
+        <h1>🔐 Private LevelUp Dating</h1>
+        <p>Vietnamese Anonymous Dating App — Developer Reference Guide</p>
+    </header>
+
+    <div class="container">
+        <nav>
+            <ul>
+                <li><a onclick="showSection('overview')">📋 Overview</a></li>
+                <li><a onclick="showSection('architecture')">🏗️ Architecture</a></li>
+                <li><a onclick="showSection('services')">⚙️ Services</a></li>
+                <li><a onclick="showSection('database')">🗄️ Database</a></li>
+                <li><a onclick="showSection('auth')">🔑 Authentication</a></li>
+                <li><a onclick="showSection('api')">🔌 API Routes</a></li>
+                <li><a onclick="showSection('flows')">🔄 User Flows</a></li>
+                <li><a onclick="showSection('testing')">🧪 Testing</a></li>
+                <li><a onclick="showSection('deploy')">🚀 Deployment</a></li>
+            </ul>
+        </nav>
+
+        <!-- OVERVIEW SECTION -->
+        <div id="overview" class="section active">
+            <h2>📋 Project Overview</h2>
+
+            <h3>What is PLD?</h3>
+            <p>Private LevelUp is a <strong>Vietnamese anonymous dating app</strong> (Phase 21+) designed to help people connect safely through progressive trust-building levels. The app emphasizes privacy, anonymity, and AI-powered matching.</p>
+
+            <h3>Key Features</h3>
+            <ul style="margin-left: 20px; margin-top: 10px;">
+                <li><strong>Gmail-only signup</strong> — OIDC integration, no password needed</li>
+                <li><strong>Anonymous profiles</strong> — no real names, emails, or PII stored in dating_zone</li>
+                <li><strong>Progressive levels</strong> — 5-level trust progression from text chat to reveal</li>
+                <li><strong>AI-powered matching</strong> — interest & value-based compatibility scoring</li>
+                <li><strong>Voice masking</strong> — pitch-shift + noise injection for voice calls</li>
+                <li><strong>Encrypted messaging</strong> — AES-GCM at-rest encryption</li>
+                <li><strong>Anti-PII filtering</strong> — detect & block phone numbers, emails, addresses in chat</li>
+                <li><strong>Blocking & reporting</strong> — user safety controls</li>
+            </ul>
+
+            <h3>Tech Stack</h3>
+            <div class="grid-2">
+                <div class="service-card">
+                    <h4>Backend</h4>
+                    <p><span class="tag tech">Go 1.21+</span></p>
+                    <p>6 microservices: Gin (auth-svc) + Fiber (profile/matching/room/admin-svc)</p>
+                </div>
+                <div class="service-card">
+                    <h4>Frontend</h4>
+                    <p><span class="tag tech">Next.js 14</span></p>
+                    <p>React 18, TypeScript, Server Components + API Routes</p>
+                </div>
+                <div class="service-card">
+                    <h4>Database</h4>
+                    <p><span class="tag tech">MySQL 8.0</span></p>
+                    <p>2 schemas: identity_zone (PII) + dating_zone (anonymous)</p>
+                </div>
+                <div class="service-card">
+                    <h4>Infrastructure</h4>
+                    <p><span class="tag tech">Docker Compose</span><span class="tag tech">Nginx</span><span class="tag tech">Redis</span></p>
+                    <p>Hetzner VPS + Vultr Managed MySQL + MinIO (S3-compatible)</p>
+                </div>
+            </div>
+
+            <h3>Deployment</h3>
+            <p><strong>Production:</strong> Hetzner VPS (root@77.42.35.9) → /opt/apps/pld/</p>
+            <p><strong>Database:</strong> Vultr Managed MySQL TLS</p>
+            <p><strong>CDN:</strong> Cloudflare (proxied)</p>
+            <p><strong>Domain:</strong> <code>privatedatinglevelup.allin1site.com</code></p>
+
+            <h3>Important Dates & Phases</h3>
+            <table>
+                <tr><th>Phase</th><th>Date / Status</th><th>Notes</th></tr>
+                <tr><td>Phase 21</td><td>2026-05-17 (Active)</td><td>Gmail-only signup, profile wizard, matching</td></tr>
+                <tr><td>Commit 716376a</td><td>Pushed, PENDING DEPLOY</td><td>NULL Scan fix, age_bucket plumbing, IT test suite</td></tr>
+                <tr><td>Firewall Fix</td><td>Aetheria handling</td><td>Hetzner FW TCP/22 timeout — pending resolution</td></tr>
+            </table>
+        </div>
+
+        <!-- ARCHITECTURE SECTION -->
+        <div id="architecture" class="section">
+            <h2>🏗️ Architecture</h2>
+
+            <h3>System Diagram</h3>
+            <div class="flow-diagram">
+🌐 Frontend (Next.js 14, port 3000)
+    ↓
+🔗 Nginx (reverse proxy, ports 80/443)
+    ↓
+┌─────────────────────────────────────────┐
+│ Microservices (behind nginx, internal)  │
+├─────────────────────────────────────────┤
+│  auth-svc    (port 8002, Gin)          │
+│  identity-svc (port 8001, Fiber)       │
+│  profile-svc  (port 8003, Fiber)       │
+│  matching-svc (port 8004, Fiber)       │
+│  room-svc     (port 8005, Fiber/WS)    │
+│  admin-svc    (port 8006, Fiber)       │
+└─────────────────────────────────────────┘
+    ↓
+┌─────────────────────────────────────────┐
+│ Data Layer                              │
+├─────────────────────────────────────────┤
+│ 🗄️ identity_zone (MySQL, PII)          │
+│ 🗄️ dating_zone   (MySQL, anonymous)    │
+│ 🔴 Redis (cache, rate-limit, sessions) │
+│ 📦 MinIO S3 (avatars, encrypted)       │
+└─────────────────────────────────────────┘
+            </div>
+
+            <h3>Two-Schema Design: identity_zone ↔ dating_zone</h3>
+            <p><span class="tag important">Security Critical</span></p>
+            <div class="box">
+                <strong>identity_zone (High-security, PII)</strong>
+                <pre>identity_records:
+  - id (UUID)
+  - email_fingerprint (HMAC-SHA256, irreversible)
+  - email_encrypted (AES-GCM, optional)
+  - user_pseudo_id (UUID → link to dating_zone.users.user_id)
+  - verification_status (pending|verified|failed|deactivated|suspended)
+  - marital_status, age_bucket, gender_from_hr, gender_source
+  - Ops/Admin: NO SELECT privilege on this table
+
+verification_audit (Append-only, immutable)
+  - Tracks all verification events
+  - No DELETE/UPDATE privileges granted</pre>
+            </div>
+
+            <div class="box success">
+                <strong>dating_zone (Anonymous, NO PII)</strong>
+                <pre>users:
+  - user_id (= identity_zone.identity_records.user_pseudo_id)
+  - nickname, gender_identity, age_bucket, goal
+  - avatar_type, avatar_key
+  - status (new|active|partnered|deactivated|suspended|paused)
+  - looking_for_gender, looking_for_age_min/max
+  - is_admin (v1.1)
+
+friend_requests, friend_rooms, messages (encrypted), voice_sessions
+match_scores, match_feedback
+level_history, level_votes (private)
+user_interests, user_values, user_deal_breakers (M:N)</pre>
+            </div>
+
+            <h3>Service Responsibilities</h3>
+            <table>
+                <tr>
+                    <th>Service</th>
+                    <th>Framework</th>
+                    <th>Port</th>
+                    <th>Key Responsibility</th>
+                </tr>
+                <tr>
+                    <td><code>auth-svc</code></td>
+                    <td>Gin</td>
+                    <td>8002</td>
+                    <td>OIDC (Gmail), JWT generation, signup, dev-login</td>
+                </tr>
+                <tr>
+                    <td><code>identity-svc</code></td>
+                    <td>Fiber</td>
+                    <td>8001</td>
+                    <td>Identity record (PII vault), verification, re-verify scheduling</td>
+                </tr>
+                <tr>
+                    <td><code>profile-svc</code></td>
+                    <td>Fiber</td>
+                    <td>8003</td>
+                    <td>User profiles, wizard, avatars, blocks, profile completeness</td>
+                </tr>
+                <tr>
+                    <td><code>matching-svc</code></td>
+                    <td>Fiber</td>
+                    <td>8004</td>
+                    <td>AI suggestions, match scoring, compatibility</td>
+                </tr>
+                <tr>
+                    <td><code>room-svc</code></td>
+                    <td>Fiber + WebSocket</td>
+                    <td>8005</td>
+                    <td>Friend requests, rooms, messages, voice, level progression</td>
+                </tr>
+                <tr>
+                    <td><code>admin-svc</code></td>
+                    <td>Fiber</td>
+                    <td>8006</td>
+                    <td>Admin dashboard (reports, blocks, user suspension)</td>
+                </tr>
+                <tr>
+                    <td><code>web</code></td>
+                    <td>Next.js 14</td>
+                    <td>3000</td>
+                    <td>Frontend: signup, profile wizard, matching, chat</td>
+                </tr>
+            </table>
+
+            <h3>Communication Patterns</h3>
+            <p><strong>HTTP/JSON:</strong> REST APIs between frontend → nginx → services</p>
+            <p><strong>WebSocket:</strong> room-svc (port 8005) for real-time chat, typing indicators, voice signaling</p>
+            <p><strong>Database:</strong> Each service reads/writes its own tables (loose coupling)</p>
+            <p><strong>Redis:</strong> Cache, rate-limit buckets, session tokens</p>
+        </div>
+
+        <!-- SERVICES SECTION -->
+        <div id="services" class="section">
+            <h2>⚙️ Microservices</h2>
+
+            <h3>1. auth-svc (Port 8002, Gin)</h3>
+            <div class="service-card">
+                <h4>Responsibility</h4>
+                <p>Google OIDC signup, JWT generation, token refresh, dev-login (dev env only)</p>
+                <h4>Key Components</h4>
+                <ul style="margin-left: 20px;">
+                    <li><code>oidc_service.go</code> — Google OIDC discovery, ID token validation</li>
+                    <li><code>jwt_service.go</code> — RS256 signing (key: /secrets/jwt-private.pem)</li>
+                    <li><code>auth_handler.go</code> — HTTP routes</li>
+                    <li><code>identity_repo.go</code> — Read identity_zone</li>
+                    <li><code>user_repo.go</code> — Create/update users in dating_zone</li>
+                </ul>
+                <h4>Flow: Gmail Signup</h4>
+                <pre>1. FE: redirect to auth-svc /oauth/google
+2. auth-svc: exchange code → Google ID token
+3. Extract email → email_fingerprint (HMAC)
+4. Check identity_records table:
+   - If exists: re-login (return existing user_pseudo_id)
+   - If new: INSERT identity_record + user in dating_zone
+5. Generate JWT (RS256), set pld_session (httpOnly)
+6. Redirect to FE with user data</pre>
+                <h4>Cookies</h4>
+                <ul style="margin-left: 20px;">
+                    <li><code>pld_session</code> — Access JWT (httpOnly)</li>
+                    <li><code>pld_refresh</code> — Refresh token (httpOnly)</li>
+                    <li><code>pld_status</code> — User status (JS-readable)</li>
+                </ul>
+            </div>
+
+            <h3>2. identity-svc (Port 8001, Fiber)</h3>
+            <div class="service-card">
+                <h4>Responsibility</h4>
+                <p>Identity verification (PII vault), marital status checks, age verification, re-verify scheduling</p>
+                <h4>Key Endpoints</h4>
+                <ul style="margin-left: 20px;">
+                    <li><code>GET /identity/{user_id}</code> — Read identity_records (auth-only)</li>
+                    <li><code>POST /identity/verify</code> — Trigger re-verification</li>
+                    <li><code>PUT /identity/{id}</code> — Update marital status (admin-only)</li>
+                </ul>
+                <h4>Constraints</h4>
+                <p><span class="tag important">Admin/Ops have NO SELECT on identity_zone</span></p>
+                <p>All identity access is audit-logged in verification_audit table (append-only)</p>
+            </div>
+
+            <h3>3. profile-svc (Port 8003, Fiber)</h3>
+            <div class="service-card">
+                <h4>Responsibility</h4>
+                <p>User profiles, profile wizard, avatars (MinIO), blocks, profile completeness scoring</p>
+                <h4>Key Endpoints (see API section below)</h4>
+                <ul style="margin-left: 20px;">
+                    <li><code>GET /profile/me</code> — Read own profile (with NULL handling)</li>
+                    <li><code>PUT /profile/me</code> — Update profile fields</li>
+                    <li><code>POST /profile/avatar</code> — Upload or select preset avatar</li>
+                    <li><code>POST /block</code> — Block a user</li>
+                    <li><code>GET /blocks</code> — List blocked users</li>
+                </ul>
+                <h4>Profile Wizard Fields</h4>
+                <pre>Step 1: gender_identity, age_bucket
+Step 2: nickname, goal
+Step 3: preferences (looking_for_gender, age range)
+Step 4: avatar (preset|custom upload)
+Step 5: interests, values, deal_breakers</pre>
+                <h4>Avatar Handling</h4>
+                <p><strong>Preset:</strong> avatar_type='preset', avatar_key=preset_id (hardcoded list)</p>
+                <p><strong>Custom:</strong> avatar_type='custom', avatar_key=MinIO object path (presigned URLs only)</p>
+                <h4>Recent Fix (Commit 716376a)</h4>
+                <div class="box warn">
+                    <strong>NULL Scan Issue:</strong> age_bucket is nullable but Scan() expects enum.
+                    <br><br>
+                    <strong>Solution:</strong> Wrap with IFNULL:
+                    <pre>SELECT
+  IFNULL(nickname, '') as nickname,
+  IFNULL(age_bucket, '') as age_bucket,
+  ...
+FROM users</pre>
+                    <strong>Files fixed:</strong>
+                    <ul style="margin-left: 20px; margin-top: 10px;">
+                        <li>profile_repo.go (GetProfileByID, GetProfileByNickname)</li>
+                        <li>profile.go (Model struct)</li>
+                        <li>FE PUT body (step3-preferences.tsx)</li>
+                        <li>BFF route handler (route.ts)</li>
+                    </ul>
+                </div>
+            </div>
+
+            <h3>4. matching-svc (Port 8004, Fiber)</h3>
+            <div class="service-card">
+                <h4>Responsibility</h4>
+                <p>AI-powered suggestions, match scoring, compatibility algorithm</p>
+                <h4>Key Endpoints</h4>
+                <ul style="margin-left: 20px;">
+                    <li><code>GET /suggestions</code> — Paginated suggestions (20 per page)</li>
+                    <li><code>POST /feedback</code> — Record skipped/dismissed/request-sent signals</li>
+                </ul>
+                <h4>Scoring Algorithm</h4>
+                <pre>1. Filter: gender pref + age range + not blocked + not already requested
+2. Calculate score (0.0–1.0):
+   - Interests overlap: +0.3
+   - Values alignment: +0.3
+   - Deal-breaker match: +0.2
+   - Level progression (if existing room): +0.2
+3. Cache in match_scores (TTL: 24h)
+4. Include reasons_json (up to 5 reasons)</pre>
+                <h4>Cache Invalidation</h4>
+                <p>Expired scores auto-removed on fetch. Manual invalidation on profile update:</p>
+                <pre>DELETE FROM match_scores
+WHERE user_id = ? OR candidate_id = ?
+  AND expires_at < NOW()</pre>
+            </div>
+
+            <h3>5. room-svc (Port 8005, Fiber + WebSocket)</h3>
+            <div class="service-card">
+                <h4>Responsibility</h4>
+                <p>Friend requests, friend rooms, chat (encrypted), level progression, voice sessions</p>
+                <h4>WebSocket Hub</h4>
+                <p>Handles real-time: messages, typing indicators, voice call signaling, level votes</p>
+                <h4>Key Tables</h4>
+                <ul style="margin-left: 20px;">
+                    <li><code>friend_requests</code> — sender → receiver (unique per pair)</li>
+                    <li><code>friend_rooms</code> — created on request accept, tracks level + status</li>
+                    <li><code>messages</code> — encrypted (AES-GCM), content is VARBINARY</li>
+                    <li><code>voice_sessions</code> — call metadata (no audio stored)</li>
+                    <li><code>level_history</code> — immutable record of each level</li>
+                    <li><code>level_votes</code> — private vote (continue/stop) after min_days</li>
+                </ul>
+                <h4>Level Progression</h4>
+                <pre>Level 1: Text chat only (7 days min)
+Level 2: Text + voice notes (10 days min)
+Level 3: Text + voice call (14 days min)
+Level 4: All chat/voice + reveal preview (14 days min)
+Level 5: Mutual reveal + date scheduling + commit</pre>
+                <h4>Vote Logic</h4>
+                <pre>When level_eligible_at passed:
+- Both users can submit vote (continue|stop)
+- If ANY vote=stop → room closes, close_reason='vote_stop'
+- If both vote=continue → level incremented</pre>
+            </div>
+
+            <h3>6. admin-svc (Port 8006, Fiber)</h3>
+            <div class="service-card">
+                <h4>Responsibility</h4>
+                <p>Admin dashboard, user reports, suspensions, room closures, config management</p>
+                <h4>Admin-Only Operations</h4>
+                <ul style="margin-left: 20px;">
+                    <li>Suspend user (status='suspended')</li>
+                    <li>Close rooms (close_reason='admin')</li>
+                    <li>Update app_config (level timing, feature flags)</li>
+                    <li>View audit logs (verification_audit, message reports)</li>
+                </ul>
+                <h4>Admin Check</h4>
+                <p>Middleware checks: <code>users.is_admin = 1</code> (v1.1 addition)</p>
+            </div>
+        </div>
+
+        <!-- DATABASE SECTION -->
+        <div id="database" class="section">
+            <h2>🗄️ Database Schema (v1.1)</h2>
+
+            <h3>Connection Details</h3>
+            <table>
+                <tr><th>Property</th><th>Value</th></tr>
+                <tr><td>Host</td><td>Vultr Managed MySQL (TLS)</td></tr>
+                <tr><td>Schemas</td><td>identity_zone, dating_zone</td></tr>
+                <tr><td>Charset</td><td>utf8mb4_unicode_ci</td></tr>
+                <tr><td>Engine</td><td>InnoDB</td></tr>
+            </table>
+
+            <h3>identity_zone (High-Security)</h3>
+            <table>
+                <tr><th>Table</th><th>Purpose</th><th>Key Fields</th></tr>
+                <tr>
+                    <td><code>identity_records</code></td>
+                    <td>Link email → user_pseudo_id</td>
+                    <td>email_fingerprint (unique), user_pseudo_id, verification_status, age_bucket, marital_status</td>
+                </tr>
+                <tr>
+                    <td><code>verification_audit</code></td>
+                    <td>Immutable event log</td>
+                    <td>identity_record_id, event_type, old_status, new_status, triggered_by, ip_hash</td>
+                </tr>
+            </table>
+
+            <h3>dating_zone (Anonymous)</h3>
+            <table>
+                <tr><th>Table</th><th>Purpose</th><th>Key Fields</th></tr>
+                <tr>
+                    <td><code>users</code></td>
+                    <td>User profiles (nullable during wizard)</td>
+                    <td>user_id, nickname, gender_identity, age_bucket, status, goal, avatar_type, avatar_key</td>
+                </tr>
+                <tr>
+                    <td><code>friend_requests</code></td>
+                    <td>Request to connect</td>
+                    <td>sender_id, receiver_id, status, dont_suggest_again, expires_at</td>
+                </tr>
+                <tr>
+                    <td><code>friend_rooms</code></td>
+                    <td>Active/closed connection</td>
+                    <td>user_a_id, user_b_id, current_level, status, level_eligible_at, close_reason</td>
+                </tr>
+                <tr>
+                    <td><code>messages</code></td>
+                    <td>Encrypted chat</td>
+                    <td>room_id, sender_id, content (VARBINARY), is_pii_flagged, expires_at</td>
+                </tr>
+                <tr>
+                    <td><code>voice_sessions</code></td>
+                    <td>Call metadata</td>
+                    <td>room_id, initiated_by, status, voice_masking_enabled, duration_seconds</td>
+                </tr>
+                <tr>
+                    <td><code>match_scores</code></td>
+                    <td>Cached AI scores</td>
+                    <td>user_id, candidate_id, score, reasons_json, expires_at, is_dismissed</td>
+                </tr>
+                <tr>
+                    <td><code>level_votes</code></td>
+                    <td>Private level progression vote</td>
+                    <td>room_id, voter_id, from_level, vote (continue|stop), compatibility_rating</td>
+                </tr>
+                <tr>
+                    <td><code>level_config</code></td>
+                    <td>Admin-set level timing</td>
+                    <td>level (1–5), min_days, features_json</td>
+                </tr>
+            </table>
+
+            <h3>Configuration Tables</h3>
+            <div class="box">
+                <strong>app_config (K-V store)</strong>
+                <pre>max_active_friends: 5
+friend_request_weekly_limit: 15
+nickname_cooldown_days: 30
+request_expiry_days: 7
+message_retention_days: 90
+match_score_ttl_hours: 24
+re_verify_interval_days: 180
+pii_filter_enabled: true
+voice_masking_default: true
+max_report_per_week: 10
+suggestion_page_size: 20</pre>
+            </div>
+
+            <h3>Master Data</h3>
+            <ul style="margin-left: 20px;">
+                <li><code>interests</code> (28 rows) — sports, arts, tech, food, travel, lifestyle</li>
+                <li><code>value_options</code> (12 rows) — family_first, career_driven, etc.</li>
+                <li><code>deal_breaker_options</code> (10 rows) — smoking, no_kids_ever, etc.</li>
+                <li><code>icebreaker_questions</code> (14 rows) — conversation starters for L1–L2</li>
+            </ul>
+
+            <h3>Important Constraints</h3>
+            <div class="box warn">
+                <strong>NULL Fields (Gmail Signup)</strong>
+                <p>When a user signs up via Gmail, the dating_zone.users row is created immediately with:</p>
+                <pre>nickname: NULL
+gender_identity: NULL
+age_bucket: NULL
+looking_for_gender: 'any'
+status: 'new'</pre>
+                <p>These are filled in by the profile wizard. Always use IFNULL() in queries to avoid Scan errors.</p>
+            </div>
+
+            <div class="box">
+                <strong>Unique Constraints</strong>
+                <ul style="margin-left: 20px;">
+                    <li><code>identity_records.email_fingerprint</code> — One identity per email</li>
+                    <li><code>users.nickname</code> — Nicknames are unique</li>
+                    <li><code>friend_requests (sender_id, receiver_id)</code> — Only one active request per pair</li>
+                    <li><code>friend_rooms (user_a_id, user_b_id)</code> — Only one room per pair</li>
+                    <li><code>level_votes (room_id, voter_id, from_level)</code> — One vote per user per level</li>
+                </ul>
+            </div>
+
+            <h3>Indexes (Performance)</h3>
+            <pre>users:
+  - idx_status (matching queries)
+  - idx_matching (status, gender_identity, age_bucket, looking_for_gender)
+  - idx_last_seen (activity tracking)
+  - idx_is_admin (admin checks)
+
+friend_requests:
+  - idx_sender (status)
+  - idx_receiver (status)
+  - idx_expires (cleanup)
+
+match_scores:
+  - idx_user_score (user_id, is_dismissed, score DESC)
+  - idx_expires (cache expiry)
+
+messages:
+  - idx_room_timeline (room_id, created_at)
+  - idx_pii_flagged (compliance checks)</pre>
+        </div>
+
+        <!-- AUTH SECTION -->
+        <div id="auth" class="section">
+            <h2>🔑 Authentication & Security</h2>
+
+            <h3>OAuth 2.0 Flow (Gmail)</h3>
+            <div class="flow-diagram">
+User clicks "Login with Google"
+    ↓
+FE: window.location = /api/auth/oauth/google
+    ↓
+auth-svc: Exchange code → Google ID token
+    ↓
+Validate token signature + claims
+    ↓
+Extract email → email_fingerprint (HMAC)
+    ↓
+Check identity_records:
+    - If exists: re-login
+    - If new: INSERT identity_record + user in dating_zone
+    ↓
+Generate JWT (RS256)
+    ↓
+Set pld_session (httpOnly) + pld_status
+    ↓
+Redirect to /app/profile/setup/1
+            </div>
+
+            <h3>JWT (RS256)</h3>
+            <table>
+                <tr><th>Property</th><th>Value</th></tr>
+                <tr><td>Algorithm</td><td>RS256 (RSA SHA-256)</td></tr>
+                <tr><td>Private Key</td><td>/secrets/jwt-private.pem (in pld_auth container)</td></tr>
+                <tr><td>Public Key</td><td>Hardcoded in services</td></tr>
+                <tr><td>TTL</td><td>1 hour (access token)</td></tr>
+                <tr><td>Payload</td><td>sub (user_id), email_fp, iat, exp, iss</td></tr>
+            </table>
+
+            <h3>Cookie Security</h3>
+            <table>
+                <tr><th>Cookie</th><th>HttpOnly</th><th>Secure</th><th>SameSite</th><th>Purpose</th></tr>
+                <tr><td><code>pld_session</code></td><td>✅</td><td>✅</td><td>Lax</td><td>Access JWT</td></tr>
+                <tr><td><code>pld_refresh</code></td><td>✅</td><td>✅</td><td>Strict</td><td>Refresh token</td></tr>
+                <tr><td><code>pld_status</code></td><td>❌</td><td>✅</td><td>Lax</td><td>User status (JS-readable)</td></tr>
+            </table>
+
+            <h3>Rate Limiting</h3>
+            <p>All services use Redis-backed rate limiting:</p>
+            <ul style="margin-left: 20px;">
+                <li><code>auth_rate_limit</code> — 5 requests/min per IP (signup, login)</li>
+                <li><code>friend_request_rate_limit</code> — 15 requests/week per user</li>
+                <li><code>message_rate_limit</code> — 100 messages/hour per room</li>
+                <li><code>report_rate_limit</code> — 10 reports/week per user</li>
+            </ul>
+
+            <h3>Middleware Stack (All Services)</h3>
+            <pre>1. Real IP extraction (behind Cloudflare)
+2. CORS (configurable origins)
+3. Rate limiting (Redis)
+4. JWT validation (extract sub, email_fp)
+5. Idempotency key check (room-svc)
+6. Request logging (stderr)</pre>
+
+            <h3>PII Protection</h3>
+            <div class="box warn">
+                <strong>What's NOT stored in dating_zone:</strong>
+                <ul style="margin-left: 20px;">
+                    <li>Real names</li>
+                    <li>Email addresses</li>
+                    <li>Phone numbers</li>
+                    <li>Physical addresses</li>
+                    <li>Department / job titles (company-specific)</li>
+                </ul>
+                <strong>What IS stored:</strong>
+                <ul style="margin-left: 20px;">
+                    <li>Anonymized user_id (UUID pseudo-id)</li>
+                    <li>Nickname (user-chosen)</li>
+                    <li>Gender, age bucket, preferences</li>
+                    <li>Interests, values, deal-breakers</li>
+                    <li>Profile avatar (preset or custom on MinIO)</li>
+                </ul>
+            </div>
+
+            <h3>Admin Access Control</h3>
+            <p><span class="tag important">IMPORTANT:</span> Ops / admin have NO direct SELECT access to <code>identity_zone</code>.</p>
+            <p>All identity data flows through <code>identity-svc</code> endpoints, which are logged in <code>verification_audit</code>.</p>
+            <pre>-- Ops cannot run:
+SELECT email_fingerprint, email_encrypted FROM identity_zone.identity_records;
+
+-- Only identity-svc service account can read identity_zone</pre>
+        </div>
+
+        <!-- API ROUTES SECTION -->
+        <div id="api" class="section">
+            <h2>🔌 API Routes</h2>
+
+            <h3>Auth Service (Port 8002)</h3>
+            <div class="endpoint"><span class="method post">POST</span> /oauth/google/callback?code=...&state=...
+                <p>Exchange Google auth code for JWT. Redirect URI configured in Google Console.</p>
+                <p><strong>Response:</strong> Redirect to /app/profile/setup/1 with pld_session cookie</p>
+            </div>
+
+            <div class="endpoint"><span class="method post">POST</span> /auth/refresh
+                <p>Refresh access token using pld_refresh cookie.</p>
+                <p><strong>Headers:</strong> Cookie: pld_refresh=...</p>
+                <p><strong>Response:</strong> <code>{ "accessToken": "...", "expiresIn": 3600 }</code></p>
+            </div>
+
+            <div class="endpoint"><span class="method post">POST</span> /auth/logout
+                <p>Invalidate tokens, clear cookies.</p>
+            </div>
+
+            <h3>Profile Service (Port 8003)</h3>
+            <div class="endpoint"><span class="method get">GET</span> /profile/me
+                <p>Get current user's profile.</p>
+                <p><strong>Auth:</strong> JWT in pld_session cookie</p>
+                <p><strong>Response:</strong></p>
+                <pre>{
+  "userId": "550e8400-e29b-41d4-a716-446655440000",
+  "nickname": "AngelWings23",
+  "genderIdentity": "female",
+  "ageBucket": "25-30",
+  "goal": "serious",
+  "lookingForGender": "male",
+  "lookingForAgeMin": "25-30",
+  "lookingForAgeMax": "36-40",
+  "avatarType": "custom",
+  "avatarKey": "avatars/550e8400.jpg",
+  "bio": "Adventure seeker...",
+  "status": "active",
+  "profileCompleteness": 85,
+  "createdAt": "2026-05-15T10:30:00Z"
+}</pre>
+            </div>
+
+            <div class="endpoint"><span class="method put">PUT</span> /profile/me
+                <p>Update profile fields.</p>
+                <p><strong>Body:</strong></p>
+                <pre>{
+  "nickname": "NewNickname",
+  "genderIdentity": "female",
+  "ageBucket": "25-30",
+  "goal": "serious",
+  "lookingForGender": "male",
+  "lookingForAgeMin": "25-30",
+  "lookingForAgeMax": "36-40",
+  "bio": "Updated bio..."
+}</pre>
+                <p><strong>Note:</strong> ageBucket must be sent from profile wizard step 3.</p>
+            </div>
+
+            <div class="endpoint"><span class="method post">POST</span> /profile/avatar
+                <p>Upload custom avatar or select preset.</p>
+                <p><strong>Preset (no file):</strong></p>
+                <pre>{
+  "avatarType": "preset",
+  "presetId": "preset_001"
+}</pre>
+                <p><strong>Custom (multipart):</strong></p>
+                <pre>Content-Type: multipart/form-data
+- file: [image file]
+- avatarType: "custom"</pre>
+                <p><strong>Response:</strong> <code>{ "avatarType": "custom", "avatarKey": "avatars/..." }</code></p>
+            </div>
+
+            <div class="endpoint"><span class="method post">POST</span> /block
+                <p>Block a user.</p>
+                <p><strong>Body:</strong> <code>{ "userId": "550e8400..." }</code></p>
+                <p><strong>Response:</strong> <code>{ "success": true }</code></p>
+            </div>
+
+            <div class="endpoint"><span class="method get">GET</span> /blocks
+                <p>List blocked users.</p>
+                <p><strong>Response:</strong> <code>{ "blocked": ["uuid1", "uuid2", ...] }</code></p>
+            </div>
+
+            <h3>Matching Service (Port 8004)</h3>
+            <div class="endpoint"><span class="method get">GET</span> /suggestions?skip=0&limit=20
+                <p>Get AI-powered suggestions.</p>
+                <p><strong>Response:</strong></p>
+                <pre>{
+  "suggestions": [
+    {
+      "candidateId": "550e8400...",
+      "nickname": "SkyDreamer",
+      "score": 0.8234,
+      "reasons": [
+        "Shared interests in hiking",
+        "Similar values on family",
+        "Looking for same relationship type"
+      ]
+    }
+  ],
+  "total": 42
+}</pre>
+            </div>
+
+            <div class="endpoint"><span class="method post">POST</span> /feedback
+                <p>Record user feedback (for AI retraining).</p>
+                <p><strong>Body:</strong></p>
+                <pre>{
+  "candidateId": "550e8400...",
+  "feedbackType": "request_sent|suggestion_dismissed|suggestion_skipped",
+  "levelReached": null
+}</pre>
+            </div>
+
+            <h3>Room Service (Port 8005)</h3>
+            <div class="endpoint"><span class="method post">POST</span> /friend-requests
+                <p>Send a friend request (with intro message).</p>
+                <p><strong>Body:</strong></p>
+                <pre>{
+  "receiverId": "550e8400...",
+  "introMessage": "Hi! I think we'd get along... (PII-filtered)"
+}</pre>
+                <p><strong>Rate limit:</strong> 15/week</p>
+            </div>
+
+            <div class="endpoint"><span class="method get">GET</span> /friend-requests?status=pending|accepted|declined
+                <p>List requests (as sender or receiver).</p>
+            </div>
+
+            <div class="endpoint"><span class="method put">PUT</span> /friend-requests/{requestId}
+                <p>Accept or decline a request.</p>
+                <p><strong>Body:</strong> <code>{ "action": "accept" | "decline" }</code></p>
+                <p><strong>On accept:</strong> Creates friend_room with level=1, status='active'</p>
+            </div>
+
+            <div class="endpoint"><span class="method get">GET</span> /rooms
+                <p>List active rooms.</p>
+                <p><strong>Response:</strong> <code>{ "rooms": [ { "roomId": "...", "partnerId": "...", "currentLevel": 2 } ] }</code></p>
+            </div>
+
+            <div class="endpoint"><span class="method get">GET</span> /rooms/{roomId}/messages?skip=0&limit=50
+                <p>Fetch chat history (encrypted messages decrypted server-side).</p>
+                <p><strong>Response:</strong> Array of messages with sender, content, timestamp</p>
+            </div>
+
+            <div class="endpoint"><span class="method post">POST</span> /rooms/{roomId}/messages
+                <p>Send a message (PII-filtered).</p>
+                <p><strong>Body:</strong> <code>{ "content": "..." }</code></p>
+                <p><strong>WebSocket broadcast:</strong> real-time delivery</p>
+            </div>
+
+            <div class="endpoint"><span class="method post">POST</span> /rooms/{roomId}/level-votes
+                <p>Submit level progression vote (after level_eligible_at).</p>
+                <p><strong>Body:</strong></p>
+                <pre>{
+  "vote": "continue" | "stop",
+  "compatibilityRating": 4,
+  "privateNotes": "Great connection!"
+}</pre>
+            </div>
+
+            <h3>WebSocket (room-svc)</h3>
+            <p><strong>URL:</strong> <code>ws://localhost:8005/ws?token=pld_session_value</code></p>
+            <p><strong>Events:</strong></p>
+            <ul style="margin-left: 20px;">
+                <li><code>message</code> — Real-time chat</li>
+                <li><code>typing</code> — Typing indicator</li>
+                <li><code>voice_call_signal</code> — WebRTC signaling (offer/answer/candidate)</li>
+                <li><code>voice_session_update</code> — Call state change</li>
+                <li><code>level_vote_update</code> — Level progression result</li>
+            </ul>
+
+            <h3>BFF Routes (Next.js API, port 3000)</h3>
+            <div class="endpoint"><span class="method get">GET</span> /api/profile/me
+                <p><strong>BFF wrapper:</strong> Calls profile-svc internally, extracts userId from JWT</p>
+                <p><strong>Security:</strong> Passes JWT to backend service, validates response</p>
+            </div>
+
+            <div class="endpoint"><span class="method put">PUT</span> /api/profile/me
+                <p><strong>Endpoint:</strong> src/web/src/app/api/profile/me/route.ts</p>
+                <p><strong>Body (camelCase):</strong></p>
+                <pre>{
+  "nickname": "...",
+  "genderIdentity": "...",
+  "ageBucket": "...",
+  "goal": "...",
+  "lookingForGender": "...",
+  "lookingForAgeMin": "...",
+  "lookingForAgeMax": "...",
+  "bio": "..."
+}</pre>
+                <p><strong>IMPORTANT:</strong> Must include ageBucket (was missing before commit 716376a)</p>
+            </div>
+        </div>
+
+        <!-- USER FLOWS SECTION -->
+        <div id="flows" class="section">
+            <h2>🔄 Core User Flows</h2>
+
+            <h3>Flow 1: Signup → Profile Wizard → Active Status</h3>
+            <div class="flow-diagram">
+1. User visits /
+   ↓
+2. Clicks "Login with Google"
+   ↓
+3. Redirected to auth-svc OIDC endpoint
+   ↓
+4. Google consent screen
+   ↓
+5. auth-svc validates token, creates identity_record + user (status='new')
+   ↓
+6. FE redirected to /app/profile/setup/1
+   ↓
+7. Profile Wizard (5 steps):
+   - Step 1: Gender + Age bucket
+   - Step 2: Nickname + Goal
+   - Step 3: Preferences (looking_for_gender, age range)
+   - Step 4: Avatar (preset or upload)
+   - Step 5: Interests, Values, Deal-breakers
+   ↓
+8. On Step 5 complete:
+   - PUT /profile/me (with ALL fields including ageBucket)
+   - status → 'active'
+   ↓
+9. Redirect to /app/home (matching suggestions)
+            </div>
+
+            <h3>Flow 2: Browse Suggestions → Send Friend Request</h3>
+            <div class="flow-diagram">
+1. User on /app/home (Matching Suggestions)
+   ↓
+2. GET /suggestions (20 per page, cached 24h)
+   ↓
+3. Shows nicknames, score, reasons
+   ↓
+4. User clicks "Request to Connect"
+   ↓
+5. POST /friend-requests
+   - receiverId, introMessage (PII-filtered)
+   - Rate limit: 15/week
+   ↓
+6. Feedback recorded in match_feedback
+   ↓
+7. Receiver sees request in /app/messages (Inbox)
+            </div>
+
+            <h3>Flow 3: Accept Request → Room Creation → Level Progression</h3>
+            <div class="flow-diagram">
+1. Receiver clicks "Accept" on friend request
+   ↓
+2. PUT /friend-requests/{requestId} (action='accept')
+   ↓
+3. backend: INSERT friend_room (level=1, status='active')
+   ↓
+4. Both users now see chat room in /app/messages/{roomId}
+   ↓
+5. Chat Level 1 (7 days):
+   - Text only
+   - Icebreaker questions
+   - After 7 days: "Continue?" vote button appears
+   ↓
+6. Both submit vote=continue
+   ↓
+7. backend: level → 2, level_started_at updated
+   ↓
+8. Level 2 (10 days):
+   - Text + voice notes
+   - Icebreakers still enabled
+   ↓
+9. ... repeat for levels 3, 4
+   ↓
+10. Level 5:
+    - Full reveal (real names, photos)
+    - Date scheduling options
+    - Commit button
+            </div>
+
+            <h3>Flow 4: Block & Report User</h3>
+            <div class="flow-diagram">
+1. User on chat room or profile
+   ↓
+2. Clicks "Report" or "Block"
+   ↓
+3. Report: POST /admin/reports
+   - roomId or userId
+   - reason (harassment, spam, inappropriate)
+   - evidence (message snippets)
+   ↓
+4. Block: POST /block
+   - userId
+   ↓
+5. Blocked user:
+   - Cannot see blocker in suggestions
+   - Cannot send friend requests
+   - Existing room auto-closes (close_reason='block')
+   ↓
+6. Admin (admin-svc) reviews reports
+   - May suspend user account (status='suspended')
+            </div>
+
+            <h3>Flow 5: Voice Call (Level 3+)</h3>
+            <div class="flow-diagram">
+1. User clicks "Start Voice Call" in chat room
+   ↓
+2. POST /rooms/{roomId}/voice-sessions
+   ↓
+3. INSERT voice_sessions (status='ringing')
+   ↓
+4. WebSocket event broadcast to partner
+   ↓
+5. Partner clicks "Accept"
+   ↓
+6. WebRTC signaling:
+   - Offer/Answer/ICE candidates exchanged via WebSocket
+   - Peer connection established
+   ↓
+7. Audio stream with masking:
+   - Pitch shift: -5 to +5 semitones
+   - Noise injection: 0–5 levels
+   - Voice_masking_enabled = true
+   ↓
+8. During call: heartbeat updates (duration_seconds)
+   ↓
+9. Either user hangs up
+   ↓
+10. UPDATE voice_sessions (status='ended', end_reason='normal')
+   ↓
+11. Feedback recorded (no audio stored, only metadata)
+            </div>
+        </div>
+
+        <!-- TESTING SECTION -->
+        <div id="testing" class="section">
+            <h2>🧪 Testing Strategy</h2>
+
+            <h3>Test Infrastructure (NEW)</h3>
+            <p><span class="tag">Commit 716376a</span> introduced comprehensive test suite.</p>
+
+            <h3>1. Smoke Tests (Public, Anonymous)</h3>
+            <p><strong>File:</strong> <code>scripts/smoke-test.ps1</code></p>
+            <p><strong>Run:</strong> <code>.\scripts\smoke-test.ps1</code> (from Windows)</p>
+            <p><strong>Coverage:</strong> 25 tests, exit 0/1</p>
+            <p><strong>What it tests:</strong></p>
+            <ul style="margin-left: 20px;">
+                <li>Route existence (200 status)</li>
+                <li>Public endpoints return 401 (auth required)</li>
+                <li>Health checks</li>
+                <li>No regressions on public surface</li>
+            </ul>
+            <p><strong>Does NOT test:</strong> Authenticated flows, business logic, database state</p>
+
+            <h3>2. Integration Tests (Authenticated)</h3>
+            <p><strong>File:</strong> <code>scripts/it-test.sh</code></p>
+            <p><strong>Run:</strong> <code>ssh root@77.42.35.9 ./it-test.sh</code> OR <code>.\scripts\run-it.ps1</code> (Windows wrapper)</p>
+            <p><strong>Requirements:</strong></p>
+            <ul style="margin-left: 20px;">
+                <li>SSH access to VPS</li>
+                <li>openssl (mint JWT with /secrets/jwt-private.pem)</li>
+                <li>MySQL access for seeding</li>
+            </ul>
+
+            <h3>3. IT Test Suite Sections</h3>
+            <table>
+                <tr><th>Section</th><th>Purpose</th><th>Idempotent?</th></tr>
+                <tr><td>Prerequisites</td><td>Check DB, services, files</td><td>✅</td></tr>
+                <tr><td>DB Seed Sanity</td><td>Verify interests, values, config</td><td>✅</td></tr>
+                <tr><td>Test User Bootstrap</td><td>Create test user (UUID 00000000-1111-2222-3333-444444444444)</td><td>✅ (idempotent via DELETE)</td></tr>
+                <tr><td>Catalog</td><td>GET /interests, values, deal-breakers</td><td>✅</td></tr>
+                <tr><td>Profile</td><td>GET/PUT profile, avatar, blocks</td><td>✅</td></tr>
+                <tr><td>Friend Requests</td><td>Send, accept, decline, list</td><td>✅</td></tr>
+                <tr><td>Messages</td><td>Send/fetch messages in room</td><td>✅</td></tr>
+                <tr><td>Negative Tests</td><td>401 (missing token), 403 (wrong user), 404 (not found)</td><td>✅</td></tr>
+            </table>
+
+            <h3>4. Running Tests</h3>
+            <h4>Smoke Test (Windows)</h4>
+            <pre>cd E:\SourceCode\PrivateDatingLevel
+.\scripts\smoke-test.ps1
+
+# Expected output:
+# PASS: 25 / FAIL: 0 / TOTAL: 25</pre>
+
+            <h4>Integration Test (Windows, SSH wrapper)</h4>
+            <pre>.\scripts\run-it.ps1
+
+# Expected output:
+# PASS: 24 / FAIL: 0 / TOTAL: 24
+# (or similar, depends on test bed state)</pre>
+
+            <h4>Integration Test (Direct SSH)</h4>
+            <pre>ssh root@77.42.35.9 'cd /opt/apps/pld && ./scripts/it-test.sh'
+
+# Or with args:
+ssh root@77.42.35.9 'cd /opt/apps/pld && ./scripts/it-test.sh --only catalog'</pre>
+
+            <h3>5. Test Arguments (it-test.sh)</h3>
+            <pre>--keep              # Don't delete test user at end
+--only catalog      # Run only catalog tests
+--only profile      # Run only profile tests
+--only block        # Run only block tests
+--only neg          # Run only negative tests</pre>
+
+            <h3>6. Important Notes</h3>
+            <div class="box warn">
+                <strong>Test User UUID (Hard-coded):</strong>
+                <pre>00000000-1111-2222-3333-444444444444</pre>
+                <p>All IT tests use this UUID. On each run:</p>
+                <ol style="margin-left: 20px;">
+                    <li>DELETE identity_records where user_pseudo_id = test_uuid</li>
+                    <li>DELETE dating_zone.users where user_id = test_uuid</li>
+                    <li>INSERT fresh test user with known JWT</li>
+                    <li>Run tests against it</li>
+                    <li>CLEANUP (unless --keep)</li>
+                </ol>
+            </div>
+
+            <div class="box">
+                <strong>JWT Minting (IT Tests):</strong>
+                <p>Uses <code>/opt/apps/pld/scripts/mint-jwt.sh</code> to sign JWT with test user ID using /secrets/jwt-private.pem.</p>
+                <pre>source /opt/apps/pld/scripts/mint-jwt.sh
+TOKEN=$(mint_jwt "00000000-1111-2222-3333-444444444444")
+curl -H "Cookie: pld_session=$TOKEN" http://localhost:18080/api/profile/me</pre>
+            </div>
+
+            <h3>7. Manual Testing Checklist</h3>
+            <div class="box success">
+                <strong>After deploy, retest:</strong>
+                <ol style="margin-left: 20px;">
+                    <li>✅ Google login (fresh browser, incognito mode)</li>
+                    <li>✅ Profile wizard (all 5 steps, including age_bucket on step 3)</li>
+                    <li>✅ Browse suggestions (GET /suggestions)</li>
+                    <li>✅ Send friend request (intro message PII-filtered)</li>
+                    <li>✅ Accept request (room created, level 1 chat)</li>
+                    <li>✅ Send messages (encrypted, real-time via WebSocket)</li>
+                    <li>✅ Block user (removed from suggestions)</li>
+                    <li>✅ /api/profile/me returns ageBucket (not null)</li>
+                </ol>
+            </div>
+        </div>
+
+        <!-- DEPLOYMENT SECTION -->
+        <div id="deploy" class="section">
+            <h2>🚀 Deployment & Operations</h2>
+
+            <h3>Current Status</h3>
+            <table>
+                <tr><th>Item</th><th>Status</th><th>Notes</th></tr>
+                <tr><td>Code (commit 716376a)</td><td>✅ Pushed to master</td><td>GitHub master branch</td></tr>
+                <tr><td>Deploy to VPS</td><td>❌ Blocked by SSH timeout</td><td>Hetzner FW TCP/22 issue (Aetheria fixing)</td></tr>
+                <tr><td>Docker images</td><td>⏳ Pending rebuild</td><td>Need: docker compose build profile-svc web</td></tr>
+                <tr><td>Database schema</td><td>✅ Up-to-date (v1.1)</td><td>All ALTER TABLE done</td></tr>
+                <tr><td>IT tests</td><td>⏳ Pending run</td><td>After SSH recovered</td></tr>
+            </table>
+
+            <h3>Post-Firewall-Fix Deployment Steps</h3>
+            <p><span class="tag important">Once SSH recovered:</span></p>
+
+            <h4>Step 1: Pull Latest Code</h4>
+            <pre>ssh root@77.42.35.9 << 'EOF'
+cd /opt/apps/pld
+git pull origin master
+EOF</pre>
+
+            <h4>Step 2: Rebuild Images</h4>
+            <pre>ssh root@77.42.35.9 << 'EOF'
+cd /opt/apps/pld
+docker compose build profile-svc web
+EOF</pre>
+
+            <h4>Step 3: Restart Services</h4>
+            <pre>ssh root@77.42.35.9 << 'EOF'
+cd /opt/apps/pld
+docker compose up -d profile-svc web
+sleep 10
+docker compose ps profile-svc web
+EOF</pre>
+
+            <h4>Step 4: Run IT Tests</h4>
+            <pre>.\scripts\run-it.ps1
+
+# Expected: PASS: 24+ / FAIL: 0</pre>
+
+            <h4>Step 5: Manual Retest</h4>
+            <p>See testing section above. Verify:</p>
+            <ul style="margin-left: 20px;">
+                <li>Google login (incognito)</li>
+                <li>Profile wizard (age_bucket on step 3)</li>
+                <li>GET /api/profile/me returns ageBucket (not NULL)</li>
+                <li>Friend request & chat</li>
+            </ul>
+
+            <h3>File Structure (VPS)</h3>
+            <pre>/opt/apps/pld/
+├── .env (secrets, DB_DSN, ports, etc.)
+├── .env.local (local overrides)
+├── docker-compose.yml
+├── src/
+│   ├── backend/
+│   │   ├── auth-svc/
+│   │   ├── identity-svc/
+│   │   ├── profile-svc/
+│   │   ├── matching-svc/
+│   │   ├── room-svc/
+│   │   ├── admin-svc/
+│   │   └── [Dockerfiles]
+│   ├── web/ (Next.js app)
+│   ├── nginx/
+│   │   ├── nginx.conf
+│   │   └── ssl/ (TLS certs)
+│   ├── database/
+│   │   └── init/
+│   │       └── 01_schema.sql
+│   └── docker-compose.yml
+├── scripts/
+│   ├── smoke-test.ps1 (Windows)
+│   ├── it-test.sh (VPS)
+│   ├── run-it.ps1 (Windows wrapper)
+│   ├── mint-jwt.sh (JWT helper)
+│   └── deploy.sh (if exists)
+└── docs/
+    └── PLD-Developer-Guide.html (this file)</pre>
+
+            <h3>Environment Variables (.env)</h3>
+            <pre>APP_ENV=production
+APP_PORT_AUTH=8002
+APP_PORT_IDENTITY=8001
+APP_PORT_PROFILE=8003
+APP_PORT_MATCHING=8004
+APP_PORT_ROOM=8005
+APP_PORT_ADMIN=8006
+
+DB_DSN_IDENTITY=user:pass@tcp(vultr-host:3306)/identity_zone?...
+DB_DSN_DATING=user:pass@tcp(vultr-host:3306)/dating_zone?...
+
+REDIS_URL=redis://:password@redis:6379
+
+MYSQL_ROOT_PASSWORD=...
+MYSQL_DATABASE=dating_zone
+
+MINIO_ROOT_USER=minioadmin
+MINIO_ROOT_PASSWORD=...
+MINIO_ENDPOINT=minio:9000
+MINIO_BUCKET=pld-avatars
+MINIO_SECURE=false
+
+GOOGLE_CLIENT_ID=...
+GOOGLE_CLIENT_SECRET=...
+
+JWT_PRIVATE_KEY_PATH=/secrets/jwt-private.pem
+JWT_ISSUER=pld
+JWT_SUBJECT_PREFIX=</pre>
+
+            <h3>Service Ports (Internal, behind nginx)</h3>
+            <table>
+                <tr><th>Service</th><th>Port</th><th>Exposed?</th><th>Notes</th></tr>
+                <tr><td>nginx (gateway)</td><td>80, 443</td><td>✅ Public</td><td>Cloudflare proxy</td></tr>
+                <tr><td>web</td><td>3000</td><td>❌ Internal</td><td>Only via nginx</td></tr>
+                <tr><td>auth-svc</td><td>8002</td><td>❌ Internal</td><td>Only via nginx</td></tr>
+                <tr><td>profile-svc</td><td>8003</td><td>❌ Internal</td><td>Only via nginx</td></tr>
+                <tr><td>matching-svc</td><td>8004</td><td>❌ Internal</td><td>Only via nginx</td></tr>
+                <tr><td>room-svc</td><td>8005</td><td>❌ Internal</td><td>Only via nginx</td></tr>
+                <tr><td>mysql</td><td>3306</td><td>❌ Docker network</td><td>Not exposed to host</td></tr>
+                <tr><td>redis</td><td>6379</td><td>❌ Docker network</td><td>Not exposed to host</td></tr>
+                <tr><td>minio</td><td>9000, 9001</td><td>❌ Docker network</td><td>Not exposed to host</td></tr>
+            </table>
+
+            <h3>Health Checks</h3>
+            <pre>docker compose ps
+# Expected: all UP (healthy)
+
+curl -s http://localhost:18080/health
+# Expected: 200 OK
+
+docker compose logs -f auth-svc
+# Monitor for errors</pre>
+
+            <h3>Troubleshooting</h3>
+            <div class="box warn">
+                <strong>Service won't start:</strong>
+                <ol style="margin-left: 20px;">
+                    <li>Check logs: <code>docker compose logs &lt;service&gt;</code></li>
+                    <li>Check DB connectivity: <code>docker exec dating_mysql mysqladmin ping</code></li>
+                    <li>Check Redis: <code>docker exec dating_redis redis-cli ping</code></li>
+                    <li>Check MinIO: <code>docker exec dating_minio curl http://localhost:9000/minio/health/live</code></li>
+                </ol>
+            </div>
+
+            <div class="box warn">
+                <strong>Profile /me returns 500:</strong>
+                <p>Usually NULL Scan on age_bucket. Ensure:</p>
+                <ol style="margin-left: 20px;">
+                    <li>profile_repo.go wraps IFNULL(age_bucket, '') in SELECT</li>
+                    <li>Profile struct has AgeBucket *string (pointer)</li>
+                    <li>IT tests pass (smoke out NULL bugs)</li>
+                </ol>
+            </div>
+
+            <div class="box warn">
+                <strong>Facebook / social login:</strong>
+                <p>NOT supported yet. Gmail only (PHASE-21). OAuth endpoints are hardcoded to Google.</p>
+            </div>
+
+            <h3>Scaling Considerations</h3>
+            <p><strong>Current:</strong> Single VPS, Docker Compose</p>
+            <p><strong>For 100k+ users:</strong></p>
+            <ul style="margin-left: 20px;">
+                <li>Move to Kubernetes (Helm)</li>
+                <li>Separate databases: read replicas for matching-svc</li>
+                <li>Message queue (RabbitMQ) for async tasks</li>
+                <li>CDN for avatars (CloudFront / Bunny)</li>
+                <li>WebSocket load balancer (e.g., Kubernetes Service)</li>
+            </ul>
+        </div>
+
+        <footer>
+            <p>📄 <strong>PLD Developer Reference — v1.1</strong></p>
+            <p>Last updated: 2026-05-17 | Commit: 716376a | Framework: Go + Next.js 14 | DB: MySQL 8.0</p>
+            <p>For questions or updates, refer to <code>/docs</code> folder or project README.</p>
+        </footer>
+    </div>
+
+    <script>
+        function showSection(id) {
+            // Hide all sections
+            const sections = document.querySelectorAll('.section');
+            sections.forEach(s => s.classList.remove('active'));
+
+            // Show selected section
+            document.getElementById(id).classList.add('active');
+
+            // Scroll to top
+            window.scrollTo({ top: 0, behavior: 'smooth' });
+        }
+
+        // Show first section on load
+        window.addEventListener('DOMContentLoaded', () => {
+            showSection('overview');
+        });
+    </script>
+</body>
+</html>

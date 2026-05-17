@@ -1,11 +1,12 @@
 // AppShell composes Sidebar (≥ md), Topbar (always), and BottomNav (< md).
-// Pure presentational — gets no data, no auth wiring. PHASE-06 will add user info.
+// Hydrates auth session on mount (PHASE-06).
 "use client";
 
 
 import { BottomNav } from "./bottom-nav";
 import { Sidebar } from "./sidebar";
 import { Topbar } from "./topbar";
+import { useSession } from "@/hooks/use-session";
 
 import type { ReactNode } from "react";
 
@@ -14,6 +15,9 @@ interface AppShellProps {
 }
 
 export function AppShell({ children }: AppShellProps) {
+  // Hydrate the auth store from /api/auth/me on mount and refetch on window focus.
+  useSession();
+
   return (
     <div className="flex min-h-screen flex-col bg-background text-foreground">
       <Topbar />
