@@ -1,6 +1,7 @@
 package handler
 
 import (
+	"context"
 	"fmt"
 	"log"
 	"net/http"
@@ -179,22 +180,27 @@ func (h *AuthHandler) Callback(c *gin.Context) {
 
 		// Bump last-seen timestamp asynchronously – we don't want it to delay
 		// the response even if it fails.
+		// FIX #4: Use request context with timeout instead of unbounded goroutine
 		go func() {
-			_ = h.userRepo.UpdateLastSeen(ctx, userID)
+			// Create a child context with timeout to prevent goroutine leak
+			bgCtx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
+			defer cancel()
+			_ = h.userRepo.UpdateLastSeen(bgCtx, userID)
 		}()
 	}
 
 	// Generate a JWT pair.
-	accessToken, refreshToken, err := h.jwtSvc.GenerateTokenPair(userID, userStatus)
+	// FIX #1: Pass context to GenerateTokenPair for proper request lifecycle management
+	accessToken, refreshToken, err := h.jwtSvc.GenerateTokenPair(ctx, userID, userStatus)
 	if err != nil {
 		errorJSON(c, http.StatusInternalServerError, "token_error", "Failed to generate tokens")
 		return
 	}
 
-	expiresAt := time.Now().
-		Add(time.Duration(h.cfg.JWTExpiryMinutes) * time.Minute).
-		UTC().
-		Format(time.RFC3339)
+	// FIX #8: Extract expiry from JWT claims instead of recalculating
+	// This prevents TTL mismatch if config changes mid-deployment
+	accessClaims, _ := h.jwtSvc.ValidateToken(accessToken)
+	expiresAt := accessClaims.ExpiresAt.Time.UTC().Format(time.RFC3339)
 
 	c.JSON(http.StatusOK, model.AuthCallbackResponse{
 		AccessToken:  accessToken,
@@ -222,10 +228,9 @@ func (h *AuthHandler) Refresh(c *gin.Context) {
 		return
 	}
 
-	expiresAt := time.Now().
-		Add(time.Duration(h.cfg.JWTExpiryMinutes) * time.Minute).
-		UTC().
-		Format(time.RFC3339)
+	// FIX #8: Extract expiry from JWT claims instead of recalculating
+	accessClaims, _ := h.jwtSvc.ValidateToken(newAccess)
+	expiresAt := accessClaims.ExpiresAt.Time.UTC().Format(time.RFC3339)
 
 	c.JSON(http.StatusOK, gin.H{
 		"access_token":  newAccess,

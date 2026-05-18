@@ -1,0 +1,1645 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Private LevelUp Dating App - Complete Reference</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        :root {
+            --bg-dark: #0a0a0f;
+            --bg-card: #1a1a2e;
+            --bg-hover: #2a2a3e;
+            --text-primary: #e0e0ff;
+            --text-secondary: #a0a0c0;
+            --accent: #6366f1;
+            --accent-light: #818cf8;
+            --success: #10b981;
+            --warning: #f59e0b;
+            --danger: #ef4444;
+            --border: #2a2a4e;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', 'Roboto', 'Oxygen', 'Ubuntu', sans-serif;
+            background: var(--bg-dark);
+            color: var(--text-primary);
+            line-height: 1.6;
+            overflow-x: hidden;
+        }
+
+        .container {
+            display: grid;
+            grid-template-columns: 280px 1fr;
+            min-height: 100vh;
+        }
+
+        /* Sidebar */
+        .sidebar {
+            background: var(--bg-card);
+            border-right: 1px solid var(--border);
+            padding: 2rem 0;
+            position: fixed;
+            width: 280px;
+            height: 100vh;
+            overflow-y: auto;
+            scrollbar-width: thin;
+            scrollbar-color: var(--accent) var(--bg-dark);
+        }
+
+        .sidebar::-webkit-scrollbar {
+            width: 6px;
+        }
+
+        .sidebar::-webkit-scrollbar-track {
+            background: var(--bg-dark);
+        }
+
+        .sidebar::-webkit-scrollbar-thumb {
+            background: var(--accent);
+            border-radius: 3px;
+        }
+
+        .sidebar-header {
+            padding: 0 1.5rem 2rem;
+            border-bottom: 1px solid var(--border);
+            margin-bottom: 1rem;
+        }
+
+        .sidebar-title {
+            font-size: 1.25rem;
+            font-weight: 700;
+            color: var(--accent-light);
+            margin-bottom: 0.5rem;
+        }
+
+        .sidebar-subtitle {
+            font-size: 0.85rem;
+            color: var(--text-secondary);
+        }
+
+        .nav-section {
+            padding: 0 1.5rem;
+            margin-bottom: 1.5rem;
+        }
+
+        .nav-section-title {
+            font-size: 0.75rem;
+            font-weight: 700;
+            text-transform: uppercase;
+            color: var(--text-secondary);
+            letter-spacing: 0.05em;
+            margin-bottom: 0.75rem;
+            padding: 0 0.5rem;
+        }
+
+        .nav-item {
+            display: block;
+            padding: 0.65rem 0.75rem;
+            margin-bottom: 0.35rem;
+            color: var(--text-secondary);
+            text-decoration: none;
+            border-radius: 6px;
+            font-size: 0.9rem;
+            transition: all 0.2s;
+            cursor: pointer;
+        }
+
+        .nav-item:hover {
+            background: var(--bg-hover);
+            color: var(--accent-light);
+            padding-left: 1rem;
+        }
+
+        .nav-item.active {
+            background: rgba(99, 102, 241, 0.1);
+            color: var(--accent-light);
+            border-left: 3px solid var(--accent);
+            padding-left: 0.5rem;
+        }
+
+        /* Main content */
+        .main-content {
+            margin-left: 280px;
+            padding: 3rem;
+            max-width: 1400px;
+        }
+
+        /* Header */
+        .header {
+            margin-bottom: 3rem;
+            padding-bottom: 2rem;
+            border-bottom: 2px solid var(--border);
+        }
+
+        h1 {
+            font-size: 2.5rem;
+            color: var(--accent-light);
+            margin-bottom: 0.5rem;
+            font-weight: 700;
+        }
+
+        .header-subtitle {
+            font-size: 1.1rem;
+            color: var(--text-secondary);
+        }
+
+        h2 {
+            font-size: 1.8rem;
+            color: var(--accent-light);
+            margin: 2rem 0 1rem;
+            padding-top: 1rem;
+            border-top: 1px solid var(--border);
+        }
+
+        h3 {
+            font-size: 1.3rem;
+            color: var(--accent);
+            margin: 1.5rem 0 0.8rem;
+        }
+
+        h4 {
+            font-size: 1rem;
+            color: var(--text-primary);
+            margin: 1rem 0 0.5rem;
+            font-weight: 600;
+        }
+
+        /* Cards */
+        .card {
+            background: var(--bg-card);
+            border: 1px solid var(--border);
+            border-radius: 8px;
+            padding: 1.5rem;
+            margin: 1.5rem 0;
+            transition: all 0.3s;
+        }
+
+        .card:hover {
+            border-color: var(--accent);
+            box-shadow: 0 0 20px rgba(99, 102, 241, 0.1);
+        }
+
+        .service-card {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(320px, 1fr));
+            gap: 1.5rem;
+            margin: 1.5rem 0;
+        }
+
+        .service-item {
+            background: var(--bg-card);
+            border-left: 4px solid var(--accent);
+            padding: 1.5rem;
+            border-radius: 8px;
+            transition: all 0.3s;
+        }
+
+        .service-item:hover {
+            border-left-color: var(--accent-light);
+            background: var(--bg-hover);
+        }
+
+        .service-name {
+            font-size: 1.2rem;
+            font-weight: 700;
+            color: var(--accent-light);
+            margin-bottom: 0.5rem;
+        }
+
+        .service-port {
+            display: inline-block;
+            background: rgba(99, 102, 241, 0.15);
+            color: var(--accent);
+            padding: 0.25rem 0.75rem;
+            border-radius: 4px;
+            font-size: 0.85rem;
+            margin-bottom: 1rem;
+            font-weight: 600;
+        }
+
+        /* Code */
+        code {
+            background: rgba(0, 0, 0, 0.3);
+            padding: 0.2rem 0.4rem;
+            border-radius: 3px;
+            font-family: 'Monaco', 'Menlo', 'Ubuntu Mono', monospace;
+            font-size: 0.9em;
+            color: #60a5fa;
+        }
+
+        pre {
+            background: rgba(0, 0, 0, 0.5);
+            border: 1px solid var(--border);
+            border-radius: 6px;
+            padding: 1rem;
+            overflow-x: auto;
+            margin: 1rem 0;
+            font-size: 0.9rem;
+            line-height: 1.5;
+        }
+
+        pre code {
+            background: none;
+            padding: 0;
+            color: var(--text-primary);
+        }
+
+        /* Endpoint */
+        .endpoint {
+            background: rgba(0, 0, 0, 0.3);
+            border-left: 4px solid var(--accent);
+            padding: 1rem;
+            margin: 1rem 0;
+            border-radius: 4px;
+            font-family: 'Monaco', 'Menlo', 'Ubuntu Mono', monospace;
+            font-size: 0.9rem;
+        }
+
+        .method {
+            display: inline-block;
+            padding: 0.25rem 0.6rem;
+            border-radius: 3px;
+            font-weight: 700;
+            margin-right: 0.75rem;
+            font-size: 0.85rem;
+        }
+
+        .method.get { background: rgba(34, 197, 94, 0.15); color: #22c55e; }
+        .method.post { background: rgba(59, 130, 246, 0.15); color: #3b82f6; }
+        .method.put { background: rgba(168, 85, 247, 0.15); color: #a855f7; }
+        .method.delete { background: rgba(239, 68, 68, 0.15); color: #ef4444; }
+
+        /* Tables */
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            margin: 1rem 0;
+        }
+
+        th {
+            background: var(--bg-hover);
+            color: var(--accent-light);
+            padding: 1rem;
+            text-align: left;
+            font-weight: 600;
+            border-bottom: 2px solid var(--border);
+        }
+
+        td {
+            padding: 0.85rem 1rem;
+            border-bottom: 1px solid var(--border);
+        }
+
+        tr:hover {
+            background: var(--bg-hover);
+        }
+
+        /* Lists */
+        ul, ol {
+            margin: 1rem 0 1rem 2rem;
+        }
+
+        li {
+            margin-bottom: 0.5rem;
+        }
+
+        /* Collapsible */
+        .collapsible {
+            background: var(--bg-hover);
+            color: var(--text-primary);
+            cursor: pointer;
+            padding: 1rem;
+            width: 100%;
+            border: 1px solid var(--border);
+            text-align: left;
+            outline: none;
+            font-size: 1rem;
+            border-radius: 6px;
+            margin: 1rem 0;
+            transition: all 0.3s;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .collapsible:hover {
+            background: var(--border);
+            border-color: var(--accent);
+        }
+
+        .collapsible.active {
+            background: rgba(99, 102, 241, 0.1);
+            border-color: var(--accent);
+        }
+
+        .collapsible-icon {
+            display: inline-block;
+            transition: transform 0.3s;
+            font-size: 1.2rem;
+        }
+
+        .collapsible.active .collapsible-icon {
+            transform: rotate(180deg);
+        }
+
+        .content {
+            display: none;
+            padding: 1rem;
+            background: rgba(0, 0, 0, 0.2);
+            border-radius: 0 0 6px 6px;
+            border: 1px solid var(--border);
+            border-top: none;
+            animation: slideDown 0.3s ease-out;
+        }
+
+        .content.active {
+            display: block;
+        }
+
+        @keyframes slideDown {
+            from {
+                opacity: 0;
+                transform: translateY(-10px);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        /* Badges */
+        .badge {
+            display: inline-block;
+            padding: 0.35rem 0.75rem;
+            border-radius: 20px;
+            font-size: 0.8rem;
+            font-weight: 600;
+            margin-right: 0.5rem;
+        }
+
+        .badge-required { background: rgba(239, 68, 68, 0.15); color: #ef4444; }
+        .badge-optional { background: rgba(107, 114, 128, 0.15); color: #9ca3af; }
+        .badge-auth { background: rgba(59, 130, 246, 0.15); color: #3b82f6; }
+
+        /* Diagram */
+        .diagram {
+            background: rgba(0, 0, 0, 0.3);
+            border: 1px solid var(--border);
+            border-radius: 8px;
+            padding: 2rem;
+            margin: 1.5rem 0;
+            font-family: 'Monaco', 'Menlo', 'Ubuntu Mono', monospace;
+            font-size: 0.85rem;
+            line-height: 1.6;
+            overflow-x: auto;
+            white-space: pre;
+            color: var(--accent-light);
+        }
+
+        /* Grid layouts */
+        .grid-2 {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+            gap: 2rem;
+            margin: 1.5rem 0;
+        }
+
+        /* Responsive */
+        @media (max-width: 1024px) {
+            .container {
+                grid-template-columns: 1fr;
+            }
+
+            .sidebar {
+                width: 100%;
+                height: auto;
+                position: relative;
+                border-right: none;
+                border-bottom: 1px solid var(--border);
+                padding: 1rem;
+            }
+
+            .main-content {
+                margin-left: 0;
+                padding: 2rem;
+            }
+        }
+
+        @media (max-width: 768px) {
+            h1 { font-size: 2rem; }
+            h2 { font-size: 1.5rem; }
+            .main-content { padding: 1rem; }
+            .service-card { grid-template-columns: 1fr; }
+        }
+
+        /* Utilities */
+        .mt-1 { margin-top: 0.5rem; }
+        .mt-2 { margin-top: 1rem; }
+        .mt-3 { margin-top: 1.5rem; }
+        .mb-1 { margin-bottom: 0.5rem; }
+        .mb-2 { margin-bottom: 1rem; }
+        .mb-3 { margin-bottom: 1.5rem; }
+
+        .text-muted { color: var(--text-secondary); }
+        .text-small { font-size: 0.9rem; }
+        .text-mono { font-family: 'Monaco', 'Menlo', 'Ubuntu Mono', monospace; }
+
+        .highlight {
+            background: rgba(245, 158, 11, 0.1);
+            color: #fbbf24;
+            padding: 0.2rem 0.4rem;
+            border-radius: 3px;
+        }
+
+        /* TOC */
+        .toc {
+            background: var(--bg-card);
+            border: 1px solid var(--border);
+            border-radius: 8px;
+            padding: 1.5rem;
+            margin: 1.5rem 0;
+        }
+
+        .toc-title {
+            font-size: 1.1rem;
+            font-weight: 700;
+            color: var(--accent-light);
+            margin-bottom: 1rem;
+        }
+
+        .toc-list {
+            list-style: none;
+            margin: 0;
+        }
+
+        .toc-list li {
+            margin: 0.5rem 0;
+        }
+
+        .toc-list a {
+            color: var(--accent);
+            text-decoration: none;
+            transition: color 0.2s;
+        }
+
+        .toc-list a:hover {
+            color: var(--accent-light);
+            text-decoration: underline;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <!-- Sidebar Navigation -->
+        <div class="sidebar">
+            <div class="sidebar-header">
+                <div class="sidebar-title">📚 PLD Reference</div>
+                <div class="sidebar-subtitle">v1.0 - Complete Architecture Guide</div>
+            </div>
+
+            <div class="nav-section">
+                <div class="nav-section-title">Overview</div>
+                <a class="nav-item" onclick="scrollToSection('overview')">Executive Summary</a>
+                <a class="nav-item" onclick="scrollToSection('quickstart')">Quick Start</a>
+            </div>
+
+            <div class="nav-section">
+                <div class="nav-section-title">Services</div>
+                <a class="nav-item" onclick="scrollToSection('auth-svc')">Auth Service</a>
+                <a class="nav-item" onclick="scrollToSection('identity-svc')">Identity Service</a>
+                <a class="nav-item" onclick="scrollToSection('profile-svc')">Profile Service</a>
+                <a class="nav-item" onclick="scrollToSection('matching-svc')">Matching Service</a>
+                <a class="nav-item" onclick="scrollToSection('room-svc')">Room Service</a>
+                <a class="nav-item" onclick="scrollToSection('admin-svc')">Admin Service</a>
+            </div>
+
+            <div class="nav-section">
+                <div class="nav-section-title">Frontend</div>
+                <a class="nav-item" onclick="scrollToSection('frontend')">Next.js App</a>
+                <a class="nav-item" onclick="scrollToSection('api-routes')">API Routes (BFF)</a>
+                <a class="nav-item" onclick="scrollToSection('state-management')">State Management</a>
+            </div>
+
+            <div class="nav-section">
+                <div class="nav-section-title">Data & Architecture</div>
+                <a class="nav-item" onclick="scrollToSection('database')">Database Schema</a>
+                <a class="nav-item" onclick="scrollToSection('auth-flow')">Auth Flow</a>
+                <a class="nav-item" onclick="scrollToSection('patterns')">Patterns & Security</a>
+            </div>
+
+            <div class="nav-section">
+                <div class="nav-section-title">Operations</div>
+                <a class="nav-item" onclick="scrollToSection('deployment')">Deployment</a>
+                <a class="nav-item" onclick="scrollToSection('health-check')">Health Checks</a>
+                <a class="nav-item" onclick="scrollToSection('troubleshooting')">Troubleshooting</a>
+            </div>
+
+            <div class="nav-section">
+                <div class="nav-section-title">Reference</div>
+                <a class="nav-item" onclick="scrollToSection('endpoints-quick')">Endpoints Quick Ref</a>
+                <a class="nav-item" onclick="scrollToSection('glossary')">Glossary</a>
+            </div>
+        </div>
+
+        <!-- Main Content -->
+        <div class="main-content">
+            <!-- Executive Summary -->
+            <section id="overview" class="header">
+                <h1>🚀 Private LevelUp Dating App</h1>
+                <div class="header-subtitle">Complete Architecture & Developer Reference (v1.0)</div>
+                <p class="text-muted mt-2">A Vietnamese anonymous dating platform with 6 Go microservices, Next.js frontend, two-schema database design, and WebSocket real-time messaging.</p>
+            </section>
+
+            <!-- Quick Start -->
+            <section id="quickstart">
+                <h2>Quick Start for Developers</h2>
+
+                <div class="toc">
+                    <div class="toc-title">🎯 First Steps</div>
+                    <div class="toc-list">
+                        <li><strong>Understanding the system?</strong> → Start with "Executive Summary" below</li>
+                        <li><strong>Need to debug a service?</strong> → Jump to "Services" section</li>
+                        <li><strong>Frontend issue?</strong> → Check "Next.js App" section</li>
+                        <li><strong>Database question?</strong> → See "Database Schema"</li>
+                        <li><strong>Deploy changes?</strong> → Follow "Deployment" section</li>
+                    </div>
+                </div>
+
+                <h3>System Architecture at a Glance</h3>
+                <div class="diagram">┌─────────────────────────────────────────────────────────┐
+│                    Google OAuth 2.0 (OIDC)               │
+└────────────────────────┬────────────────────────────────┘
+                         │
+                    ┌────v────┐
+                    │ Browser  │
+                    └────┬────┘
+                         │
+        ┌────────────────┼────────────────┐
+        │                │                │
+    ┌───v──┐      ┌──────v──────┐    ┌───v──┐
+    │ Web  │      │   Next.js   │    │ Nginx│ (Port 80/443)
+    │      │◄────►│  BFF Routes │◄───┤      │
+    │React │      │ /api/auth/* │    └──────┘
+    │ App  │      │ /api/profile│
+    └──────┘      │ /api/rooms  │
+                  └──────┬──────┘
+                         │
+        ┌────────────────┼────────────────┬───────────────┐
+        │                │                │               │
+    ┌───v─────┐  ┌──────v──────┐  ┌──────v────────┐  ┌──v────────┐
+    │Auth-svc │  │Identity-svc │  │Profile-svc    │  │Matching..│
+    │ (8001)  │  │  (8002)     │  │   (8003)      │  │ (8004)    │
+    └────┬────┘  └─────┬──────┘  └───┬──────┬────┘  └──┬────────┘
+         │             │              │      │         │
+    ┌────┼─────────────┴──────────────┼──────┼─────────┼─────┐
+    │    │                            │      │         │     │
+┌───v────v────────────────────────────v──────v──────┐ │     │
+│          MySQL (identity_zone + dating_zone)       │ │     │
+└───────────────────────────────────────────────────┘ │     │
+                                                      │     │
+                                    ┌─────────────────┴─┐   │
+                                    │ Redis (Cache)     │   │
+                                    └───────────────────┘   │
+                                                            │
+                                    ┌───────────────────────┴┐
+                                    │   MinIO (Avatars)     │
+                                    │   S3-compatible       │
+                                    └───────────────────────┘</div>
+
+                <h3>Ports & Services</h3>
+                <table>
+                    <tr>
+                        <th>Service</th>
+                        <th>Port</th>
+                        <th>Framework</th>
+                        <th>Role</th>
+                    </tr>
+                    <tr><td>auth-svc</td><td>8001</td><td>Gin</td><td>OAuth2 + JWT tokens</td></tr>
+                    <tr><td>identity-svc</td><td>8002</td><td>Fiber</td><td>User verification (age, gender)</td></tr>
+                    <tr><td>profile-svc</td><td>8003</td><td>Fiber</td><td>User profiles + avatars</td></tr>
+                    <tr><td>matching-svc</td><td>8004</td><td>Fiber</td><td>AI-powered suggestions</td></tr>
+                    <tr><td>room-svc</td><td>8005</td><td>Fiber</td><td>Friend rooms + messaging + WebSocket</td></tr>
+                    <tr><td>admin-svc</td><td>8006</td><td>Fiber</td><td>Reports + moderation</td></tr>
+                    <tr><td>web (Next.js)</td><td>3000</td><td>Node.js</td><td>Frontend + BFF API routes</td></tr>
+                    <tr><td>nginx</td><td>80/443</td><td>Nginx</td><td>Reverse proxy + SSL</td></tr>
+                    <tr><td>mysql</td><td>3306</td><td>MySQL 8.0</td><td>Primary database</td></tr>
+                    <tr><td>redis</td><td>6379</td><td>Redis 7</td><td>Cache + token tracking</td></tr>
+                    <tr><td>minio</td><td>9000</td><td>MinIO</td><td>S3-compatible avatar storage</td></tr>
+                </table>
+            </section>
+
+            <!-- Services Section -->
+            <section id="services">
+                <h2>🎯 Microservices</h2>
+
+                <section id="auth-svc">
+                    <h3>🔐 Auth Service (Port 8001)</h3>
+                    <p><strong>Framework:</strong> Gin | <strong>Database:</strong> MySQL (identity_zone + dating_zone) | <strong>Cache:</strong> Redis</p>
+
+                    <h4>Purpose</h4>
+                    <p>Handles OAuth2/OIDC authentication with Google, JWT token generation, and session management.</p>
+
+                    <h4>Key Features</h4>
+                    <ul>
+                        <li>OIDC Discovery (RFC 8414) with 12-hour endpoint caching</li>
+                        <li>RS256 JWT signing with Redis-backed token family tracking (detects token reuse attacks)</li>
+                        <li>Email fingerprinting (HMAC-SHA256) for PII privacy</li>
+                        <li>PKCE authorization flow support for frontend SPAs</li>
+                        <li>Automatic user creation on first login (Gmail-only)</li>
+                    </ul>
+
+                    <h4>Endpoints</h4>
+                    <div class="endpoint"><span class="method post">POST</span> <code>/api/v1/auth/callback</code> <span class="badge badge-required">No JWT</span>
+                        <br/><small>Exchange OIDC code for access + refresh tokens</small></div>
+
+                    <div class="endpoint"><span class="method post">POST</span> <code>/api/v1/auth/oidc/exchange</code> <span class="badge badge-required">No JWT</span>
+                        <br/><small>Alias for /callback (Next.js uses this)</small></div>
+
+                    <div class="endpoint"><span class="method post">POST</span> <code>/api/v1/auth/refresh</code> <span class="badge badge-required">No JWT</span>
+                        <br/><small>Rotate JWT pair using refresh token</small></div>
+
+                    <div class="endpoint"><span class="method post">POST</span> <code>/api/v1/auth/logout</code> <span class="badge badge-auth">JWT Required</span>
+                        <br/><small>Revoke refresh token (logout)</small></div>
+
+                    <div class="endpoint"><span class="method get">GET</span> <code>/api/v1/auth/me</code> <span class="badge badge-auth">JWT Required</span>
+                        <br/><small>Get current user info (user_id, status)</small></div>
+
+                    <div class="endpoint"><span class="method get">GET</span> <code>/health</code> <span class="badge badge-required">No JWT</span>
+                        <br/><small>Health check endpoint</small></div>
+                </section>
+
+                <section id="identity-svc">
+                    <h3>👤 Identity Service (Port 8002)</h3>
+                    <p><strong>Framework:</strong> Fiber | <strong>Database:</strong> MySQL (identity_zone)</p>
+
+                    <h4>Purpose</h4>
+                    <p>Manages user identity verification with age buckets, gender, and marital status. Restricted database access (PII vault).</p>
+
+                    <h4>Key Features</h4>
+                    <ul>
+                        <li>180-day re-verification cycle</li>
+                        <li>Age bucket classification (20-25, 26-30, 31-40, 41+)</li>
+                        <li>Gender identity + source tracking</li>
+                        <li>Immutable audit trail (verification_audit table)</li>
+                        <li>Access control: Only auth-svc + identity-svc can read identity_zone</li>
+                    </ul>
+
+                    <h4>Endpoints</h4>
+                    <div class="endpoint"><span class="method get">GET</span> <code>/api/v1/identity/status</code> <span class="badge badge-auth">JWT Required</span>
+                        <br/><small>Get current verification status</small></div>
+
+                    <div class="endpoint"><span class="method post">POST</span> <code>/api/v1/identity/verify</code> <span class="badge badge-auth">JWT Required</span>
+                        <br/><small>Submit identity verification info</small></div>
+                </section>
+
+                <section id="profile-svc">
+                    <h3>🎨 Profile Service (Port 8003)</h3>
+                    <p><strong>Framework:</strong> Fiber | <strong>Database:</strong> MySQL (dating_zone) | <strong>Storage:</strong> MinIO</p>
+
+                    <h4>Purpose</h4>
+                    <p>User profiles, preferences, interests, values, and avatar management. Uses MinIO for secure avatar storage with presigned URLs.</p>
+
+                    <h4>Key Features</h4>
+                    <ul>
+                        <li>Profile completeness tracking (0-100%)</li>
+                        <li>Interest selection (up to 10 from database)</li>
+                        <li>Values + deal-breakers system</li>
+                        <li>Avatar upload via MinIO (10MB max, 3 req/10s rate limit)</li>
+                        <li>Vacation mode (hide from suggestions)</li>
+                        <li>Block list (user safety)</li>
+                        <li>NULL Scan fix: IFNULL() wrapper on nullable columns for Go database.Scan()</li>
+                    </ul>
+
+                    <h4>Endpoints</h4>
+                    <div class="endpoint"><span class="method get">GET</span> <code>/api/v1/profile/me</code> <span class="badge badge-auth">JWT Required</span>
+                        <br/><small>Get my complete profile with interests/values</small></div>
+
+                    <div class="endpoint"><span class="method put">PUT</span> <code>/api/v1/profile/me</code> <span class="badge badge-auth">JWT Required</span>
+                        <br/><small>Update profile (nickname, bio, goals, age_bucket, etc.)</small></div>
+
+                    <div class="endpoint"><span class="method post">POST</span> <code>/api/v1/profile/avatar</code> <span class="badge badge-auth">JWT Required</span>
+                        <br/><small>Upload avatar (rate: 3 req/10s)</small></div>
+
+                    <div class="endpoint"><span class="method get">GET</span> <code>/api/v1/profile/:userID</code> <span class="badge badge-auth">JWT Required</span>
+                        <br/><small>Get public profile (read-only)</small></div>
+                </section>
+
+                <section id="matching-svc">
+                    <h3>💕 Matching Service (Port 8004)</h3>
+                    <p><strong>Framework:</strong> Fiber | <strong>Database:</strong> MySQL (dating_zone) | <strong>Cache:</strong> Redis (24h TTL)</p>
+
+                    <h4>Purpose</h4>
+                    <p>AI-powered matching engine. Suggests compatible users based on interests, values, age, and gender preferences.</p>
+
+                    <h4>Key Features</h4>
+                    <ul>
+                        <li>Match scoring algorithm (0-100 score)</li>
+                        <li>Interest overlap weighting</li>
+                        <li>Deal-breaker filtering (excludes incompatible users)</li>
+                        <li>24-hour cache TTL for performance</li>
+                        <li>Blocks users from suggestions</li>
+                        <li>Vacation-mode users hidden</li>
+                        <li>Interaction tracking (like/skip/dismiss)</li>
+                    </ul>
+
+                    <h4>Endpoints</h4>
+                    <div class="endpoint"><span class="method get">GET</span> <code>/api/v1/suggestions</code> <span class="badge badge-auth">JWT Required</span>
+                        <br/><small>Fetch 20 AI suggestions (paginated)</small></div>
+
+                    <div class="endpoint"><span class="method post">POST</span> <code>/api/v1/suggestions/refresh</code> <span class="badge badge-auth">JWT Required</span>
+                        <br/><small>Force refresh suggestion cache</small></div>
+
+                    <div class="endpoint"><span class="method post">POST</span> <code>/api/v1/interactions/like</code> <span class="badge badge-auth">JWT Required</span>
+                        <br/><small>Like a user (sends friend request if mutual)</small></div>
+
+                    <div class="endpoint"><span class="method post">POST</span> <code>/api/v1/interactions/skip</code> <span class="badge badge-auth">JWT Required</span>
+                        <br/><small>Skip a user (hide from suggestions)</small></div>
+                </section>
+
+                <section id="room-svc">
+                    <h3>💬 Room Service (Port 8005)</h3>
+                    <p><strong>Framework:</strong> Fiber + WebSocket | <strong>Database:</strong> MySQL (dating_zone) | <strong>Real-time:</strong> WebSocket + SSE</p>
+
+                    <h4>Purpose</h4>
+                    <p>Friend rooms, messaging, WebSocket real-time chat, friend requests, and level progression voting.</p>
+
+                    <h4>Key Features</h4>
+                    <ul>
+                        <li>WebSocket for real-time messaging (origin allowlist, bounded buffers)</li>
+                        <li>SSE (Server-Sent Events) for notification stream</li>
+                        <li>Friend request workflow with 7-day auto-expiry</li>
+                        <li>Idempotency key deduplication for mutations</li>
+                        <li>Rate limiting (5 msg/s, 2 votes/10s)</li>
+                        <li>Room-level voting on level advancement (1-5 levels)</li>
+                        <li>Voice session tracking</li>
+                    </ul>
+
+                    <h4>Endpoints</h4>
+                    <div class="endpoint"><span class="method get">GET</span> <code>/ws</code> <span class="badge badge-auth">JWT Required</span>
+                        <br/><small>WebSocket upgrade for real-time messaging</small></div>
+
+                    <div class="endpoint"><span class="method get">GET</span> <code>/api/v1/sse/notifications</code> <span class="badge badge-auth">JWT Required</span>
+                        <br/><small>SSE stream for notifications</small></div>
+
+                    <div class="endpoint"><span class="method post">POST</span> <code>/api/v1/friend-requests</code> <span class="badge badge-auth">JWT Required</span>
+                        <br/><small>Send friend request (idempotency key)</small></div>
+
+                    <div class="endpoint"><span class="method put">PUT</span> <code>/api/v1/friend-requests/:requestID/accept</code> <span class="badge badge-auth">JWT Required</span>
+                        <br/><small>Accept friend request (creates room)</small></div>
+
+                    <div class="endpoint"><span class="method get">GET</span> <code>/api/v1/friend-rooms/:roomID/messages</code> <span class="badge badge-auth">JWT Required</span>
+                        <br/><small>Get chat history (paginated)</small></div>
+
+                    <div class="endpoint"><span class="method post">POST</span> <code>/api/v1/friend-rooms/:roomID/messages</code> <span class="badge badge-auth">JWT Required</span>
+                        <br/><small>Send message (rate: 5 req/s, idempotency)</small></div>
+
+                    <div class="endpoint"><span class="method post">POST</span> <code>/api/v1/friend-rooms/:roomID/vote</code> <span class="badge badge-auth">JWT Required</span>
+                        <br/><small>Vote on level advancement (rate: 2 req/10s)</small></div>
+                </section>
+
+                <section id="admin-svc">
+                    <h3>⚙️ Admin Service (Port 8006)</h3>
+                    <p><strong>Framework:</strong> Fiber | <strong>Database:</strong> MySQL (dating_zone)</p>
+
+                    <h4>Purpose</h4>
+                    <p>Admin dashboard, user reports, moderation actions, and audit logging.</p>
+
+                    <h4>Key Features</h4>
+                    <ul>
+                        <li>User-facing report system (block, abuse, spam)</li>
+                        <li>Admin dashboard with stats</li>
+                        <li>Moderation actions (warnings, suspensions, bans)</li>
+                        <li>Audit logging (user_status_log, audit_logs)</li>
+                        <li>Admin flag check (is_admin=1)</li>
+                    </ul>
+
+                    <h4>Endpoints</h4>
+                    <div class="endpoint"><span class="method post">POST</span> <code>/api/v1/reports</code> <span class="badge badge-auth">JWT Required</span>
+                        <br/><small>File a report (any authenticated user)</small></div>
+
+                    <div class="endpoint"><span class="method get">GET</span> <code>/api/v1/admin/dashboard</code> <span class="badge badge-auth">Admin Only</span>
+                        <br/><small>Admin dashboard stats</small></div>
+
+                    <div class="endpoint"><span class="method get">GET</span> <code>/api/v1/admin/reports</code> <span class="badge badge-auth">Admin Only</span>
+                        <br/><small>List all reports</small></div>
+                </section>
+            </section>
+
+            <!-- Frontend Section -->
+            <section id="frontend">
+                <h2>🎨 Next.js Frontend (Port 3000)</h2>
+
+                <h3>Architecture</h3>
+                <p>Next.js 14 with App Router, TypeScript, Zustand state management, and React Query for data fetching.</p>
+
+                <h4>App Router Structure</h4>
+                <pre><code>src/app/
+├── (public)/                    # Public routes (no auth required)
+│   ├── sign-in/                # Login page
+│   ├── sign-up/                # Sign-up page
+│   └── layout.tsx
+├── (app)/                       # Protected routes (auth required)
+│   ├── home/                    # Dashboard
+│   ├── profile/setup/[step]/    # 5-step wizard
+│   ├── rooms/[roomId]/          # Chat room
+│   ├── requests/                # Friend requests
+│   ├── settings/                # Settings pages
+│   └── layout.tsx               # Protected layout
+├── (admin)/                     # Admin routes (requires is_admin=1)
+│   ├── admin/dashboard/
+│   ├── admin/reports/
+│   └── layout.tsx
+├── api/                         # Next.js API routes (BFF)
+│   ├── auth/                    # Authentication
+│   ├── profile/                 # Profile endpoints
+│   ├── matching/                # Suggestions
+│   ├── rooms/                   # Friend rooms
+│   └── admin/                   # Admin endpoints
+├── layout.tsx                   # Root layout
+├── page.tsx                     # Root page
+└── globals.css                  # Global styles</code></pre>
+
+                <h3 id="api-routes">API Routes (BFF Layer)</h3>
+                <p>Next.js <code>/api/*</code> routes act as a Backend-for-Frontend proxy. They:</p>
+                <ol>
+                    <li>Extract session cookie (pld_session)</li>
+                    <li>Call backend service with Authorization header</li>
+                    <li>Transform response (snake_case → camelCase)</li>
+                    <li>Return to frontend</li>
+                </ol>
+
+                <h4>Example: Profile Flow</h4>
+                <pre><code>// Frontend calls:
+fetch('/api/profile/me')  // Next.js BFF route
+
+// BFF route logic:
+const session = request.cookies.get('pld_session')
+const profile = await callBackend({
+  path: '/api/v1/profile/me',
+  bearer: session,  // JWT from cookie
+})
+return NextResponse.json(profile)</code></pre>
+
+                <h3 id="state-management">State Management (Zustand)</h3>
+                <table>
+                    <tr>
+                        <th>Store</th>
+                        <th>Purpose</th>
+                        <th>Persisted</th>
+                    </tr>
+                    <tr>
+                        <td><code>auth-store</code></td>
+                        <td>User status, session flag</td>
+                        <td>localStorage</td>
+                    </tr>
+                    <tr>
+                        <td><code>profile-draft-store</code></td>
+                        <td>Unsaved profile edits</td>
+                        <td>localStorage</td>
+                    </tr>
+                    <tr>
+                        <td><code>chat-draft-store</code></td>
+                        <td>Draft messages per room</td>
+                        <td>sessionStorage</td>
+                    </tr>
+                    <tr>
+                        <td><code>ui-store</code></td>
+                        <td>Modal/drawer visibility, theme</td>
+                        <td>No (memory only)</td>
+                    </tr>
+                </table>
+
+                <h3>Key Hooks</h3>
+                <ul>
+                    <li><code>useSession()</code> — Fetches /api/auth/me, populates auth store</li>
+                    <li><code>useProfile()</code> — Fetches/updates user profile</li>
+                    <li><code>useSuggestions()</code> — Fetches AI suggestions</li>
+                    <li><code>useRoomWS()</code> — WebSocket connection for chat</li>
+                    <li><code>useFriendRequests()</code> — Friend request CRUD</li>
+                    <li><code>useNotifications()</code> — SSE notification stream</li>
+                </ul>
+
+                <h3>Authentication Flow (Client)</h3>
+                <div class="diagram">1. User clicks "Login with Google"
+   ↓
+2. GET /api/auth/start
+   → Generates PKCE + state
+   → Sets httpOnly cookies
+   → Redirects to Google Authorize
+   ↓
+3. User approves in Google
+   ↓
+4. Google redirects: /api/auth/callback?code=...&state=...
+   ↓
+5. Next.js BFF exchanges code
+   → POST /api/v1/auth/oidc/exchange (to backend)
+   → Backend returns JWT pair
+   → Next.js sets session cookies
+   ↓
+6. Redirect to /profile/setup/1 (next_screen)
+   ↓
+7. useSession() hook called
+   → Fetches /api/auth/me
+   → Populates auth store (userId, status)
+   ↓
+8. User is authenticated ✓</div>
+            </section>
+
+            <!-- Database Section -->
+            <section id="database">
+                <h2>🗄️ Database Schema</h2>
+
+                <h3>Two-Schema Architecture</h3>
+                <p>The database uses two completely separate schemas for maximum privacy:</p>
+
+                <h4>IDENTITY_ZONE (PII Vault)</h4>
+                <p><strong>Access Control:</strong> Only auth-svc + identity-svc | <strong>Contains:</strong> Email fingerprints, verification status</p>
+                <ul>
+                    <li><code>identity_records</code> — Link email → user_id (HMAC fingerprints only)</li>
+                    <li><code>verification_audit</code> — Immutable audit trail (append-only)</li>
+                </ul>
+
+                <h4>DATING_ZONE (Fully Anonymous)</h4>
+                <p><strong>Access Control:</strong> All services read/write | <strong>Contains:</strong> Profiles, messages, friend data, all operational data</p>
+
+                <h3>Key Tables</h3>
+
+                <h4>users</h4>
+                <pre><code>user_id (UUID, PK)
+nickname (VARCHAR)
+status (enum: new, verified, deactivated)
+gender_identity, age_bucket, goal
+looking_for_gender, looking_for_age_min, looking_for_age_max
+avatar_type, avatar_key, bio
+vacation_mode (BOOLEAN)
+is_admin (BOOLEAN)
+profile_completeness (INT 0-100)
+last_seen_at (DATETIME)</code></pre>
+
+                <h4>friend_requests</h4>
+                <pre><code>request_id (UUID, PK)
+sender_id, receiver_id (UUID, FK)
+status (enum: pending, accepted, declined, cancelled)
+created_at, expires_at (7 days auto-expiry)</code></pre>
+
+                <h4>friend_rooms</h4>
+                <pre><code>room_id (UUID, PK)
+user_a_id, user_b_id (UUID, FK)
+room_level (INT 1-5, both users can vote)
+status (enum: active, closed)
+created_at, closed_at</code></pre>
+
+                <h4>messages</h4>
+                <pre><code>message_id (UUID, PK)
+room_id, sender_id (UUID, FK)
+content (TEXT)
+message_type (enum: text, voice_note, system)
+created_at
+is_deleted (BOOLEAN)
+(TTL: 90 days configurable)</code></pre>
+
+                <h4>match_scores (Redis-backed cache)</h4>
+                <pre><code>user_a_id, user_b_id (UUID, FK)
+score (INT 0-100)
+scoring_reason (JSON)
+created_at, expires_at (24h TTL)</code></pre>
+
+                <h4>blocks</h4>
+                <pre><code>block_id (UUID, PK)
+blocker_id, blocked_id (UUID, FK)
+reason (VARCHAR)
+created_at</code></pre>
+
+                <h4>reports</h4>
+                <pre><code>report_id (UUID, PK)
+reporter_id (UUID, FK)
+reported_user_id (UUID, FK, NULLABLE)
+report_type (enum: block, abuse, spam, harassment)
+status (enum: pending, investigating, resolved, dismissed)
+description (TEXT)
+created_at</code></pre>
+
+                <h3>Indexes</h3>
+                <ul>
+                    <li>Primary: (user_id, created_at) — Most queries use time range</li>
+                    <li>Status: (status) — Filter users by verification state</li>
+                    <li>Expiry: (expires_at) — Background jobs clean expired records</li>
+                    <li>Foreign keys: All user_id references indexed for JOIN performance</li>
+                </ul>
+            </section>
+
+            <!-- Auth Flow -->
+            <section id="auth-flow">
+                <h2>🔐 Authentication Flow</h2>
+
+                <h3>Complete OAuth2 + JWT Architecture</h3>
+                <div class="diagram">┌─── FRONTEND ────────────────────────────────────────────────┐
+│                                                              │
+│  1. User: Click "Sign in"                                  │
+│  2. fetch('/api/auth/start')  ← Generate PKCE + state      │
+│     ↓ httpOnly cookies: pld_pkce, pld_oidc_state          │
+│  3. Redirect to Google: /authorize?state=...&code_...     │
+│  4. User: Google login + approve app                       │
+│  5. Google: Redirect to /api/auth/callback?code=...       │
+│  6. Next.js BFF:                                           │
+│     - Validate state (CSRF check)                          │
+│     - Extract pld_pkce from cookie                         │
+│     - POST /api/v1/auth/oidc/exchange                      │
+│                                                              │
+│                    ↓ (BACKEND)                              │
+│                                                              │
+│  7. auth-svc:                                              │
+│     - Validate PKCE challenge                              │
+│     - Exchange code for Google access_token                │
+│     - Fetch user info from Google userinfo endpoint        │
+│     - Validate email (prevent spam)                        │
+│     - HMAC fingerprint email (privacy)                     │
+│     - Lookup/create identity_records (identity_zone)       │
+│     - Lookup/create users (dating_zone)                    │
+│     - Generate RS256 JWT pair (signed with priv key)       │
+│     - Store refresh token family in Redis (rotation chain) │
+│     - Return: { access_token, refresh_token, next_screen } │
+│                                                              │
+│  8. Next.js BFF:                                           │
+│     - Set httpOnly cookies:                                │
+│       • pld_session = access_token                         │
+│       • pld_refresh = refresh_token                        │
+│       • pld_status = user_status (JS-readable)             │
+│     - Redirect to next_screen (/profile/setup/1)           │
+│                                                              │
+│  9. useSession() hook:                                     │
+│     - fetch('/api/auth/me')                                │
+│     - BFF extracts pld_session cookie                      │
+│     - Calls /api/v1/auth/me with Bearer JWT                │
+│     - Populates auth store                                 │
+│                                                              │
+│  ✓ User authenticated                                      │
+└──────────────────────────────────────────────────────────┘
+
+                <h3>JWT Token Lifecycle</h3>
+                <p><strong>Access Token:</strong> Short-lived (15 min), used in Authorization: Bearer header</p>
+                <p><strong>Refresh Token:</strong> Long-lived (7 days), rotated on each refresh for security chain</p>
+                <div class="diagram">Access Token (15 min):
+  Scope: Full API access
+  Stored: httpOnly cookie (pld_session)
+  Leakage risk: No (httpOnly blocks JS access)
+  Validation: RS256 public key (stateless)
+
+Refresh Token (7 days):
+  Scope: Exchange only for new access token
+  Stored: httpOnly cookie (pld_refresh)
+  Validation: Redis family chain (prevents reuse attacks)
+  Usage: POST /api/v1/auth/refresh with refresh_token
+
+Token Rotation Chain:
+  Issue: access_token_1, refresh_token_1 (family_id=abc)
+  After 15 min expires:
+    POST /api/v1/auth/refresh?token=refresh_token_1
+    ↓ Validate: Is token in family abc? Yes
+    ↓ Has it been reused? No
+    ↓ Issue: access_token_2, refresh_token_2 (same family_id)
+    ↓ Invalidate: refresh_token_1 (cannot reuse)
+
+  Attack scenario (prevented):
+    Attacker intercepts refresh_token_1
+    POST /api/v1/auth/refresh?token=refresh_token_1
+    ↓ Backend: Mark family as "rotated - potential breach"
+    ↓ Force re-auth on legitimate client</div>
+
+                <h3>CORS & Rate Limiting</h3>
+                <ul>
+                    <li><strong>CORS Origins:</strong> http://localhost:3000 (dev), https://dating.level-up.dev (prod)</li>
+                    <li><strong>Credentials:</strong> Include (allows httpOnly cookies to be sent)</li>
+                    <li><strong>Rate Limits:</strong>
+                        <ul>
+                            <li>Chat messages: 5/sec per room</li>
+                            <li>Avatar upload: 3/10sec per user</li>
+                            <li>Vote (level): 2/10sec per user</li>
+                            <li>Search/suggestions: 10/min per user</li>
+                            <li>Friend request: 20/day per user</li>
+                        </ul>
+                    </li>
+                    <li><strong>Idempotency:</strong> Mutation endpoints accept X-Idempotency-Key header (deduplicates retries)</li>
+                </ul>
+
+                <h3>Email Fingerprinting (Privacy)</h3>
+                <p>Emails are never stored in the database. Instead, HMAC-SHA256 creates a one-way fingerprint:</p>
+                <div class="diagram">Email from Google: user@example.com
+                          ↓
+                    HMAC-SHA256(
+                      key = ServerPepper (env var, rotates annually),
+                      message = user@example.com
+                    )
+                          ↓
+                    Fingerprint: a3f7e1b9c2... (hex)
+                          ↓
+           Stored in identity_records.email_fingerprint
+
+Benefits:
+  • No plaintext emails in DB
+  • Same email always → same fingerprint (deterministic)
+  • Different email → different fingerprint (one-way)
+  • Cannot reverse fingerprint → find email
+  • Changing ServerPepper invalidates all fingerprints (forces re-auth)</div>
+            </section>
+
+            <!-- Security & Patterns -->
+            <section id="security">
+                <h2>🔒 Security & Patterns</h2>
+
+                <h3>Two-Schema Isolation Design</h3>
+                <p><strong>Goal:</strong> Minimize PII exposure and contain breaches to identity layer only.</p>
+                <ul>
+                    <li><strong>IDENTITY_ZONE:</strong> auth-svc + identity-svc read/write only
+                        <ul>
+                            <li>Email fingerprints (not plaintext)</li>
+                            <li>Verification status (verified/pending)</li>
+                            <li>Account active/deactivated flag</li>
+                            <li>Audit trail (immutable append-only log)</li>
+                        </ul>
+                    </li>
+                    <li><strong>DATING_ZONE:</strong> All services read/write (fully anonymous)
+                        <ul>
+                            <li>No plaintext emails or names (uses UUID only)</li>
+                            <li>No IP addresses, user agents, device info</li>
+                            <li>Profile data, messages, friend requests, match scores</li>
+                            <li>Can be fully deleted without losing identity record</li>
+                        </ul>
+                    </li>
+                    <li><strong>Bridge:</strong> Only auth-svc has access to both (via UserPseudoID)</li>
+                </ul>
+
+                <h3>WebSocket Security</h3>
+                <ul>
+                    <li><strong>Origin Allowlist:</strong> Only dating.level-up.dev allowed (prevents CSRF)</li>
+                    <li><strong>Auth Check:</strong> JWT validated on upgrade, then per-message</li>
+                    <li><strong>Message Sanitization:</strong> HTML/script content escaped before storage</li>
+                    <li><strong>Idle Timeout:</strong> 30min inactivity closes connection (forces re-auth)</li>
+                </ul>
+
+                <h3>File Upload Security (Avatar)</h3>
+                <ul>
+                    <li><strong>Validation:</strong> Content-Type checked (JPG, PNG, WebP only)</li>
+                    <li><strong>Size Limit:</strong> 5MB max per file</li>
+                    <li><strong>Storage:</strong> MinIO S3 (private bucket, presigned URLs only)</li>
+                    <li><strong>Presigned URLs:</strong> 24h expiry, GET-only (cannot delete/overwrite)</li>
+                    <li><strong>Filename:</strong> Stored as UUID (cannot enumerate other users' avatars)</li>
+                </ul>
+
+                <h3>Key Patterns</h3>
+                <p><strong>Backend for Frontend (BFF):</strong></p>
+                <ul>
+                    <li>Next.js middleware intercepts /api/* routes</li>
+                    <li>Extracts pld_session cookie (HTTP only, CSRF-protected)</li>
+                    <li>Calls backend microservice with Bearer JWT</li>
+                    <li>Adds custom headers: X-User-ID, X-Client-Version</li>
+                </ul>
+
+                <p><strong>Health Check Pattern:</strong></p>
+                <ul>
+                    <li>All services expose GET /health (no auth required)</li>
+                    <li>Returns: { status: "ok", service: "name", time: "ISO-8601" }</li>
+                    <li>Used by Docker healthchecks and k8s probes</li>
+                </ul>
+
+                <p><strong>Error Response Format:</strong></p>
+                <pre><code>{
+  "error": "error_code",
+  "message": "Human-readable description",
+  "details": { "field": "error" }  // Optional
+}</code></pre>
+
+                <p><strong>Pagination Pattern:</strong></p>
+                <pre><code>GET /api/v1/endpoint?page=1&limit=20&sort=-created_at
+
+Response:
+{
+  "data": [...],
+  "total": 150,
+  "page": 1,
+  "limit": 20,
+  "pages": 8,
+  "next_page": 2,
+  "prev_page": null
+}</code></pre>
+            </section>
+
+            <!-- Deployment -->
+            <section id="deployment">
+                <h2>🚀 Deployment & Operations</h2>
+
+                <h3>Service Startup Order</h3>
+                <ol>
+                    <li><strong>PostgreSQL:</strong> Database (primary store)
+                        <ul><li>Port: 5432 | Health: psql ping</li></ul>
+                    </li>
+                    <li><strong>Redis:</strong> Cache + session store
+                        <ul><li>Port: 6379 | Health: redis-cli ping</li></ul>
+                    </li>
+                    <li><strong>MinIO:</strong> S3-compatible object storage
+                        <ul><li>Port: 9000 | Health: GET /minio/health/live</li></ul>
+                    </li>
+                    <li><strong>auth-svc:</strong> OAuth2 + JWT provider
+                        <ul><li>Port: 8001 | Depends on: Postgres, Redis | Health: GET /health</li></ul>
+                    </li>
+                    <li><strong>profile-svc:</strong> User profile management
+                        <ul><li>Port: 8002 | Depends on: Postgres, auth-svc | Health: GET /health</li></ul>
+                    </li>
+                    <li><strong>matching-svc:</strong> AI suggestions
+                        <ul><li>Port: 8003 | Depends on: Postgres, Redis, auth-svc | Health: GET /health</li></ul>
+                    </li>
+                    <li><strong>room-svc:</strong> Friend room management
+                        <ul><li>Port: 8004 | Depends on: Postgres, auth-svc | Health: GET /health</li></ul>
+                    </li>
+                    <li><strong>chat-svc:</strong> WebSocket messaging
+                        <ul><li>Port: 8005 | Depends on: Postgres, Redis, auth-svc | Health: GET /health</li></ul>
+                    </li>
+                    <li><strong>admin-svc:</strong> Admin dashboard + operations
+                        <ul><li>Port: 8006 | Depends on: Postgres, Redis, auth-svc | Health: GET /health</li></ul>
+                    </li>
+                    <li><strong>web (Next.js):</strong> Frontend BFF + UI
+                        <ul><li>Port: 3000 | Depends on: All backend services | Health: GET /api/health</li></ul>
+                    </li>
+                    <li><strong>nginx:</strong> Reverse proxy + TLS
+                        <ul><li>Port: 80 (http→https) + 443 (https) | Depends on: web, chat-svc | Health: curl https://dating.level-up.dev</li></ul>
+                    </li>
+                </ol>
+
+                <h3>Health Check Procedure</h3>
+                <div class="diagram">#!/bin/bash
+# Quick health check for all services
+
+services=(
+  "auth-svc:8001"
+  "profile-svc:8002"
+  "matching-svc:8003"
+  "room-svc:8004"
+  "chat-svc:8005"
+  "admin-svc:8006"
+)
+
+for service in "${services[@]}"; do
+  name=${service%:*}
+  port=${service#*:}
+  if curl -f http://localhost:$port/health &>/dev/null; then
+    echo "✓ $name is healthy"
+  else
+    echo "✗ $name FAILED"
+  fi
+done</div>
+
+                <h3>Configuration Checklist (Pre-Deploy)</h3>
+                <ul>
+                    <li>☐ Environment variables set (.env copied to VPS)</li>
+                    <li>☐ Database migrations run (check schema version)</li>
+                    <li>☐ Redis keys cleared (old sessions won't interfere)</li>
+                    <li>☐ MinIO bucket created + CORS configured</li>
+                    <li>☐ Google OAuth app credentials valid</li>
+                    <li>☐ SSL certificates valid (check expiry)</li>
+                    <li>☐ Nginx config reloaded (syntax check)</li>
+                    <li>☐ Log files cleared (monitoring won't be cluttered)</li>
+                    <li>☐ Monitoring/alerting configured (datadog/newrelic/etc)</li>
+                </ul>
+
+                <h3>Rollback Procedure</h3>
+                <ol>
+                    <li><strong>Identify Issue:</strong> Check logs
+                        <pre><code>docker logs &lt;container&gt; --tail 100</code></pre>
+                    </li>
+                    <li><strong>Stop Current Version:</strong>
+                        <pre><code>docker-compose down</code></pre>
+                    </li>
+                    <li><strong>Checkout Previous Commit:</strong>
+                        <pre><code>git checkout &lt;previous-tag&gt;</code></pre>
+                    </li>
+                    <li><strong>Rebuild & Restart:</strong>
+                        <pre><code>docker-compose up -d --build</code></pre>
+                    </li>
+                    <li><strong>Verify Health:</strong>
+                        <pre><code>./scripts/health-check.sh</code></pre>
+                    </li>
+                    <li><strong>Notify Team:</strong> Post incident to Slack</li>
+                </ol>
+            </section>
+
+            <!-- Endpoints Reference -->
+            <section id="endpoints">
+                <h2>📡 Endpoints Quick Reference</h2>
+
+                <h3>Authentication Endpoints</h3>
+                <table>
+                    <tr>
+                        <th>Method</th>
+                        <th>Endpoint</th>
+                        <th>Auth</th>
+                        <th>Purpose</th>
+                    </tr>
+                    <tr>
+                        <td><span class="method post">POST</span></td>
+                        <td>/api/v1/auth/oidc/exchange</td>
+                        <td>No</td>
+                        <td>Exchange auth code for JWT pair</td>
+                    </tr>
+                    <tr>
+                        <td><span class="method post">POST</span></td>
+                        <td>/api/v1/auth/refresh</td>
+                        <td>No</td>
+                        <td>Rotate access + refresh tokens</td>
+                    </tr>
+                    <tr>
+                        <td><span class="method post">POST</span></td>
+                        <td>/api/v1/auth/logout</td>
+                        <td>Yes</td>
+                        <td>Revoke refresh token</td>
+                    </tr>
+                    <tr>
+                        <td><span class="method get">GET</span></td>
+                        <td>/api/v1/auth/me</td>
+                        <td>Yes</td>
+                        <td>Get current user info</td>
+                    </tr>
+                </table>
+
+                <h3>Profile Endpoints</h3>
+                <table>
+                    <tr>
+                        <th>Method</th>
+                        <th>Endpoint</th>
+                        <th>Auth</th>
+                        <th>Purpose</th>
+                    </tr>
+                    <tr>
+                        <td><span class="method get">GET</span></td>
+                        <td>/api/v1/profile/me</td>
+                        <td>Yes</td>
+                        <td>Fetch current user profile</td>
+                    </tr>
+                    <tr>
+                        <td><span class="method put">PUT</span></td>
+                        <td>/api/v1/profile/me</td>
+                        <td>Yes</td>
+                        <td>Update profile (wizard steps)</td>
+                    </tr>
+                    <tr>
+                        <td><span class="method post">POST</span></td>
+                        <td>/api/v1/profile/me/avatar</td>
+                        <td>Yes</td>
+                        <td>Upload avatar (multipart/form-data)</td>
+                    </tr>
+                    <tr>
+                        <td><span class="method get">GET</span></td>
+                        <td>/api/v1/profile/:user_id</td>
+                        <td>Yes</td>
+                        <td>View another user's profile</td>
+                    </tr>
+                </table>
+
+                <h3>Matching & Suggestions</h3>
+                <table>
+                    <tr>
+                        <th>Method</th>
+                        <th>Endpoint</th>
+                        <th>Auth</th>
+                        <th>Purpose</th>
+                    </tr>
+                    <tr>
+                        <td><span class="method get">GET</span></td>
+                        <td>/api/v1/suggestions?page=1&limit=20</td>
+                        <td>Yes</td>
+                        <td>AI-powered dating suggestions</td>
+                    </tr>
+                    <tr>
+                        <td><span class="method post">POST</span></td>
+                        <td>/api/v1/suggestions/:user_id/skip</td>
+                        <td>Yes</td>
+                        <td>Skip user (feedback to AI)</td>
+                    </tr>
+                </table>
+
+                <h3>Friend & Room Management</h3>
+                <table>
+                    <tr>
+                        <th>Method</th>
+                        <th>Endpoint</th>
+                        <th>Auth</th>
+                        <th>Purpose</th>
+                    </tr>
+                    <tr>
+                        <td><span class="method post">POST</span></td>
+                        <td>/api/v1/friend-requests</td>
+                        <td>Yes</td>
+                        <td>Send friend request</td>
+                    </tr>
+                    <tr>
+                        <td><span class="method put">PUT</span></td>
+                        <td>/api/v1/friend-requests/:request_id/accept</td>
+                        <td>Yes</td>
+                        <td>Accept friend request</td>
+                    </tr>
+                    <tr>
+                        <td><span class="method delete">DELETE</span></td>
+                        <td>/api/v1/friend-requests/:request_id</td>
+                        <td>Yes</td>
+                        <td>Decline/cancel friend request</td>
+                    </tr>
+                    <tr>
+                        <td><span class="method get">GET</span></td>
+                        <td>/api/v1/rooms</td>
+                        <td>Yes</td>
+                        <td>List friend rooms</td>
+                    </tr>
+                    <tr>
+                        <td><span class="method put">PUT</span></td>
+                        <td>/api/v1/rooms/:room_id/level</td>
+                        <td>Yes</td>
+                        <td>Vote to increase room level (1-5)</td>
+                    </tr>
+                </table>
+
+                <h3>Messaging</h3>
+                <table>
+                    <tr>
+                        <th>Method</th>
+                        <th>Endpoint</th>
+                        <th>Auth</th>
+                        <th>Purpose</th>
+                    </tr>
+                    <tr>
+                        <td><span class="method get">GET</span></td>
+                        <td>/api/v1/rooms/:room_id/messages?page=1</td>
+                        <td>Yes</td>
+                        <td>Fetch room message history</td>
+                    </tr>
+                    <tr>
+                        <td><span class="method post">POST</span></td>
+                        <td>/api/v1/rooms/:room_id/messages</td>
+                        <td>Yes</td>
+                        <td>Send message (WebSocket preferred)</td>
+                    </tr>
+                    <tr>
+                        <td><span class="method delete">DELETE</span></td>
+                        <td>/api/v1/rooms/:room_id/messages/:message_id</td>
+                        <td>Yes</td>
+                        <td>Delete message (soft delete)</td>
+                    </tr>
+                    <tr>
+                        <td><span class="method ws">WS</span></td>
+                        <td>wss://dating.level-up.dev/ws/chat/:room_id</td>
+                        <td>Yes</td>
+                        <td>Real-time chat (preferred over HTTP)</td>
+                    </tr>
+                </table>
+
+                <h3>Blocking & Reporting</h3>
+                <table>
+                    <tr>
+                        <th>Method</th>
+                        <th>Endpoint</th>
+                        <th>Auth</th>
+                        <th>Purpose</th>
+                    </tr>
+                    <tr>
+                        <td><span class="method post">POST</span></td>
+                        <td>/api/v1/blocks</td>
+                        <td>Yes</td>
+                        <td>Block user</td>
+                    </tr>
+                    <tr>
+                        <td><span class="method delete">DELETE</span></td>
+                        <td>/api/v1/blocks/:user_id</td>
+                        <td>Yes</td>
+                        <td>Unblock user</td>
+                    </tr>
+                    <tr>
+                        <td><span class="method post">POST</span></td>
+                        <td>/api/v1/reports</td>
+                        <td>Yes</td>
+                        <td>Report user or content</td>
+                    </tr>
+                </table>
+            </section>
+
+            <!-- Glossary -->
+            <section id="glossary">
+                <h2>📚 Glossary</h2>
+
+                <dl style="display: grid; grid-template-columns: 200px 1fr; gap: 1.5rem; margin: 1.5rem 0;">
+                    <dt style="font-weight: 700; color: var(--accent-light);">Access Token</dt>
+                    <dd>Short-lived JWT (15 min) used to authenticate API requests via Bearer header</dd>
+
+                    <dt style="font-weight: 700; color: var(--accent-light);">BFF (Backend for Frontend)</dt>
+                    <dd>Next.js server-side proxy that manages session cookies and calls microservices</dd>
+
+                    <dt style="font-weight: 700; color: var(--accent-light);">CORS</dt>
+                    <dd>Cross-Origin Resource Sharing; controls which origins can access the API</dd>
+
+                    <dt style="font-weight: 700; color: var(--accent-light);">Dating Zone</dt>
+                    <dd>PostgreSQL schema containing all operational data (profiles, messages, etc.) — fully anonymous</dd>
+
+                    <dt style="font-weight: 700; color: var(--accent-light);">Email Fingerprint</dt>
+                    <dd>HMAC-SHA256 hash of email (one-way, deterministic) — prevents plaintext email storage</dd>
+
+                    <dt style="font-weight: 700; color: var(--accent-light);">Gin</dt>
+                    <dd>Go web framework used in most backend microservices</dd>
+
+                    <dt style="font-weight: 700; color: var(--accent-light);">Health Check</dt>
+                    <dd>GET /health endpoint on every service — used by Docker and Kubernetes to monitor status</dd>
+
+                    <dt style="font-weight: 700; color: var(--accent-light);">HTTP Only Cookie</dt>
+                    <dd>Cookie that cannot be accessed by JavaScript — protects against XSS attacks on session tokens</dd>
+
+                    <dt style="font-weight: 700; color: var(--accent-light);">Identity Zone</dt>
+                    <dd>PostgreSQL schema containing only email fingerprints and verification status — access restricted to auth-svc</dd>
+
+                    <dt style="font-weight: 700; color: var(--accent-light);">Idempotency Key</dt>
+                    <dd>X-Idempotency-Key header that ensures repeated requests have same result (deduplicates retries)</dd>
+
+                    <dt style="font-weight: 700; color: var(--accent-light);">JWT (JSON Web Token)</dt>
+                    <dd>Cryptographically signed token containing user claims; can be verified without database lookup</dd>
+
+                    <dt style="font-weight: 700; color: var(--accent-light);">Microservice</dt>
+                    <dd>Independent API service (auth-svc, profile-svc, etc.) deployed in separate Docker containers</dd>
+
+                    <dt style="font-weight: 700; color: var(--accent-light);">MinIO</dt>
+                    <dd>S3-compatible object storage used for avatars and media</dd>
+
+                    <dt style="font-weight: 700; color: var(--accent-light);">OIDC (OpenID Connect)</dt>
+                    <dd>Authentication protocol layered on OAuth2; used for Google Sign-In integration</dd>
+
+                    <dt style="font-weight: 700; color: var(--accent-light);">PKCE (Proof Key for Code Exchange)</dt>
+                    <dd>OAuth2 extension that adds a code_verifier to prevent authorization code interception attacks</dd>
+
+                    <dt style="font-weight: 700; color: var(--accent-light);">Presigned URL</dt>
+                    <dd>Temporary S3 URL with embedded credentials (24h expiry); allows public access to private objects</dd>
+
+                    <dt style="font-weight: 700; color: var(--accent-light);">Refresh Token</dt>
+                    <dd>Long-lived JWT (7 days) used only to obtain new access tokens; rotated on each refresh</dd>
+
+                    <dt style="font-weight: 700; color: var(--accent-light);">RS256</dt>
+                    <dd>Asymmetric signature algorithm (RSA 2048); public key verifies signatures, private key signs</dd>
+
+                    <dt style="font-weight: 700; color: var(--accent-light);">SSE (Server-Sent Events)</dt>
+                    <dd>HTTP standard for pushing real-time updates from server to client (used for notifications)</dd>
+
+                    <dt style="font-weight: 700; color: var(--accent-light);">Two-Schema Architecture</dt>
+                    <dd>Database design with separate identity_zone (PII) and dating_zone (anonymous) schemas</dd>
+
+                    <dt style="font-weight: 700; color: var(--accent-light);">WebSocket</dt>
+                    <dd>Protocol for persistent, bidirectional communication; used for real-time chat messaging</dd>
+
+                    <dt style="font-weight: 700; color: var(--accent-light);">Zustand</dt>
+                    <dd>Lightweight React state management library used for auth store and UI state</dd>
+                </dl>
+            </section>
+
+        </main>
+    </div>
+
+    <script>
+        // Collapsible functionality
+        document.querySelectorAll('.collapsible').forEach(button => {
+            button.addEventListener('click', function() {
+                this.classList.toggle('active');
+                const content = this.nextElementSibling;
+                if (content && content.classList.contains('content')) {
+                    content.classList.toggle('active');
+                }
+            });
+        });
+
+        // Sidebar navigation
+        document.querySelectorAll('.nav-item').forEach(item => {
+            item.addEventListener('click', function(e) {
+                // Remove active from all items
+                document.querySelectorAll('.nav-item').forEach(i => {
+                    i.classList.remove('active');
+                });
+                // Add active to clicked item
+                this.classList.add('active');
+
+                // Scroll to section
+                const target = this.getAttribute('href') || this.getAttribute('data-section');
+                if (target) {
+                    const section = document.getElementById(target);
+                    if (section) {
+                        e.preventDefault();
+                        section.scrollIntoView({ behavior: 'smooth' });
+                    }
+                }
+            });
+        });
+
+        // Syntax highlighting for code blocks (minimal)
+        document.querySelectorAll('pre code').forEach(block => {
+            // Add line numbers via CSS counter
+            block.style.counterReset = 'line';
+        });
+    </script>
+</body>
+</html>

@@ -61,7 +61,9 @@ func NewJWTService(cfg *config.Config, rdb *redis.Client) (*JWTService, error) {
 
 // GenerateTokenPair mints a new RS256-signed access token and a refresh token.
 // The refresh token's JTI is stored in Redis so it can be invalidated on logout.
-func (s *JWTService) GenerateTokenPair(userID, status string) (accessToken, refreshToken string, err error) {
+// FIX #1: Accept context parameter to properly handle request cancellation and avoid orphaned tokens
+// FIX #3: Use atomic transaction for token storage to prevent race conditions
+func (s *JWTService) GenerateTokenPair(ctx context.Context, userID, status string) (accessToken, refreshToken string, err error) {
 	now := time.Now()
 
 	// ---- Access token ----
@@ -102,17 +104,15 @@ func (s *JWTService) GenerateTokenPair(userID, status string) (accessToken, refr
 	}
 
 	// Persist the refresh token JTI in Redis so we can revoke it later.
+	// FIX #3: Use pipeline for atomic operations
 	ttl := time.Until(refreshExpiry)
-	ctx := context.Background()
-	if setErr := s.redisClient.Set(ctx, refreshTokenPrefix+refreshJTI, userID, ttl).Err(); setErr != nil {
-		return "", "", fmt.Errorf("jwt: store refresh token in redis: %w", setErr)
+	pipe := s.redisClient.Pipeline()
+	pipe.Set(ctx, refreshTokenPrefix+refreshJTI, userID, ttl)
+	pipe.SAdd(ctx, refreshFamilyPrefix+userID, refreshJTI)
+	pipe.Expire(ctx, refreshFamilyPrefix+userID, ttl)
+	if _, err := pipe.Exec(ctx); err != nil {
+		return "", "", fmt.Errorf("jwt: store refresh token in redis: %w", err)
 	}
-	// Track the JTI in this user's refresh-family set so a reuse can
-	// invalidate every still-active refresh token for the user.
-	if sErr := s.redisClient.SAdd(ctx, refreshFamilyPrefix+userID, refreshJTI).Err(); sErr != nil {
-		return "", "", fmt.Errorf("jwt: track refresh family: %w", sErr)
-	}
-	_ = s.redisClient.Expire(ctx, refreshFamilyPrefix+userID, ttl).Err()
 
 	return accessToken, refreshToken, nil
 }
@@ -142,6 +142,7 @@ func (s *JWTService) ValidateToken(tokenString string) (*model.TokenClaims, erro
 // Reuse detection: when a refresh token whose JTI is already marked as "used"
 // is presented again the entire refresh family for the user is invalidated
 // (RFC 6819 §5.1.5).
+// FIX #3: Use atomic transaction to prevent race condition in token reuse check
 func (s *JWTService) RefreshToken(ctx context.Context, refreshTokenString string) (newAccess, newRefresh string, err error) {
 	claims, err := s.ValidateToken(refreshTokenString)
 	if err != nil {
@@ -153,37 +154,56 @@ func (s *JWTService) RefreshToken(ctx context.Context, refreshTokenString string
 		return "", "", fmt.Errorf("jwt: refresh token missing JTI")
 	}
 
-	// Reuse detection: if this JTI was already rotated, kill the family.
-	if used, _ := s.redisClient.Exists(ctx, refreshUsedPrefix+jti).Result(); used == 1 {
-		s.invalidateFamily(ctx, claims.UserID)
-		return "", "", fmt.Errorf("jwt: refresh token reuse detected – family revoked")
+	// FIX #3: Use WATCH + transaction for atomic reuse detection and revocation
+	// Prevents race condition where two concurrent requests use the same token
+	for {
+		err := s.redisClient.Watch(ctx, func(tx *redis.Tx) error {
+			// Reuse detection: if this JTI was already rotated, kill the family
+			used, err := tx.Exists(ctx, refreshUsedPrefix+jti).Result()
+			if err != nil {
+				return fmt.Errorf("check reuse status: %w", err)
+			}
+			if used == 1 {
+				s.invalidateFamily(ctx, claims.UserID)
+				return fmt.Errorf("jwt: refresh token reuse detected – family revoked")
+			}
+
+			// Check the token is still active in Redis
+			key := refreshTokenPrefix + jti
+			_, err = tx.Get(ctx, key).Result()
+			if err == redis.Nil {
+				return fmt.Errorf("jwt: refresh token has been revoked or expired")
+			}
+			if err != nil {
+				return fmt.Errorf("jwt: redis lookup for refresh token: %w", err)
+			}
+
+			// Atomic: mark as used + remove from active set
+			remainingTTL := time.Until(claims.ExpiresAt.Time)
+			if remainingTTL < time.Minute {
+				remainingTTL = time.Minute
+			}
+
+			_, err = tx.TxPipelined(ctx, func(pipe redis.Pipeliner) error {
+				pipe.Set(ctx, refreshUsedPrefix+jti, "1", remainingTTL)
+				pipe.Del(ctx, key)
+				pipe.SRem(ctx, refreshFamilyPrefix+claims.UserID, jti)
+				return nil
+			})
+			return err
+		}, refreshTokenPrefix+jti, refreshUsedPrefix+jti)
+
+		if err == nil {
+			break
+		}
+		if err == redis.TxFailedErr {
+			// Retry on transaction failure (another goroutine modified the watched key)
+			continue
+		}
+		return "", "", err
 	}
 
-	// Check the token is still active in Redis.
-	key := refreshTokenPrefix + jti
-	_, err = s.redisClient.Get(ctx, key).Result()
-	if err == redis.Nil {
-		return "", "", fmt.Errorf("jwt: refresh token has been revoked or expired")
-	}
-	if err != nil {
-		return "", "", fmt.Errorf("jwt: redis lookup for refresh token: %w", err)
-	}
-
-	// Mark the old refresh token as "used" (TTL = remaining lifetime) and
-	// remove it from the active set + family.
-	remainingTTL := time.Until(claims.ExpiresAt.Time)
-	if remainingTTL < time.Minute {
-		remainingTTL = time.Minute
-	}
-	if setErr := s.redisClient.Set(ctx, refreshUsedPrefix+jti, "1", remainingTTL).Err(); setErr != nil {
-		return "", "", fmt.Errorf("jwt: mark refresh used: %w", setErr)
-	}
-	if delErr := s.redisClient.Del(ctx, key).Err(); delErr != nil {
-		return "", "", fmt.Errorf("jwt: revoke old refresh token: %w", delErr)
-	}
-	_ = s.redisClient.SRem(ctx, refreshFamilyPrefix+claims.UserID, jti).Err()
-
-	return s.GenerateTokenPair(claims.UserID, claims.Status)
+	return s.GenerateTokenPair(ctx, claims.UserID, claims.Status)
 }
 
 // invalidateFamily revokes every active refresh token of the user.

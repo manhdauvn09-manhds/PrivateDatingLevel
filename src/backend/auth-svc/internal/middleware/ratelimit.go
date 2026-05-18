@@ -25,6 +25,8 @@ const (
 // The sliding window is approximated with a sorted set: each request timestamp
 // is added as a member, old entries outside the window are removed, and the
 // current count is compared against maxRequests.
+// FIX #2: Sanitize endpoint to prevent potential Redis injection
+// FIX #13: Use request-scoped context with timeout instead of background context
 func RateLimit(rdb *redis.Client) gin.HandlerFunc {
 	return func(c *gin.Context) {
 		ip := c.ClientIP()
@@ -32,12 +34,17 @@ func RateLimit(rdb *redis.Client) gin.HandlerFunc {
 		if endpoint == "" {
 			endpoint = c.Request.URL.Path
 		}
-		key := fmt.Sprintf("rate:%s:%s", endpoint, ip)
+
+		// FIX #2: Sanitize endpoint - replace non-alphanumeric characters to prevent Redis injection
+		sanitizedEndpoint := sanitizeEndpoint(endpoint)
+		key := fmt.Sprintf("rate:%s:%s", sanitizedEndpoint, ip)
 
 		now := time.Now()
 		windowStart := now.Add(-windowSize)
 
-		ctx := context.Background()
+		// FIX #13: Use request context with timeout instead of background context
+		ctx, cancel := context.WithTimeout(c.Request.Context(), 500*time.Millisecond)
+		defer cancel()
 
 		pipe := rdb.Pipeline()
 
@@ -74,4 +81,19 @@ func RateLimit(rdb *redis.Client) gin.HandlerFunc {
 
 		c.Next()
 	}
+}
+
+// sanitizeEndpoint removes special characters from endpoint to prevent Redis injection
+func sanitizeEndpoint(endpoint string) string {
+	var result []byte
+	for _, b := range []byte(endpoint) {
+		// Keep alphanumeric, dash, underscore, slash
+		if (b >= 'a' && b <= 'z') || (b >= 'A' && b <= 'Z') || (b >= '0' && b <= '9') || b == '-' || b == '_' || b == '/' {
+			result = append(result, b)
+		} else {
+			// Replace special chars with underscore
+			result = append(result, '_')
+		}
+	}
+	return string(result)
 }
