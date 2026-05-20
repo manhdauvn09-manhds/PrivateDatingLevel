@@ -106,3 +106,14 @@ func (r *BlockRepository) List(ctx context.Context, blockerID string) ([]model.B
 	}
 	return out, nil
 }
+
+// IsBlocked checks if targetUserID has blocked requestingUserID.
+// Returns true if a block exists, false otherwise.
+func (r *BlockRepository) IsBlocked(ctx context.Context, targetUserID, requestingUserID string) (bool, error) {
+	const q = `SELECT COUNT(*) FROM blocks WHERE blocker_id = ? AND blocked_id = ?`
+	var count int
+	if err := r.db.QueryRowContext(ctx, q, targetUserID, requestingUserID).Scan(&count); err != nil {
+		return false, fmt.Errorf("block_repo.IsBlocked: %w", err)
+	}
+	return count > 0, nil
+}

@@ -19,9 +19,17 @@ func NewRequestRepository(db *sql.DB) *RequestRepository {
 }
 
 func (r *RequestRepository) CreateRequest(ctx context.Context, senderID, receiverID, intro string) (*model.FriendRequest, error) {
+	// Issue #9: Use transaction with SELECT FOR UPDATE to prevent race condition
+	// where concurrent requests from A→B and B→A both succeed, creating duplicates
+	tx, err := r.db.BeginTx(ctx, nil)
+	if err != nil {
+		return nil, fmt.Errorf("begin tx: %w", err)
+	}
+	defer tx.Rollback()
+
 	// Check weekly limit (15 per 7 days)
 	var weeklyCount int
-	err := r.db.QueryRowContext(ctx,
+	err = tx.QueryRowContext(ctx,
 		`SELECT COUNT(*) FROM friend_requests WHERE sender_id = ? AND created_at >= DATE_SUB(NOW(), INTERVAL 7 DAY)`,
 		senderID).Scan(&weeklyCount)
 	if err != nil {
@@ -31,12 +39,13 @@ func (r *RequestRepository) CreateRequest(ctx context.Context, senderID, receive
 		return nil, fmt.Errorf("weekly_limit_reached")
 	}
 
-	// Check existing active request between the pair
+	// Issue #9: Check existing request with lock (SELECT FOR UPDATE)
+	// This prevents concurrent requests from both succeeding
 	var existing int
-	err = r.db.QueryRowContext(ctx,
+	err = tx.QueryRowContext(ctx,
 		`SELECT COUNT(*) FROM friend_requests
 		WHERE ((sender_id = ? AND receiver_id = ?) OR (sender_id = ? AND receiver_id = ?))
-		AND status IN ('pending','accepted')`,
+		AND status IN ('pending','accepted') FOR UPDATE`,
 		senderID, receiverID, receiverID, senderID).Scan(&existing)
 	if err != nil {
 		return nil, fmt.Errorf("check existing: %w", err)
@@ -47,8 +56,8 @@ func (r *RequestRepository) CreateRequest(ctx context.Context, senderID, receive
 
 	// Check active friends count for sender
 	var activeFriends int
-	err = r.db.QueryRowContext(ctx,
-		`SELECT active_friends_count FROM users WHERE user_id = ?`, senderID).Scan(&activeFriends)
+	err = tx.QueryRowContext(ctx,
+		`SELECT active_friends_count FROM users WHERE user_id = ? FOR UPDATE`, senderID).Scan(&activeFriends)
 	if err != nil {
 		return nil, fmt.Errorf("check active friends: %w", err)
 	}
@@ -58,12 +67,17 @@ func (r *RequestRepository) CreateRequest(ctx context.Context, senderID, receive
 
 	reqID := uuid.NewString()
 	expiresAt := time.Now().AddDate(0, 0, 7)
-	_, err = r.db.ExecContext(ctx,
+	_, err = tx.ExecContext(ctx,
 		`INSERT INTO friend_requests (request_id, sender_id, receiver_id, intro_message, status, expires_at)
 		VALUES (?, ?, ?, ?, 'pending', ?)`,
 		reqID, senderID, receiverID, intro, expiresAt)
 	if err != nil {
 		return nil, fmt.Errorf("create request: %w", err)
+	}
+
+	// Commit transaction atomically
+	if err := tx.Commit(); err != nil {
+		return nil, fmt.Errorf("commit tx: %w", err)
 	}
 
 	return &model.FriendRequest{

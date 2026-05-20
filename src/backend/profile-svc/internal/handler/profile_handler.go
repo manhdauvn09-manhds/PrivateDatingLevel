@@ -2,6 +2,7 @@ package handler
 
 import (
 	"net/http"
+	"strings"
 
 	"github.com/gofiber/fiber/v2"
 	"github.com/redis/go-redis/v9"
@@ -14,19 +15,50 @@ import (
 
 type ProfileHandler struct {
 	repo      *repository.ProfileRepository
+	blockRepo *repository.BlockRepository
 	avatarSvc *service.AvatarService
 	redis     *redis.Client
 	cfg       *config.Config
 }
 
-func NewProfileHandler(repo *repository.ProfileRepository, avatarSvc *service.AvatarService, rdb *redis.Client, cfg *config.Config) *ProfileHandler {
-	return &ProfileHandler{repo: repo, avatarSvc: avatarSvc, redis: rdb, cfg: cfg}
+func NewProfileHandler(repo *repository.ProfileRepository, blockRepo *repository.BlockRepository, avatarSvc *service.AvatarService, rdb *redis.Client, cfg *config.Config) *ProfileHandler {
+	return &ProfileHandler{repo: repo, blockRepo: blockRepo, avatarSvc: avatarSvc, redis: rdb, cfg: cfg}
 }
 
 // extractUserID safely reads the authenticated user ID from Fiber Locals.
 func extractUserID(c *fiber.Ctx) (string, bool) {
 	userID, ok := c.Locals("user_id").(string)
 	return userID, ok && userID != ""
+}
+
+// validateNickname ensures the nickname meets all constraints.
+// Returns nil if valid (or empty), or an error describing the issue.
+func validateNickname(nickname string) error {
+	// Trim whitespace
+	nickname = strings.TrimSpace(nickname)
+
+	// Optional field
+	if nickname == "" {
+		return nil
+	}
+
+	// Check length
+	if len(nickname) < 3 || len(nickname) > 32 {
+		return fiber.NewError(fiber.StatusBadRequest, "Nickname must be 3-32 characters")
+	}
+
+	// Check for valid characters only (letters, numbers, space, dash, underscore)
+	for _, r := range nickname {
+		isValid := (r >= 'a' && r <= 'z') ||
+			(r >= 'A' && r <= 'Z') ||
+			(r >= '0' && r <= '9') ||
+			r == ' ' || r == '-' || r == '_'
+
+		if !isValid {
+			return fiber.NewError(fiber.StatusBadRequest, "Nickname contains invalid characters (allow: letters, numbers, space, dash, underscore)")
+		}
+	}
+	return nil
 }
 
 func (h *ProfileHandler) GetMyProfile(c *fiber.Ctx) error {
@@ -78,11 +110,13 @@ func (h *ProfileHandler) UpdateProfile(c *fiber.Ctx) error {
 		})
 	}
 
-	if len(req.Nickname) > 0 && (len(req.Nickname) < 3 || len(req.Nickname) > 32) {
-		return c.Status(fiber.StatusBadRequest).JSON(fiber.Map{
-			"error":   "invalid_nickname",
-			"message": "Nickname must be 3-32 characters",
-		})
+	// Issue #7: Enhanced nickname validation (character whitelist + trimming)
+	if len(req.Nickname) > 0 {
+		if err := validateNickname(req.Nickname); err != nil {
+			return err
+		}
+		// Trim and store the cleaned nickname
+		req.Nickname = strings.TrimSpace(req.Nickname)
 	}
 
 	if err := h.repo.UpdateProfile(c.UserContext(), userID, &req); err != nil {
@@ -311,11 +345,32 @@ func (h *ProfileHandler) GetAllInterests(c *fiber.Ctx) error {
 }
 
 func (h *ProfileHandler) GetPublicProfile(c *fiber.Ctx) error {
+	// Issue #5: Verify requester authentication
+	requestingUserID, ok := extractUserID(c)
+	if !ok {
+		return c.Status(fiber.StatusUnauthorized).JSON(fiber.Map{"error": "unauthorized"})
+	}
+
 	targetUserID := c.Params("userID")
 	if targetUserID == "" {
 		return c.Status(fiber.StatusBadRequest).JSON(fiber.Map{"error": "missing_user_id"})
 	}
 	ctx := c.UserContext()
+
+	// Issue #5: Check if target user has blocked the requester
+	blocked, err := h.blockRepo.IsBlocked(ctx, targetUserID, requestingUserID)
+	if err != nil {
+		return c.Status(fiber.StatusInternalServerError).JSON(fiber.Map{
+			"error":   "db_error",
+			"message": "Failed to check block status",
+		})
+	}
+	if blocked {
+		return c.Status(fiber.StatusForbidden).JSON(fiber.Map{
+			"error":   "blocked",
+			"message": "You cannot view this profile",
+		})
+	}
 
 	profile, err := h.repo.GetPublicProfile(ctx, targetUserID)
 	if err != nil {

@@ -97,7 +97,7 @@ func main() {
 	avatarSvc := service.NewAvatarService(minioClient, cfg.MinioBucket, cfg.MinioEndpoint)
 
 	// Handlers
-	profileHandler := handler.NewProfileHandler(profileRepo, avatarSvc, rdb, cfg)
+	profileHandler := handler.NewProfileHandler(profileRepo, blockRepo, avatarSvc, rdb, cfg)
 	blockHandler := handler.NewBlockHandler(blockRepo, avatarSvc)
 
 	// Fiber
