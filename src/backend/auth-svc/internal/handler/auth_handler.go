@@ -2,6 +2,7 @@ package handler
 
 import (
 	"context"
+	"crypto/sha256"
 	"fmt"
 	"log"
 	"net/http"
@@ -24,6 +25,7 @@ type AuthHandler struct {
 	jwtSvc       *service.JWTService
 	identityRepo *repository.IdentityRepository
 	userRepo     *repository.UserRepository
+	auditRepo    *repository.AuditRepository // Issue #14: Add audit logging
 }
 
 // NewAuthHandler constructs an AuthHandler with all required dependencies.
@@ -33,6 +35,7 @@ func NewAuthHandler(
 	jwtSvc *service.JWTService,
 	identityRepo *repository.IdentityRepository,
 	userRepo *repository.UserRepository,
+	auditRepo *repository.AuditRepository, // Issue #14: Add audit repo
 ) *AuthHandler {
 	return &AuthHandler{
 		cfg:          cfg,
@@ -40,7 +43,15 @@ func NewAuthHandler(
 		jwtSvc:       jwtSvc,
 		identityRepo: identityRepo,
 		userRepo:     userRepo,
+		auditRepo:    auditRepo, // Issue #14
 	}
+}
+
+// hashIP hashes an IP address for privacy-preserving audit logging
+// Issue #14: Hash IP to avoid storing raw IPs in audit logs
+func hashIP(ip string) string {
+	h := sha256.Sum256([]byte(ip))
+	return fmt.Sprintf("%x", h)[:16] // Use first 16 chars of hex
 }
 
 // nextScreenForStatus maps a user status to the frontend route the client
@@ -202,6 +213,12 @@ func (h *AuthHandler) Callback(c *gin.Context) {
 	accessClaims, _ := h.jwtSvc.ValidateToken(accessToken)
 	expiresAt := accessClaims.ExpiresAt.Time.UTC().Format(time.RFC3339)
 
+	// Issue #14: Log auth action asynchronously (non-blocking)
+	go func() {
+		ipHash := hashIP(c.ClientIP())
+		_ = h.auditRepo.LogAuthAction(context.Background(), userID, "token_generated", ipHash)
+	}()
+
 	c.JSON(http.StatusOK, model.AuthCallbackResponse{
 		AccessToken:  accessToken,
 		RefreshToken: refreshToken,
@@ -231,6 +248,13 @@ func (h *AuthHandler) Refresh(c *gin.Context) {
 	// FIX #8: Extract expiry from JWT claims instead of recalculating
 	accessClaims, _ := h.jwtSvc.ValidateToken(newAccess)
 	expiresAt := accessClaims.ExpiresAt.Time.UTC().Format(time.RFC3339)
+
+	// Issue #14: Log token refresh action asynchronously
+	go func() {
+		ipHash := hashIP(c.ClientIP())
+		userID := accessClaims.Subject
+		_ = h.auditRepo.LogAuthAction(context.Background(), userID, "token_refreshed", ipHash)
+	}()
 
 	c.JSON(http.StatusOK, gin.H{
 		"access_token":  newAccess,

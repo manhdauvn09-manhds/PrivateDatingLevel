@@ -1,6 +1,7 @@
 package handler
 
 import (
+	"fmt"
 	"net/http"
 	"time"
 
@@ -18,6 +19,29 @@ import (
 type DevLoginRequest struct {
 	Email      string `json:"email"      binding:"required,email"`
 	UserStatus string `json:"user_status" binding:"omitempty,oneof=new verified pending deactivated"`
+}
+
+// isValidStateTransition validates user status transitions for dev login.
+// Issue #15: Prevent invalid state transitions (e.g., new → deactivated)
+func isValidStateTransition(currentStatus, newStatus string) error {
+	// Allowed transitions map: currentStatus → []allowedNextStates
+	transitions := map[string][]string{
+		"new":         {"verified", "pending"},                // new user can become verified or pending
+		"verified":    {"pending", "deactivated"},             // verified can become pending or deactivated
+		"pending":     {"verified", "deactivated"},            // pending can become verified or deactivated
+		"deactivated": {},                                      // deactivated cannot transition to anything
+	}
+
+	if allowed, exists := transitions[currentStatus]; exists {
+		for _, state := range allowed {
+			if state == newStatus {
+				return nil // valid transition
+			}
+		}
+		return fmt.Errorf("invalid_state_transition: cannot go from %q to %q", currentStatus, newStatus)
+	}
+
+	return fmt.Errorf("unknown_current_state: %q", currentStatus)
 }
 
 // DevLogin handles POST /api/v1/auth/dev-login.
@@ -94,7 +118,12 @@ func (h *AuthHandler) DevLogin(c *gin.Context) {
 		}
 	}
 
+	// Issue #15: Validate state transitions
 	if req.UserStatus != "" {
+		if err := isValidStateTransition(userStatus, req.UserStatus); err != nil {
+			errorJSON(c, http.StatusBadRequest, "invalid_state_transition", err.Error())
+			return
+		}
 		userStatus = req.UserStatus
 	}
 
