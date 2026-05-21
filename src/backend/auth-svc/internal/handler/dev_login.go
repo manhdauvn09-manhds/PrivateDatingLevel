@@ -127,7 +127,7 @@ func (h *AuthHandler) DevLogin(c *gin.Context) {
 		userStatus = req.UserStatus
 	}
 
-	access, refresh, err := h.jwtSvc.GenerateTokenPair(userID, userStatus)
+	access, refresh, err := h.jwtSvc.GenerateTokenPair(ctx, userID, userStatus)
 	if err != nil {
 		errorJSON(c, http.StatusInternalServerError, "token_error", "Failed to generate tokens")
 		return
