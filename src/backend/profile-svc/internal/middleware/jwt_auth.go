@@ -14,15 +14,27 @@ type JWTMiddleware struct {
 }
 
 func NewJWTMiddleware(publicKeyPath string) *JWTMiddleware {
+	if publicKeyPath == "" {
+		// PHASE-21: public key path must be configured
+		return &JWTMiddleware{}
+	}
+
 	data, err := os.ReadFile(publicKeyPath)
 	if err != nil {
-		// In development, allow startup without key (will fail at request time)
+		// Log but don't fail — will return 401 on request with helpful logging
+		fmt.Fprintf(os.Stderr, "WARNING: JWT public key not found at %s: %v\n", publicKeyPath, err)
+		fmt.Fprintf(os.Stderr, "All authenticated endpoints will return 401 until key is available\n")
 		return &JWTMiddleware{}
 	}
+
 	key, err := jwt.ParseRSAPublicKeyFromPEM(data)
 	if err != nil {
+		fmt.Fprintf(os.Stderr, "WARNING: Failed to parse JWT public key at %s: %v\n", publicKeyPath, err)
+		fmt.Fprintf(os.Stderr, "Make sure the key is a valid RSA public key in PEM format\n")
 		return &JWTMiddleware{}
 	}
+
+	fmt.Fprintf(os.Stderr, "✓ JWT public key loaded successfully from %s\n", publicKeyPath)
 	return &JWTMiddleware{publicKey: key}
 }
 
@@ -46,15 +58,24 @@ func (m *JWTMiddleware) Authenticate(c *fiber.Ctx) error {
 	tokenString := parts[1]
 	token, err := jwt.Parse(tokenString, func(token *jwt.Token) (interface{}, error) {
 		if _, ok := token.Method.(*jwt.SigningMethodRSA); !ok {
-			return nil, fiber.ErrUnauthorized
+			return nil, fmt.Errorf("unexpected signing method: %v", token.Header["alg"])
 		}
 		if m.publicKey == nil {
-			return nil, fiber.ErrUnauthorized
+			return nil, fmt.Errorf("public key not loaded")
 		}
 		return m.publicKey, nil
 	})
 
-	if err != nil || !token.Valid {
+	if err != nil {
+		// PHASE-21: log the specific error for debugging
+		fmt.Fprintf(os.Stderr, "JWT parse error: %v\n", err)
+		return c.Status(fiber.StatusUnauthorized).JSON(fiber.Map{
+			"error":   "invalid_token",
+			"message": fmt.Sprintf("Token parsing failed: %v", err),
+		})
+	}
+
+	if !token.Valid {
 		return c.Status(fiber.StatusUnauthorized).JSON(fiber.Map{
 			"error":   "invalid_token",
 			"message": "Token is invalid or expired",

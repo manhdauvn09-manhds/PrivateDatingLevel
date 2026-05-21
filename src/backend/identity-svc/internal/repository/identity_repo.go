@@ -50,6 +50,7 @@ func (r *mysqlIdentityRepo) GetByUserID(ctx context.Context, userID string) (*mo
 	var rec model.IdentityRecord
 	var lastVerified, nextDue sql.NullTime
 	var isActive int
+	var ageBucket sql.NullString // Issue #16: Handle nullable age_bucket
 
 	err := row.Scan(
 		&rec.ID,
@@ -57,7 +58,7 @@ func (r *mysqlIdentityRepo) GetByUserID(ctx context.Context, userID string) (*mo
 		&rec.UserPseudoID,
 		&rec.VerificationStatus,
 		&rec.MaritalStatus,
-		&rec.AgeBucket,
+		&ageBucket, // Issue #16: Scan into NullString
 		&rec.GenderFromHR,
 		&rec.GenderSource,
 		&lastVerified,
@@ -71,6 +72,10 @@ func (r *mysqlIdentityRepo) GetByUserID(ctx context.Context, userID string) (*mo
 		return nil, fmt.Errorf("identity_repo.GetByUserID: %w", err)
 	}
 
+	// Issue #16: Handle nullable age_bucket
+	if ageBucket.Valid {
+		rec.AgeBucket = ageBucket.String
+	}
 	if lastVerified.Valid {
 		rec.LastVerifiedAt = lastVerified.Time
 	}

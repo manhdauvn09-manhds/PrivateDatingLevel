@@ -135,6 +135,11 @@ func (r *RoomRepository) SubmitLevelVote(ctx context.Context, roomID, voterID st
 	_ = userAID
 	_ = userBID
 
+	// Issue #11: Validate vote enum value
+	if vote.Vote != "continue" && vote.Vote != "stop" {
+		return fmt.Errorf("invalid_vote: vote must be 'continue' or 'stop', got '%s'", vote.Vote)
+	}
+
 	voteID := uuid.NewString()
 	_, err = r.db.ExecContext(ctx,
 		`INSERT INTO level_votes (vote_id, room_id, voter_id, from_level, vote, compatibility_rating, private_notes)

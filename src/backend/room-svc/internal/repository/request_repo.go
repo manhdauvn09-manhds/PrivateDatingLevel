@@ -110,9 +110,12 @@ func (r *RequestRepository) GetIncomingRequests(ctx context.Context, userID stri
 		if err := rows.Scan(&fr.RequestID, &fr.SenderID, &fr.ReceiverID, &fr.IntroMessage,
 			&fr.Status, &fr.CreatedAt, &fr.ExpiresAt,
 			&fr.SenderNickname, &fr.SenderAvatarKey); err != nil {
-			continue
+			return nil, fmt.Errorf("scan incoming request: %w", err)
 		}
 		list = append(list, fr)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, fmt.Errorf("get incoming rows error: %w", err)
 	}
 	return list, nil
 }
@@ -136,9 +139,12 @@ func (r *RequestRepository) GetSentRequests(ctx context.Context, userID string) 
 		if err := rows.Scan(&fr.RequestID, &fr.SenderID, &fr.ReceiverID, &fr.IntroMessage,
 			&fr.Status, &fr.CreatedAt, &fr.ExpiresAt,
 			&fr.ReceiverNickname, &fr.SenderAvatarKey); err != nil {
-			continue
+			return nil, fmt.Errorf("scan sent request: %w", err)
 		}
 		list = append(list, fr)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, fmt.Errorf("get sent rows error: %w", err)
 	}
 	return list, nil
 }
