@@ -64,6 +64,7 @@ func main() {
 	// ------------------------------------------------------------------ //
 	identityRepo := repository.NewIdentityRepository(identityDB)
 	userRepo := repository.NewUserRepository(datingDB)
+	auditRepo := repository.NewAuditRepository(identityDB) // Issue #14: Create audit repository
 
 	oidcSvc := service.NewOIDCService(cfg)
 
@@ -72,7 +73,7 @@ func main() {
 		log.Fatalf("jwt service: %v", err)
 	}
 
-	authHandler := handler.NewAuthHandler(cfg, oidcSvc, jwtSvc, identityRepo, userRepo)
+	authHandler := handler.NewAuthHandler(cfg, oidcSvc, jwtSvc, identityRepo, userRepo, auditRepo)
 
 	// ------------------------------------------------------------------ //
 	// Router
