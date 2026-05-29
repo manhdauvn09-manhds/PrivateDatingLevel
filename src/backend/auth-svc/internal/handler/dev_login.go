@@ -99,6 +99,8 @@ func (h *AuthHandler) DevLogin(c *gin.Context) {
 		}
 		userStatus = "new"
 		if err := h.userRepo.CreateUser(ctx, userID, userStatus); err != nil {
+			// P0-#1: compensating delete keeps signup atomic across the two schemas.
+			_ = h.identityRepo.DeleteByUserPseudoID(ctx, userID)
 			errorJSON(c, http.StatusInternalServerError, "db_error", "Failed to create user record")
 			return
 		}
@@ -115,6 +117,11 @@ func (h *AuthHandler) DevLogin(c *gin.Context) {
 		}
 		if userStatus == "" {
 			userStatus = "new"
+		}
+		// P0-#2: enforce account bans at login (mirrors Callback).
+		if userStatus == "deactivated" || userStatus == "suspended" {
+			errorJSON(c, http.StatusForbidden, "account_disabled", "This account has been disabled")
+			return
 		}
 	}
 

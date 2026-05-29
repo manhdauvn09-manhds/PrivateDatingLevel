@@ -98,6 +98,19 @@ func (r *IdentityRepository) CreateIdentityRecord(ctx context.Context, rec *Iden
 	return nil
 }
 
+// DeleteByUserPseudoID removes an identity record by its user_pseudo_id.
+// P0-#1: used as a compensating action when the paired dating_zone user insert
+// fails, so first-time signup stays atomic across the two schemas. Without it an
+// orphaned identity_records row (PII fingerprint with no matching user) is left
+// behind and the next login for that email keeps returning the dead record.
+func (r *IdentityRepository) DeleteByUserPseudoID(ctx context.Context, userPseudoID string) error {
+	const query = `DELETE FROM identity_zone.identity_records WHERE user_pseudo_id = ?`
+	if _, err := r.db.ExecContext(ctx, query, userPseudoID); err != nil {
+		return fmt.Errorf("identity_repo: DeleteByUserPseudoID: %w", err)
+	}
+	return nil
+}
+
 // UpdateVerificationStatus updates the verification_status column for the
 // identity record identified by id.
 func (r *IdentityRepository) UpdateVerificationStatus(ctx context.Context, id string, status string) error {

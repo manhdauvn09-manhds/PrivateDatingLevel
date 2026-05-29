@@ -168,6 +168,9 @@ func (h *AuthHandler) Callback(c *gin.Context) {
 
 		userStatus = "new"
 		if err := h.userRepo.CreateUser(ctx, userID, userStatus); err != nil {
+			// P0-#1: compensating delete keeps signup atomic across identity_zone
+			// and dating_zone. Otherwise the identity_records row is orphaned.
+			_ = h.identityRepo.DeleteByUserPseudoID(ctx, userID)
 			errorJSON(c, http.StatusInternalServerError, "db_error", "Failed to create user record")
 			return
 		}
@@ -187,6 +190,15 @@ func (h *AuthHandler) Callback(c *gin.Context) {
 		}
 		if userStatus == "" {
 			userStatus = "new"
+		}
+
+		// P0-#2: enforce account bans at login. Admin moderation sets
+		// dating_zone.users.status; identity_records.is_active is NOT synced
+		// cross-zone (zone isolation), so the status column is the operative gate.
+		// Without this a deactivated/suspended user can still mint tokens.
+		if userStatus == "deactivated" || userStatus == "suspended" {
+			errorJSON(c, http.StatusForbidden, "account_disabled", "This account has been disabled")
+			return
 		}
 
 		// Bump last-seen timestamp asynchronously – we don't want it to delay

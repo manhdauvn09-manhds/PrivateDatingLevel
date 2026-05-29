@@ -54,6 +54,21 @@ func (r *RequestRepository) CreateRequest(ctx context.Context, senderID, receive
 		return nil, fmt.Errorf("request_exists")
 	}
 
+	// P0-#4: refuse if either party has blocked the other. Otherwise the sender
+	// gets a false "success" while the receiver (who blocked them) never sees the
+	// request — and a user who blocked someone could still message-request them.
+	var blocked int
+	err = tx.QueryRowContext(ctx,
+		`SELECT COUNT(*) FROM blocks
+		WHERE (blocker_id = ? AND blocked_id = ?) OR (blocker_id = ? AND blocked_id = ?)`,
+		senderID, receiverID, receiverID, senderID).Scan(&blocked)
+	if err != nil {
+		return nil, fmt.Errorf("check block: %w", err)
+	}
+	if blocked > 0 {
+		return nil, fmt.Errorf("blocked")
+	}
+
 	// Check active friends count for sender
 	var activeFriends int
 	err = tx.QueryRowContext(ctx,

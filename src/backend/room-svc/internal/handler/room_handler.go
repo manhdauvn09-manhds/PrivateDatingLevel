@@ -73,6 +73,11 @@ func (h *RoomHandler) SendRequest(c *fiber.Ctx) error {
 				"error":   "max_active_friends",
 				"message": "Bạn đã đạt giới hạn 5 bạn bè đang hoạt động",
 			})
+		case "blocked":
+			return c.Status(fiber.StatusForbidden).JSON(fiber.Map{
+				"error":   "blocked",
+				"message": "Không thể gửi lời mời tới người này",
+			})
 		}
 		return c.Status(fiber.StatusInternalServerError).JSON(fiber.Map{
 			"error":   "create_failed",

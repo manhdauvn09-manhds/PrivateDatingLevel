@@ -33,10 +33,12 @@ describe("decideRedirect", () => {
     ).toBe("/account/deactivated");
   });
 
-  it("forces pending users to /verification", () => {
+  // PHASE-21: Gmail-only signup removed the HR-approval gate, so `pending` no
+  // longer forces a redirect to /verification — the user navigates freely.
+  it("does not force pending users to /verification (PHASE-21)", () => {
     expect(
       decideRedirect({ pathname: "/home", hasSession: true, status: "pending" }),
-    ).toBe("/verification");
+    ).toBeNull();
   });
 
   it("sends verified users away from /sign-in to /home", () => {

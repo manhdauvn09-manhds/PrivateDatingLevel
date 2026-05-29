@@ -115,13 +115,26 @@ func (r *RoomRepository) GetActiveFriends(ctx context.Context, userID string) ([
 }
 
 func (r *RoomRepository) SubmitLevelVote(ctx context.Context, roomID, voterID string, vote model.LevelVoteBody) error {
-	// Verify user is in room and room is active
+	// Issue #11: Validate vote enum value
+	if vote.Vote != "continue" && vote.Vote != "stop" {
+		return fmt.Errorf("invalid_vote: vote must be 'continue' or 'stop', got '%s'", vote.Vote)
+	}
+
+	// P0-#3: serialize concurrent votes by locking the room row (SELECT ... FOR
+	// UPDATE) inside a transaction. Without it two simultaneous votes can both
+	// observe "both voted" and level the room up / decrement counts twice.
+	tx, err := r.db.BeginTx(ctx, nil)
+	if err != nil {
+		return fmt.Errorf("begin tx: %w", err)
+	}
+	defer tx.Rollback()
+
 	var currentLevel int
 	var userAID, userBID string
 	var eligibleAt time.Time
-	err := r.db.QueryRowContext(ctx,
+	err = tx.QueryRowContext(ctx,
 		`SELECT current_level, user_a_id, user_b_id, level_eligible_at FROM friend_rooms
-		WHERE room_id = ? AND (user_a_id = ? OR user_b_id = ?) AND status = 'active'`,
+		WHERE room_id = ? AND (user_a_id = ? OR user_b_id = ?) AND status = 'active' FOR UPDATE`,
 		roomID, voterID, voterID).Scan(&currentLevel, &userAID, &userBID, &eligibleAt)
 	if err == sql.ErrNoRows {
 		return fmt.Errorf("room_not_found")
@@ -132,36 +145,45 @@ func (r *RoomRepository) SubmitLevelVote(ctx context.Context, roomID, voterID st
 	if time.Now().Before(eligibleAt) {
 		return fmt.Errorf("not_yet_eligible")
 	}
-	_ = userAID
-	_ = userBID
 
-	// Issue #11: Validate vote enum value
-	if vote.Vote != "continue" && vote.Vote != "stop" {
-		return fmt.Errorf("invalid_vote: vote must be 'continue' or 'stop', got '%s'", vote.Vote)
-	}
-
+	// P0-#3: persist the optional checklist fields (previously silently dropped).
+	// *bool args map to NULL when nil, TINYINT(1) otherwise.
 	voteID := uuid.NewString()
-	_, err = r.db.ExecContext(ctx,
-		`INSERT INTO level_votes (vote_id, room_id, voter_id, from_level, vote, compatibility_rating, private_notes)
-		VALUES (?, ?, ?, ?, ?, ?, ?)
-		ON DUPLICATE KEY UPDATE vote = VALUES(vote), compatibility_rating = VALUES(compatibility_rating), private_notes = VALUES(private_notes)`,
-		voteID, roomID, voterID, currentLevel, vote.Vote, vote.CompatibilityRating, vote.PrivateNotes)
+	_, err = tx.ExecContext(ctx,
+		`INSERT INTO level_votes
+		    (vote_id, room_id, voter_id, from_level, vote, compatibility_rating, private_notes,
+		     chk_respectful, chk_communication, chk_compatible, chk_shared_values, chk_trust_building)
+		VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+		ON DUPLICATE KEY UPDATE
+		    vote = VALUES(vote),
+		    compatibility_rating = VALUES(compatibility_rating),
+		    private_notes = VALUES(private_notes),
+		    chk_respectful = VALUES(chk_respectful),
+		    chk_communication = VALUES(chk_communication),
+		    chk_compatible = VALUES(chk_compatible),
+		    chk_shared_values = VALUES(chk_shared_values),
+		    chk_trust_building = VALUES(chk_trust_building)`,
+		voteID, roomID, voterID, currentLevel, vote.Vote, vote.CompatibilityRating, vote.PrivateNotes,
+		vote.ChkRespectful, vote.ChkCommunication, vote.ChkCompatible, vote.ChkSharedValues, vote.ChkTrustBuilding)
 	if err != nil {
 		return fmt.Errorf("insert vote: %w", err)
 	}
-	// Process votes after inserting
-	return r.processVotes(ctx, roomID, currentLevel)
+
+	if err := r.processVotes(ctx, tx, roomID, currentLevel, userAID, userBID); err != nil {
+		return err
+	}
+	return tx.Commit()
 }
 
-func (r *RoomRepository) processVotes(ctx context.Context, roomID string, currentLevel int) error {
-	rows, err := r.db.QueryContext(ctx,
+// processVotes runs inside the caller's transaction (room row already locked) so
+// the read-then-decide-then-write sequence is race-free.
+func (r *RoomRepository) processVotes(ctx context.Context, tx *sql.Tx, roomID string, currentLevel int, userA, userB string) error {
+	rows, err := tx.QueryContext(ctx,
 		`SELECT voter_id, vote FROM level_votes WHERE room_id = ? AND from_level = ?`,
 		roomID, currentLevel)
 	if err != nil {
 		return err
 	}
-	defer rows.Close()
-
 	votes := map[string]string{}
 	for rows.Next() {
 		var voterID, vote string
@@ -169,13 +191,7 @@ func (r *RoomRepository) processVotes(ctx context.Context, roomID string, curren
 			votes[voterID] = vote
 		}
 	}
-
-	// Get both users
-	var userA, userB string
-	err = r.db.QueryRowContext(ctx, `SELECT user_a_id, user_b_id FROM friend_rooms WHERE room_id = ?`, roomID).Scan(&userA, &userB)
-	if err != nil {
-		return err
-	}
+	rows.Close() // must close before issuing further queries on the same tx
 
 	// Only process if both voted
 	if len(votes) < 2 {
@@ -189,41 +205,47 @@ func (r *RoomRepository) processVotes(ctx context.Context, roomID string, curren
 
 	if voteA == "stop" || voteB == "stop" {
 		// Close room
-		_, err = r.db.ExecContext(ctx,
+		if _, err = tx.ExecContext(ctx,
 			`UPDATE friend_rooms SET status = 'closed', close_reason = 'vote_stop', closed_at = NOW() WHERE room_id = ?`,
-			roomID)
-		if err != nil {
+			roomID); err != nil {
 			return err
 		}
-		_, _ = r.db.ExecContext(ctx,
+		if _, err = tx.ExecContext(ctx,
 			`UPDATE level_history SET ended_at = NOW(), outcome = 'stopped' WHERE room_id = ? AND outcome = 'active'`,
-			roomID)
+			roomID); err != nil {
+			return err
+		}
 		// Decrement active friends count
-		_, _ = r.db.ExecContext(ctx,
+		if _, err = tx.ExecContext(ctx,
 			`UPDATE users SET active_friends_count = GREATEST(0, active_friends_count - 1) WHERE user_id IN (?, ?)`,
-			userA, userB)
+			userA, userB); err != nil {
+			return err
+		}
 	} else {
 		// Both continue - level up (max level 5)
 		if currentLevel < 5 {
 			newLevel := currentLevel + 1
 			// Get min_days for new level
 			var minDays int
-			r.db.QueryRowContext(ctx, `SELECT min_days FROM level_config WHERE level = ?`, newLevel).Scan(&minDays)
+			_ = tx.QueryRowContext(ctx, `SELECT min_days FROM level_config WHERE level = ?`, newLevel).Scan(&minDays)
 			now := time.Now()
 			newEligible := now.AddDate(0, 0, minDays)
 
-			_, err = r.db.ExecContext(ctx,
+			if _, err = tx.ExecContext(ctx,
 				`UPDATE friend_rooms SET current_level = ?, level_started_at = ?, level_eligible_at = ?, updated_at = NOW() WHERE room_id = ?`,
-				newLevel, now, newEligible, roomID)
-			if err != nil {
+				newLevel, now, newEligible, roomID); err != nil {
 				return err
 			}
-			_, _ = r.db.ExecContext(ctx,
+			if _, err = tx.ExecContext(ctx,
 				`UPDATE level_history SET ended_at = ?, outcome = 'progressed' WHERE room_id = ? AND outcome = 'active'`,
-				now, roomID)
-			_, _ = r.db.ExecContext(ctx,
+				now, roomID); err != nil {
+				return err
+			}
+			if _, err = tx.ExecContext(ctx,
 				`INSERT INTO level_history (history_id, room_id, level, started_at, outcome) VALUES (?, ?, ?, ?, 'active')`,
-				uuid.NewString(), roomID, newLevel, now)
+				uuid.NewString(), roomID, newLevel, now); err != nil {
+				return err
+			}
 		}
 	}
 	return nil
