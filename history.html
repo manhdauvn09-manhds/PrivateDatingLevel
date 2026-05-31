@@ -1,0 +1,62 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>PLD — Deploy History</title>
+<style>
+  :root { --bg:#0d1117; --panel:#161b22; --border:#30363d; --fg:#e6edf3; --muted:#8b949e;
+          --green:#3fb950; --red:#f85149; --blue:#58a6ff; --yellow:#d29922; }
+  * { box-sizing:border-box; }
+  body { margin:0; background:var(--bg); color:var(--fg);
+         font-family:-apple-system,Segoe UI,Roboto,Helvetica,Arial,sans-serif; line-height:1.5; }
+  header { padding:24px 32px; border-bottom:1px solid var(--border); background:var(--panel); }
+  header h1 { margin:0; font-size:20px; }
+  header p { margin:4px 0 0; color:var(--muted); font-size:13px; }
+  main { padding:24px 32px; max-width:1100px; margin:0 auto; }
+  table { width:100%; border-collapse:collapse; font-size:13px; }
+  th,td { text-align:left; padding:10px 12px; border-bottom:1px solid var(--border); vertical-align:top; }
+  th { color:var(--muted); font-weight:600; text-transform:uppercase; font-size:11px; letter-spacing:.04em; }
+  tr:hover td { background:#1c2128; }
+  code,.hash { font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace; }
+  .hash { color:var(--blue); }
+  .ok { color:var(--green); font-weight:600; }
+  .fail { color:var(--red); font-weight:600; }
+  ul { margin:4px 0 0; padding-left:18px; }
+  li { margin:2px 0; }
+  .tgt { display:inline-block; padding:1px 8px; border:1px solid var(--border); border-radius:10px;
+         font-size:11px; color:var(--muted); }
+</style>
+</head>
+<body>
+<header>
+  <h1>Private LevelUp Dating — Deploy History</h1>
+  <p>Prod: privatedatinglevelup.allin1site.com · VPS 77.42.35.9 (aetheria-9) · cập nhật mới nhất ở trên cùng</p>
+</header>
+<main>
+<table>
+  <thead>
+    <tr><th>Ngày giờ (UTC)</th><th>Commit</th><th>Thay đổi so với bản trước</th><th>Target</th><th>Status</th></tr>
+  </thead>
+  <tbody>
+    <tr>
+      <td>2026-05-31 13:00</td>
+      <td><span class="hash">af905fa</span><br /><span class="hash">505af7e</span></td>
+      <td>
+        <strong>P0 correctness + FE fix</strong>
+        <ul>
+          <li>auth-svc: atomic signup (xóa bù identity nếu user insert fail)</li>
+          <li>auth-svc: login gate theo <code>users.status</code> (admin ban có hiệu lực)</li>
+          <li>room-svc: level-vote lưu đủ checkbox + tally dưới row-lock (chống double level-up)</li>
+          <li>room-svc: reject friend request giữa cặp đã block</li>
+          <li>web: interests step thêm nút "Thử lại" + empty state (không kẹt giữa signup)</li>
+        </ul>
+      </td>
+      <td><span class="tgt">auth-svc · room-svc · web</span></td>
+      <td><span class="ok">SUCCESS</span><br /><span style="color:var(--muted);font-size:11px">build RC=0 · hot-swap · Aetheria 6/6 OK</span></td>
+    </tr>
+  </tbody>
+</table>
+</main>
+</body>
+</html>

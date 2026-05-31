@@ -1,0 +1,101 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>PLD — Software Requirements Specification</title>
+<style>
+  :root { --bg:#0d1117; --panel:#161b22; --border:#30363d; --fg:#e6edf3; --muted:#8b949e;
+          --blue:#58a6ff; --green:#3fb950; --red:#f85149; }
+  * { box-sizing:border-box; }
+  body { margin:0; background:var(--bg); color:var(--fg); display:flex;
+         font-family:-apple-system,Segoe UI,Roboto,Helvetica,Arial,sans-serif; line-height:1.6; }
+  nav { width:240px; min-height:100vh; background:var(--panel); border-right:1px solid var(--border);
+        padding:20px 16px; position:sticky; top:0; align-self:flex-start; font-size:13px; }
+  nav h2 { font-size:12px; text-transform:uppercase; color:var(--muted); letter-spacing:.05em; margin:16px 0 6px; }
+  nav a { display:block; color:var(--fg); text-decoration:none; padding:4px 8px; border-radius:6px; }
+  nav a:hover { background:#1c2128; color:var(--blue); }
+  main { flex:1; padding:28px 40px; max-width:900px; }
+  h1 { font-size:24px; margin-top:0; }
+  h2.sec { font-size:18px; border-bottom:1px solid var(--border); padding-bottom:6px; margin-top:36px; }
+  h3 { font-size:15px; color:var(--blue); margin-bottom:4px; }
+  .new { color:var(--blue); font-weight:600; }
+  .meta { color:var(--muted); font-size:12px; }
+  code { font-family:ui-monospace,Menlo,Consolas,monospace; background:#1c2128; padding:1px 5px; border-radius:4px; font-size:12px; }
+  table { width:100%; border-collapse:collapse; font-size:13px; margin:8px 0; }
+  th,td { text-align:left; padding:7px 10px; border-bottom:1px solid var(--border); vertical-align:top; }
+  th { color:var(--muted); font-size:11px; text-transform:uppercase; }
+  ul { padding-left:20px; }
+</style>
+</head>
+<body>
+<nav>
+  <h2>Mục lục</h2>
+  <a href="#overview">1. Tổng quan</a>
+  <a href="#arch">2. Kiến trúc</a>
+  <a href="#services">3. Microservices</a>
+  <a href="#db">4. Cơ sở dữ liệu</a>
+  <a href="#flows">5. Luồng chính</a>
+  <a href="#security">6. Bảo mật</a>
+  <a href="#deploy">7. Triển khai</a>
+</nav>
+<main>
+  <h1>Private LevelUp Dating — SRS</h1>
+  <p class="meta">Last updated: 2026-05-31 · Schema v1.1 · <span class="new">Phiên bản đầu tiên (toàn bộ nội dung mới)</span></p>
+
+  <h2 class="sec" id="overview">1. Tổng quan</h2>
+  <p class="new">Ứng dụng hẹn hò "privacy-first" cấp doanh nghiệp. Tách biệt PII (identity_zone) khỏi dữ liệu vận hành ẩn danh (dating_zone). Đăng nhập Gmail-only qua OIDC/PKCE, JWT RS256. Người dùng dựng hồ sơ → nhận gợi ý ghép đôi → kết bạn → chat phòng riêng → tăng "level" quan hệ qua bỏ phiếu.</p>
+
+  <h2 class="sec" id="arch">2. Kiến trúc</h2>
+  <ul>
+    <li class="new">6 Go microservices (Gin cho auth-svc; Fiber cho phần còn lại) sau nginx gateway.</li>
+    <li class="new">Next.js web (BFF route handlers gọi backend qua <code>BACKEND_BASE_URL</code> → nginx).</li>
+    <li class="new">MySQL 2 schema, Redis (rate-limit/JWT JTI/idempotency), MinIO (avatar).</li>
+    <li class="new">Prod: 1 domain trần phục vụ cả UI (<code>/</code>) và API (<code>/api/v1/*</code>).</li>
+  </ul>
+
+  <h2 class="sec" id="services">3. Microservices</h2>
+  <table>
+    <thead><tr><th>Service</th><th>Port</th><th>Vai trò</th><th>Endpoint chính</th></tr></thead>
+    <tbody>
+      <tr><td class="new">auth-svc</td><td>8001</td><td>OIDC/PKCE, JWT RS256, refresh, dev-login</td><td><code>/api/v1/auth/callback|refresh|logout|me|dev-login</code></td></tr>
+      <tr><td class="new">identity-svc</td><td>8002</td><td>Vault PII, verification (identity_zone)</td><td><code>/api/v1/identity/*</code></td></tr>
+      <tr><td class="new">profile-svc</td><td>8003</td><td>Hồ sơ, interests, avatar (MinIO), block</td><td><code>/api/v1/profile/me|interests|avatar|blocks|:userID</code></td></tr>
+      <tr><td class="new">matching-svc</td><td>8004</td><td>Chấm điểm AI, gợi ý</td><td><code>/api/v1/matching/suggestions</code></td></tr>
+      <tr><td class="new">room-svc</td><td>8005</td><td>Friend request, phòng chat (WS/SSE), level vote</td><td><code>/api/v1/rooms/*</code>, <code>/requests</code></td></tr>
+      <tr><td class="new">admin-svc</td><td>8006</td><td>Kiểm duyệt, report (check <code>users.is_admin</code>)</td><td><code>/api/v1/admin/*</code></td></tr>
+    </tbody>
+  </table>
+
+  <h2 class="sec" id="db">4. Cơ sở dữ liệu</h2>
+  <h3 class="new">identity_zone (PII, hạn chế)</h3>
+  <p class="new"><code>identity_records</code> (email_fingerprint HMAC, user_pseudo_id, verification_status, is_active), <code>auth_audit_logs</code> (user_id, action, ip_hash).</p>
+  <h3 class="new">dating_zone (ẩn danh, vận hành)</h3>
+  <p class="new"><code>users</code> (status: new/verified/pending/deactivated, is_admin), <code>profiles</code>, <code>interests</code> + <code>user_interests</code> (M:N), <code>values</code>, <code>deal_breakers</code>, <code>friend_requests</code>, <code>rooms</code>, <code>messages</code>, <code>level_votes</code>, <code>blocks</code>, <code>reports</code>, <code>audit_logs</code>.</p>
+
+  <h2 class="sec" id="flows">5. Luồng chính</h2>
+  <ul>
+    <li class="new"><strong>Đăng nhập:</strong> OIDC code+PKCE → exchange → fingerprint email → lookup/create identity + user (atomic, xóa bù nếu fail) → JWT pair → next_screen theo status.</li>
+    <li class="new"><strong>Profile wizard:</strong> step1 thông tin cơ bản → step2 interests (3–10) → step3 preferences → ... → status "verified".</li>
+    <li class="new"><strong>Matching:</strong> suggestions có scoring, lọc theo block/deal-breaker.</li>
+    <li class="new"><strong>Friend room:</strong> request (chặn nếu đã block) → accept → phòng chat realtime → level vote (continue/stop) tally dưới row-lock.</li>
+  </ul>
+
+  <h2 class="sec" id="security">6. Bảo mật</h2>
+  <ul>
+    <li class="new">JWT RS256, public key phân phối tới từng service; refresh JTI lưu Redis.</li>
+    <li class="new">Login gate theo <code>users.status</code> (deactivated/suspended bị chặn cấp token).</li>
+    <li class="new">Rate-limit Redis sliding-window mỗi service; idempotency key cho POST.</li>
+    <li class="new">Email fingerprint HMAC + pepper; IP hash trong audit log.</li>
+    <li class="new">Tách 2 schema; isolate hoàn toàn với game Aetheria (network/port/DB riêng).</li>
+  </ul>
+
+  <h2 class="sec" id="deploy">7. Triển khai</h2>
+  <ul>
+    <li class="new">Build trên server: <code>scripts/deploy-to-server.ps1</code> (git pull → compose build → up --no-deps app, giữ redis/minio).</li>
+    <li class="new">Hot-swap container app; redis/minio persist volume.</li>
+    <li class="new">Verify sau deploy: health từng service + Aetheria 6/6 + gateway 200.</li>
+  </ul>
+</main>
+</body>
+</html>
