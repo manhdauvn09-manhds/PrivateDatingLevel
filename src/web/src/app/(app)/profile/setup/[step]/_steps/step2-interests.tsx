@@ -27,7 +27,7 @@ export function Step2Interests() {
   const draft = useProfileDraftStore((s) => s.draft.step2);
   const setStep2 = useProfileDraftStore((s) => s.setStep2);
   const [selected, setSelected] = useState<number[]>(draft.interestIds ?? []);
-  const { data, isLoading, isError } = useQuery({
+  const { data, isLoading, isError, isFetching, refetch } = useQuery({
     queryKey: ["interests", "catalog"],
     queryFn: fetchInterests,
   });
@@ -50,7 +50,26 @@ export function Step2Interests() {
 
   if (isLoading) return <LoadingPage />;
   if (isError || !data) {
-    return <p className="text-sm text-destructive">Không tải được danh mục sở thích.</p>;
+    return (
+      <div className="space-y-3">
+        <p className="text-sm text-destructive">Không tải được danh mục sở thích.</p>
+        <Button variant="outline" onClick={() => void refetch()} disabled={isFetching}>
+          {isFetching ? "Đang thử lại…" : "Thử lại"}
+        </Button>
+      </div>
+    );
+  }
+  if (data.length === 0) {
+    return (
+      <div className="space-y-3">
+        <p className="text-sm text-muted-foreground">
+          Chưa có danh mục sở thích nào khả dụng. Vui lòng thử lại.
+        </p>
+        <Button variant="outline" onClick={() => void refetch()} disabled={isFetching}>
+          {isFetching ? "Đang tải…" : "Tải lại"}
+        </Button>
+      </div>
+    );
   }
 
   // Group by category for readability.
